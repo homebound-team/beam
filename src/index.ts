@@ -222,6 +222,8 @@ export {
 export type { GridCellContent, RenderCellFn } from "./components/Table/components/cell";
 export { textCell } from "./components/Table/components/cells/textCell";
 export type { StatusType, TextCellOpts } from "./components/Table/components/cells/textCell";
+export { numberCell } from "./components/Table/components/cells/numberCell";
+export type { CellDelta, NumberCellOpts } from "./components/Table/components/cells/numberCell";
 export type {
   CompanionConfig,
   CompanionContent,
