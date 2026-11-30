@@ -2,7 +2,7 @@ import { Icon } from "src/components/Icon";
 import { usePresentationContext } from "src/components/PresentationContext";
 import type { GridCellContent } from "src/components/Table/components/cell";
 import { Css, Palette } from "src/Css";
-import { getNumberFormatOptions } from "src/inputs/NumberField";
+import { getNumberFormatOptions, type NumberFieldType } from "src/inputs/NumberField";
 
 /** A change to show next to a cell's number, e.g. compared with the last revision. */
 export type CellDelta = {
@@ -14,40 +14,96 @@ export type CellDelta = {
   increaseIs?: "good" | "bad";
 };
 
+/** Options for `numberCell`, `priceCell` and `percentCell`. */
 export type NumberCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot"> & {
-  /** Shows an arrow and the signed change after the number. Hidden when it's `0`. */
+  /** Shows an arrow and the signed change after the value, in the same units and format. Hidden when it's `0`. */
   delta?: CellDelta;
 };
-
-// Same options as a plain `NumberField`. Builders run outside React, so these use the runtime's default locale.
-const formatter = new Intl.NumberFormat(undefined, getNumberFormatOptions({}));
-const deltaFormatter = new Intl.NumberFormat(undefined, getNumberFormatOptions({ displayDirection: true }));
 
 /**
  * Builds a body cell for a plain number, formatted the same way as `NumberField` (i.e. `1,234.5`).
  *
- * - Left-aligned; money and percentages are the right-aligned cells.
+ * - Left-aligned; money and percentages (`priceCell`, `percentCell`) are the right-aligned cells.
  * - Flexible rows wrap the text; fixed rows truncate it to one line.
  * - `null`, `undefined` and `NaN` render the table's `emptyCell` ("-"), and hide the delta.
- * - `value` (filtering and CSV) is the formatted text, and `sortValue` is the number, so sorting is numeric. The delta is never sorted on.
+ * - `value` (filtering and CSV) is the formatted text, and `sortValue` is the number, so sorting is numeric. The delta
+ *   is never sorted on.
  */
 export function numberCell(value: number | null | undefined, opts: NumberCellOpts = {}): GridCellContent {
+  return buildNumberCell(value, opts, numberFormatters, 1, "left");
+}
+
+/**
+ * Builds a body cell for a price in cents, formatted the same way as `NumberField type="cents"` (i.e. `$1,234.56`).
+ *
+ * Behaves like `numberCell`, except it's always right-aligned, and `delta` is also in cents (i.e. `+$12.00`).
+ */
+export function priceCell(valueInCents: number | null | undefined, opts: NumberCellOpts = {}): GridCellContent {
+  return buildNumberCell(valueInCents, opts, priceFormatters, 100, "right");
+}
+
+/**
+ * Builds a body cell for a whole percent (i.e. `12` for 12%), formatted the same way as `NumberField type="percent"`.
+ *
+ * Behaves like `numberCell`, except it's always right-aligned, and `delta` is also a whole percent (i.e. `+2%`).
+ */
+export function percentCell(percent: number | null | undefined, opts: NumberCellOpts = {}): GridCellContent {
+  return buildNumberCell(percent, opts, percentFormatters, 100, "right");
+}
+
+type Formatters = { value: Intl.NumberFormat; delta: Intl.NumberFormat };
+
+/** The same options as `NumberField` with this `type`. Builders run outside React, so these use the runtime's default locale. */
+function formattersFor(type: NumberFieldType | undefined): Formatters {
+  return {
+    value: new Intl.NumberFormat(undefined, getNumberFormatOptions({ type })),
+    delta: new Intl.NumberFormat(undefined, getNumberFormatOptions({ type, displayDirection: true })),
+  };
+}
+
+const numberFormatters = formattersFor(undefined);
+// `NumberField` stores cents and whole percents, so these are formatted after dividing by 100.
+const priceFormatters = formattersFor("cents");
+const percentFormatters = formattersFor("percent");
+
+/** The empty check, formatting, delta visibility and sort value shared by the number cells. */
+function buildNumberCell(
+  value: number | null | undefined,
+  opts: NumberCellOpts,
+  formatters: Formatters,
+  factor: number,
+  alignment: "left" | "right",
+): GridCellContent {
   const { delta, ...common } = opts;
+  // Left is the default, so leave it unset and let a column's `align` still apply.
+  const alignmentOpts = alignment === "right" ? { alignment } : {};
 
   if (value === null || value === undefined || Number.isNaN(value)) {
-    return { ...common, content: "" };
+    return { ...common, ...alignmentOpts, content: "" };
   }
 
-  const text = formatter.format(value);
+  const text = formatters.value.format(value / factor);
   const showDelta = !!delta && delta.value !== 0 && !Number.isNaN(delta.value);
   return {
     ...common,
+    ...alignmentOpts,
     // Plain text gets the table's own truncate/wrap handling, so only build JSX when there's a delta.
-    content: showDelta ? () => <NumberWithDelta text={text} delta={delta} /> : text,
+    content: showDelta
+      ? () => (
+          <NumberWithDelta
+            text={text}
+            deltaText={formatters.delta.format(delta.value / factor)}
+            delta={delta}
+            alignRight={alignment === "right"}
+          />
+        )
+      : text,
     value: text,
     sortValue: value,
   };
 }
+
+type NumberWithDeltaProps = { text: string; deltaText: string; delta: CellDelta; alignRight: boolean };
 
 /**
  * Fixed rows keep the delta inline and truncate the number.
@@ -55,7 +111,7 @@ export function numberCell(value: number | null | undefined, opts: NumberCellOpt
  * Flexible rows drop the delta onto the next line when both don't fit, since numbers have no break points and would
  * otherwise overflow under the delta. A number wider than the whole column breaks mid-number as a last resort.
  */
-function NumberWithDelta({ text, delta }: { text: string; delta: CellDelta }) {
+function NumberWithDelta({ text, deltaText, delta, alignRight }: NumberWithDeltaProps) {
   const { wrap } = usePresentationContext();
   const fixed = wrap === false;
   const { value, increaseIs = "good" } = delta;
@@ -63,13 +119,14 @@ function NumberWithDelta({ text, delta }: { text: string; delta: CellDelta }) {
   const isGood = isIncrease === (increaseIs === "good");
 
   return (
-    <span css={Css.df.cg1.mw0.maxw100.if(!fixed).fww.$}>
+    // A wrapped delta lines up with the number's edge.
+    <span css={Css.df.cg1.mw0.maxw100.if(!fixed).fww.if(alignRight).jcfe.$}>
       <span css={Css.mw0.if(fixed).truncate.else.add("overflowWrap", "anywhere").$} title={fixed ? text : undefined}>
         {text}
       </span>
       <span css={Css.df.aic.gapPx(2).fs0.color(isGood ? Palette.Green700 : Palette.Red600).$}>
         <Icon icon={isIncrease ? "arrowUp" : "arrowDown"} inc={2} />
-        {deltaFormatter.format(value)}
+        {deltaText}
       </span>
     </span>
   );

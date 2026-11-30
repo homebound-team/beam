@@ -1,4 +1,4 @@
-import { numberCell } from "src/components/Table/components/cells/numberCell";
+import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
 import type { GridColumn } from "src/components/Table/types";
@@ -122,5 +122,74 @@ describe("numberCell", () => {
     const content = numberCell(5, { tooltip: "Five", sticky: "left", aiMode: true });
     // Then they land on the cell
     expect(content).toMatchObject({ tooltip: "Five", sticky: "left", aiMode: true });
+  });
+});
+
+// priceCell and percentCell share numberCell's empty state, delta colors/arrows and zero-delta hiding, tested above.
+const amountRows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { count: 123456 } }];
+
+describe("priceCell", () => {
+  it("formats cents like NumberField type=cents, and sorts on the cents", () => {
+    // When building a price cell from cents
+    const content = priceCell(123456);
+    // Then the value is the dollar text, for filtering and CSV
+    expect(content.value).toBe("$1,234.56");
+    // And the sort value is the raw cents
+    expect(content.sortValue).toBe(123456);
+  });
+
+  it("formats zero and negative prices", () => {
+    // When building zero and negative prices
+    // Then zero is a value, not empty
+    expect(priceCell(0).value).toBe("$0.00");
+    // And negatives keep their sign
+    expect(priceCell(-500).value).toBe("-$5.00");
+  });
+
+  it("shows the delta as a signed price, and is right-aligned", async () => {
+    // Given price columns with an increase and a decrease
+    const columns: GridColumn<Row>[] = [
+      { header: "Up", data: ({ count }) => priceCell(count, { delta: { value: 1200 } }) },
+      { header: "Down", data: ({ count }) => priceCell(count, { delta: { value: -50, increaseIs: "bad" } }) },
+    ];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={amountRows} />);
+    // Then the delta is formatted as a signed price
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$1,234\.56\+\$12\.00$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$1,234\.56-\$0\.50$/);
+    // And the cell is right-aligned
+    expect(cell(r, 1, 0)).toHaveStyle({ justifyContent: "flex-end", textAlign: "right" });
+    // And a delta that wraps below the price stays on the right
+    expect(cell(r, 1, 0).firstElementChild).toHaveStyle({ justifyContent: "flex-end" });
+  });
+
+  it("is right-aligned without a delta", () => {
+    // When building a plain price cell
+    // Then it carries its own right alignment, so the column doesn't need numericColumn
+    expect(priceCell(100).alignment).toBe("right");
+    expect(priceCell(null).alignment).toBe("right");
+  });
+});
+
+describe("percentCell", () => {
+  it("formats a whole percent like NumberField type=percent, and sorts on the number", () => {
+    // When building a percent cell
+    const content = percentCell(12);
+    // Then the value is the percent text
+    expect(content.value).toBe("12%");
+    // And the sort value is the raw number
+    expect(content.sortValue).toBe(12);
+    // And it's right-aligned
+    expect(content.alignment).toBe("right");
+  });
+
+  it("shows the delta as a signed percent", async () => {
+    // Given a percent column with a decrease
+    const columns: GridColumn<Row>[] = [{ header: "Markup", data: () => percentCell(25, { delta: { value: -5 } }) }];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={amountRows} />);
+    // Then the delta is formatted as a signed percent
+    expect(cell(r, 1, 0)).toHaveTextContent(/^25%-5%$/);
+    expect(cell(r, 1, 0).querySelector("[data-icon=arrowDown]")).not.toBeNull();
   });
 });
