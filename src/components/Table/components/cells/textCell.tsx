@@ -70,7 +70,7 @@ function TextCellContent(props: TextCellContentProps) {
     <span css={Css.df.gap1.mw0.maxw100.$}>
       {status && (
         <Slot>
-          <span aria-hidden css={Css.wPx(8).hPx(8).br100.bgColor(statusColors[status]).$} />
+          <span aria-hidden css={Css.sqPx(8).br100.bgColor(statusColors[status]).$} />
         </Slot>
       )}
       {onClick ? (

@@ -312,9 +312,9 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
               ? column.groupLabel
               : applyRowFn(column as GridColumnWithId<R>, row, rowApi, level, isExpanded, dragData);
           // A cell opts out of the row's `rowLink` / `onClick` with its own `wrapAction`, and a cell `onClick` always does, so links don't nest.
-          const cellOptsOut =
+          const cellOptsOutRowAction =
             isGridCellContent(maybeContent) && (maybeContent.wrapAction === false || !!maybeContent.onClick);
-          const wrapAction = column.wrapAction !== false && !cellOptsOut;
+          const wrapAction = column.wrapAction !== false && !cellOptsOutRowAction;
 
           // Group spans follow the visible leaves. Expandable headers span their expanded children.
           const groupSpan = isGroupHeader && column.groupId ? consecutiveGroupSpan(columns, columnIndex) : 1;
