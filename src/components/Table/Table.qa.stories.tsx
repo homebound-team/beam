@@ -6,6 +6,7 @@ import { Button } from "src";
 import { Chips } from "src/components/Chips";
 import { Icon } from "src/components/Icon";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
+import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import { progressCell } from "src/components/Table/components/cells/progressCell";
 import { textCell } from "src/components/Table/components/cells/textCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
@@ -981,6 +982,11 @@ const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
       }),
   }),
   column<CellAlignmentRows>({ header: "progressCell", data: () => progressCell(40) }),
+  column<CellAlignmentRows>({ header: "numberCell", data: () => numberCell(1234) }),
+  column<CellAlignmentRows>({
+    header: "priceCell (delta)",
+    data: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
+  }),
   column<CellAlignmentRows>({
     header: "fieldCell",
     data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
@@ -1026,9 +1032,51 @@ const progressCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Tooltip", cell: () => progressCell(75, { tooltip: "3 of 4 tasks done" }) },
 ];
 
+const numberCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => numberCell(1234567) },
+  { variant: "Decimals", cell: () => numberCell(1234.567) },
+  { variant: "Negative", cell: () => numberCell(-9876.5) },
+  { variant: "Zero (a value, not empty)", cell: () => numberCell(0) },
+  { variant: "Empty", cell: () => numberCell(null) },
+];
+
+// percentCell shares priceCell's delta, so the delta rows live here.
+const priceCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => priceCell(1234_56) },
+  { variant: "Negative", cell: () => priceCell(-987_65) },
+  {
+    variant: "Delta: increase, good",
+    cell: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
+  },
+  {
+    variant: "Delta: increase, bad",
+    cell: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: false } }),
+  },
+  {
+    variant: "Delta: decrease, bad",
+    cell: () => priceCell(1234_56, { delta: { previousValue: 1500_00, increaseIsGood: false } }),
+  },
+  {
+    variant: "Delta: wraps below",
+    cell: () => priceCell(1234567890_12, { delta: { previousValue: 1222222222_22, increaseIsGood: true } }),
+  },
+];
+
+const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => percentCell(12) },
+  { variant: "Decimals (rounds)", cell: () => percentCell(12.5) },
+  { variant: "Delta", cell: () => percentCell(12, { delta: { previousValue: 17, increaseIsGood: true } }) },
+];
+
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
   simpleHeader,
-  ...Object.entries({ textCell: textCellVariants, progressCell: progressCellVariants })
+  ...Object.entries({
+    textCell: textCellVariants,
+    progressCell: progressCellVariants,
+    numberCell: numberCellVariants,
+    priceCell: priceCellVariants,
+    percentCell: percentCellVariants,
+  })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),
 ];

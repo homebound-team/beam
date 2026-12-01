@@ -7,6 +7,7 @@ import { resolveTooltip } from "src/components/Tooltip";
 import { Css, type Xss } from "src/Css";
 import { useAiProposal } from "src/inputs/hooks/useAiProposal";
 import { maybeCall } from "src/utils/helpers";
+import { getNumberFactor, getNumberFormatOptions } from "src/utils/numberFormat";
 import { TextFieldBase } from "./TextFieldBase";
 
 export type NumberFieldType = "cents" | "dollars" | "percent" | "basisPoints" | "days" | "mills";
@@ -92,44 +93,24 @@ export function NumberField(props: NumberFieldProps) {
 
   const isDisabled = !!disabled;
   const isReadOnly = !!readOnly;
-  const factor =
-    type === "percent" ? 100 : type === "cents" ? 100 : type === "mills" ? 1_000 : type === "basisPoints" ? 10_000 : 1;
+  const factor = getNumberFactor(type);
 
-  const signDisplay = displayDirection ? "always" : "auto";
-  const defaultFormatOptions: Intl.NumberFormatOptions = useMemo(
-    () => ({
-      [truncate ? "maximumFractionDigits" : "minimumFractionDigits"]: numFractionDigits,
-      ...(numIntegerDigits !== undefined && { minimumIntegerDigits: numIntegerDigits }),
-      useGrouping,
-      signDisplay,
-    }),
-    [truncate, numIntegerDigits, useGrouping, signDisplay, numFractionDigits],
-  );
   const { locale } = useLocale();
   // If formatOptions isn't memo'd, a useEffect in useNumberStateField will cause jank,
   // see: https://github.com/adobe/react-spectrum/issues/1893.
-  const formatOptions: Intl.NumberFormatOptions | undefined = useMemo(() => {
-    if (numberFormatOptions !== undefined) {
-      return numberFormatOptions;
-    }
-
-    const typeFormat =
-      type === "percent"
-        ? { style: "percent" }
-        : type === "basisPoints"
-          ? { style: "percent", minimumFractionDigits: 2 }
-          : type === "cents"
-            ? { style: "currency", currency: "USD", minimumFractionDigits: 2 }
-            : type === "mills"
-              ? { style: "currency", currency: "USD", minimumFractionDigits: 3 }
-              : type === "dollars"
-                ? { style: "currency", currency: "USD", minimumFractionDigits: numFractionDigits ?? 2 }
-                : type === "days"
-                  ? { style: "unit", unit: "day", unitDisplay: "long" as const, maximumFractionDigits: 0 }
-                  : {};
-
-    return { ...defaultFormatOptions, ...typeFormat } as any;
-  }, [type, numberFormatOptions, defaultFormatOptions, numFractionDigits]);
+  const formatOptions = useMemo(
+    () =>
+      getNumberFormatOptions({
+        type,
+        numberFormatOptions,
+        truncate,
+        numFractionDigits,
+        numIntegerDigits,
+        useGrouping,
+        displayDirection,
+      }),
+    [type, numberFormatOptions, truncate, numFractionDigits, numIntegerDigits, useGrouping, displayDirection],
+  );
   const numberParser = useMemo(() => new NumberParser(locale, formatOptions), [locale, formatOptions]);
 
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale, formatOptions), [locale, formatOptions]);
