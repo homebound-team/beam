@@ -418,14 +418,6 @@ describe("MenuMultiSelectField", () => {
       expect(r.selectedOptionPillList_pill_remove_1).toBeInTheDocument();
       expect(r.selectedOptionPillList_pill_2).toHaveTextContent(/^GreenThis is applied to 1 of 3 lines\.$/);
     });
-
-    it("leaves mixed values out of the list without counts", async () => {
-      // Given Blue on some lines, but no counts
-      const r = await render(<MultiHarness initial={["r"]} mixedValues={["b"]} selectionView="selectionList" />);
-      // Then only Red is listed
-      expect(r.selectedOptionPillList_pill_0).toHaveTextContent(/^Red$/);
-      expect(r.query.selectedOptionPillList_pill_1).toBeNull();
-    });
   });
 
   describe("onAddNew", () => {

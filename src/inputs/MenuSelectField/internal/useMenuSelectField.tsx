@@ -595,7 +595,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
         .map(([key, option]) => ({ key, label: getOptionLabel(option) }))
     : selectedLabels;
   // Read-only, since `values` can't say "remove from every record". Checking the row applies it to all.
-  const mixedPills = mixedValueCounts
+  const mixedSelections = mixedValueCounts
     ? [...optionsByKey]
         .filter(([key]) => dottedKeys.has(key))
         .map(([key, option]) => ({
@@ -747,7 +747,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
         disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
         onRemove: () => deselect(key),
       })),
-      ...mixedPills,
+      ...mixedSelections,
     ],
   };
 }

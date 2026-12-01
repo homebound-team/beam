@@ -20,12 +20,14 @@ export type MenuMultiSelectFieldProps<O, V extends Value> = MenuSelectFieldBaseP
     | {
         /** How selections show in the closed field. @default inField */
         selectionView?: SelectionView;
+        mixedValues?: never;
         mixedValueCounts?: never;
       }
+    | { selectionView?: Exclude<SelectionView, "selectionList">; mixedValueCounts?: never }
     | {
         selectionView: "selectionList";
-        /** Lists each of `mixedValues` as a read-only pill, captioned with how many records hold it. */
-        mixedValueCounts?: MixedValueCounts<V>;
+        /** Required with `mixedValues`. Lists each one as a read-only pill, captioned with how many records hold it. */
+        mixedValueCounts: MixedValueCounts<V>;
       }
   );
 
