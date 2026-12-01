@@ -3,11 +3,13 @@ import { Observer } from "mobx-react";
 import type { JSX } from "react";
 import { MenuMultiSelectField, type MenuMultiSelectFieldProps } from "src/inputs/MenuSelectField/MenuMultiSelectField";
 import type { Value } from "src/inputs/Value";
+import type { DistributiveOmit } from "src/types";
 import { defaultLabel } from "src/utils/defaultLabel";
 import { maybeCall } from "src/utils/helpers";
 import { useTestIds } from "src/utils/useTestIds";
 
-export type BoundMenuMultiSelectFieldProps<O, V extends Value> = Omit<
+// DistributiveOmit keeps the selectionList-only `mixedValueCounts` union intact.
+export type BoundMenuMultiSelectFieldProps<O, V extends Value> = DistributiveOmit<
   MenuMultiSelectFieldProps<O, V>,
   "values" | "onSelect" | "label"
 > & {
