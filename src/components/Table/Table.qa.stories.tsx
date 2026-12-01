@@ -1004,13 +1004,13 @@ type NumericCellVariant = {
   id: string;
   variant: string;
   value: NumericValues<number | null | undefined>;
-  /** Each column's previous value, so the cell shows the change from it. */
-  delta?: NumericValues<number | null> & { increaseIsGood: boolean };
+  /** The price and percent columns' previous values, so those cells show the change. `numberCell` has no delta. */
+  delta?: Omit<NumericValues<number | null>, "number"> & { increaseIsGood: boolean };
   opts?: Omit<NumberCellOpts, "delta">;
 };
 type NumericCellRows = SimpleHeaderAndData<NumericCellVariant>;
 
-/** Every `numberCell` / `priceCell` / `percentCell` value and delta, side by side, in fixed and flexible rows. */
+/** Every `numberCell` / `priceCell` / `percentCell` value, and price/percent delta, side by side, in fixed and flexible rows. */
 export function NumericCells() {
   return (
     <>
@@ -1026,17 +1026,19 @@ export function NumericCells() {
   );
 }
 
-const numericCellBuilders = { number: numberCell, price: priceCell, percent: percentCell };
+const numericCellBuilders = { price: priceCell, percent: percentCell };
 const numericCellColumns: GridColumn<NumericCellRows>[] = [
   column<NumericCellRows>({ header: "Variant", data: ({ variant }) => variant, w: "200px" }),
   ...(["number", "price", "percent"] as const).map((key) =>
     column<NumericCellRows>({
       header: `${key}Cell`,
       data: ({ value, delta, opts }) =>
-        numericCellBuilders[key](value[key], {
-          ...opts,
-          delta: delta && { previousValue: delta[key], increaseIsGood: delta.increaseIsGood },
-        }),
+        key === "number"
+          ? numberCell(value.number, opts)
+          : numericCellBuilders[key](value[key], {
+              ...opts,
+              delta: delta && { previousValue: delta[key], increaseIsGood: delta.increaseIsGood },
+            }),
       w: key === "percent" ? "140px" : "180px",
     }),
   ),
@@ -1047,9 +1049,9 @@ const numericCellColumns: GridColumn<NumericCellRows>[] = [
 ];
 
 const typical = { number: 1234, price: 123456, percent: 12 };
-// Previous values that make `typical` an increase (+56, +$500.00, +5%) or a decrease (-56, -$500.00, -5%).
-const up = { number: 1178, price: 73456, percent: 7, increaseIsGood: true };
-const down = { number: 1290, price: 173456, percent: 17, increaseIsGood: true };
+// Previous values that make `typical` an increase (+$500.00, +5%) or a decrease (-$500.00, -5%).
+const up = { price: 73456, percent: 7, increaseIsGood: true };
+const down = { price: 173456, percent: 17, increaseIsGood: true };
 const numericCellRows: GridDataRow<NumericCellRows>[] = [
   simpleHeader,
   ...(
@@ -1069,33 +1071,33 @@ const numericCellRows: GridDataRow<NumericCellRows>[] = [
       {
         variant: "Delta: unchanged (hidden)",
         value: typical,
-        delta: { ...typical, increaseIsGood: true },
+        delta: { price: typical.price, percent: typical.percent, increaseIsGood: true },
       },
       {
         variant: "Delta: no previous value (hidden)",
         value: typical,
-        delta: { number: null, price: null, percent: null, increaseIsGood: true },
+        delta: { price: null, percent: null, increaseIsGood: true },
       },
       {
         variant: "Delta: from zero",
         value: typical,
-        delta: { number: 0, price: 0, percent: 0, increaseIsGood: true },
+        delta: { price: 0, percent: 0, increaseIsGood: true },
       },
       {
         variant: "Delta: to zero",
         value: { number: 0, price: 0, percent: 0 },
-        delta: { ...typical, increaseIsGood: true },
+        delta: { price: typical.price, percent: typical.percent, increaseIsGood: true },
       },
       { variant: "Delta: empty value (hidden)", value: { number: null, price: null, percent: null }, delta: up },
       {
         variant: "Delta: wraps below",
         value: { number: 12345678, price: 1234567890, percent: 1234 },
-        delta: { number: 11111111, price: 1222222290, percent: 1111, increaseIsGood: true },
+        delta: { price: 1222222290, percent: 1111, increaseIsGood: true },
       },
       {
         variant: "Delta: very long",
         value: { number: 123456789012345, price: 12345678901234, percent: 123456789 },
-        delta: { number: 123456779135802, price: 12344691246913, percent: 123358024, increaseIsGood: true },
+        delta: { price: 12344691246913, percent: 123358024, increaseIsGood: true },
       },
       { variant: "AI mode", value: typical, opts: { aiMode: true } },
       { variant: "Tooltip", value: typical, opts: { tooltip: "Shown on hover" } },

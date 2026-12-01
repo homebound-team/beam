@@ -69,74 +69,6 @@ describe("numberCell", () => {
     expect(cell(r, 3, 0)).toHaveTextContent("1,000");
   });
 
-  it("shows the change from the previous value as an arrow and signed amount, colored by increaseIsGood", async () => {
-    // Given an increase that's good, an increase that's bad, and a decrease where increases are good
-    const columns: GridColumn<Row>[] = [
-      { header: "Good", data: ({ count }) => numberCell(count, { delta: { previousValue: 8, increaseIsGood: true } }) },
-      { header: "Bad", data: ({ count }) => numberCell(count, { delta: { previousValue: 8, increaseIsGood: false } }) },
-      {
-        header: "Down",
-        data: ({ count }) => numberCell(count, { delta: { previousValue: 13.5, increaseIsGood: true } }),
-      },
-    ];
-    // When rendered
-    const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { count: 10 } }];
-    const r = await render(<GridTable columns={columns} rows={rows} />);
-    // Then each shows the number and the signed delta
-    expect(cell(r, 1, 0)).toHaveTextContent(/^10\+2$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^10\+2$/);
-    expect(cell(r, 1, 2)).toHaveTextContent(/^10-3.5$/);
-    // And an arrow pointing the way of the change
-    expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
-    expect(cell(r, 1, 2).querySelector("[data-icon=arrowDown]")).not.toBeNull();
-    // And green for good, red for bad
-    const deltaOf = (col: number) => cell(r, 1, col).querySelector("svg")!.parentElement!;
-    expect(deltaOf(0)).toHaveStyle({ color: Palette.Green700 });
-    expect(deltaOf(1)).toHaveStyle({ color: Palette.Red600 });
-    expect(deltaOf(2)).toHaveStyle({ color: Palette.Red600 });
-  });
-
-  it("hides the delta when nothing changed, or either value is missing", async () => {
-    // Given an unchanged value, a missing previous value, and an empty value with a previous value
-    const columns: GridColumn<Row>[] = [
-      { header: "Unchanged", data: () => numberCell(10, { delta: { previousValue: 10, increaseIsGood: true } }) },
-      { header: "No previous", data: () => numberCell(10, { delta: { previousValue: null, increaseIsGood: true } }) },
-      { header: "Empty", data: () => numberCell(null, { delta: { previousValue: 5, increaseIsGood: true } }) },
-    ];
-    // When rendered
-    const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { count: 10 } }];
-    const r = await render(<GridTable columns={columns} rows={rows} />);
-    // Then none shows a delta
-    expect(cell(r, 1, 0)).toHaveTextContent(/^10$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^10$/);
-    expect(cell(r, 1, 2)).toHaveTextContent(/^-$/);
-    expect(cell(r, 1, 0).querySelector("svg")).toBeNull();
-    expect(cell(r, 1, 1).querySelector("svg")).toBeNull();
-    expect(cell(r, 1, 2).querySelector("svg")).toBeNull();
-  });
-
-  it("shows the delta when either value is zero", async () => {
-    // Given a value that dropped to 0, and a previous value of 0
-    const columns: GridColumn<Row>[] = [
-      { header: "To zero", data: () => numberCell(0, { delta: { previousValue: 5, increaseIsGood: true } }) },
-      { header: "From zero", data: () => numberCell(5, { delta: { previousValue: 0, increaseIsGood: true } }) },
-    ];
-    // When rendered
-    const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { count: 0 } }];
-    const r = await render(<GridTable columns={columns} rows={rows} />);
-    // Then both show the change
-    expect(cell(r, 1, 0)).toHaveTextContent(/^0-5$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^5\+5$/);
-  });
-
-  it("never sorts on the delta", () => {
-    // When building a cell with a delta
-    const content = numberCell(10, { delta: { previousValue: 2, increaseIsGood: true } });
-    // Then the value and sort value are the number alone
-    expect(content.value).toBe("10");
-    expect(content.sortValue).toBe(10);
-  });
-
   it("passes common options through", () => {
     // When building a cell with common options
     const content = numberCell(5, { tooltip: "Five", sticky: "left", aiMode: true });
@@ -145,7 +77,6 @@ describe("numberCell", () => {
   });
 });
 
-// priceCell and percentCell share numberCell's empty state, delta colors/arrows and when the delta hides, tested above.
 const amountRows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { count: 123456 } }];
 
 describe("priceCell", () => {
@@ -189,6 +120,68 @@ describe("priceCell", () => {
     expect(cell(r, 1, 0).firstElementChild).toHaveStyle({ justifyContent: "flex-end" });
   });
 
+  it("shows the change from the previous value as an arrow and signed amount, colored by increaseIsGood", async () => {
+    // Given an increase that's good, an increase that's bad, and a decrease where increases are good
+    const columns: GridColumn<Row>[] = [
+      { header: "Good", data: () => priceCell(1000, { delta: { previousValue: 800, increaseIsGood: true } }) },
+      { header: "Bad", data: () => priceCell(1000, { delta: { previousValue: 800, increaseIsGood: false } }) },
+      { header: "Down", data: () => priceCell(1000, { delta: { previousValue: 1350, increaseIsGood: true } }) },
+    ];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={amountRows} />);
+    // Then each shows the price and the signed change
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00\+\$2\.00$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00\+\$2\.00$/);
+    expect(cell(r, 1, 2)).toHaveTextContent(/^\$10\.00-\$3\.50$/);
+    // And an arrow pointing the way of the change
+    expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
+    expect(cell(r, 1, 2).querySelector("[data-icon=arrowDown]")).not.toBeNull();
+    // And green for good, red for bad
+    const deltaOf = (col: number) => cell(r, 1, col).querySelector("svg")!.parentElement!;
+    expect(deltaOf(0)).toHaveStyle({ color: Palette.Green700 });
+    expect(deltaOf(1)).toHaveStyle({ color: Palette.Red600 });
+    expect(deltaOf(2)).toHaveStyle({ color: Palette.Red600 });
+  });
+
+  it("hides the delta when nothing changed, or either value is missing", async () => {
+    // Given an unchanged price, a missing previous price, and an empty price with a previous price
+    const columns: GridColumn<Row>[] = [
+      { header: "Unchanged", data: () => priceCell(1000, { delta: { previousValue: 1000, increaseIsGood: true } }) },
+      { header: "No previous", data: () => priceCell(1000, { delta: { previousValue: null, increaseIsGood: true } }) },
+      { header: "Empty", data: () => priceCell(null, { delta: { previousValue: 500, increaseIsGood: true } }) },
+    ];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={amountRows} />);
+    // Then none shows a delta
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00$/);
+    expect(cell(r, 1, 2)).toHaveTextContent(/^-$/);
+    expect(cell(r, 1, 0).querySelector("svg")).toBeNull();
+    expect(cell(r, 1, 1).querySelector("svg")).toBeNull();
+    expect(cell(r, 1, 2).querySelector("svg")).toBeNull();
+  });
+
+  it("shows the delta when either value is zero", async () => {
+    // Given a price that dropped to $0, and a previous price of $0
+    const columns: GridColumn<Row>[] = [
+      { header: "To zero", data: () => priceCell(0, { delta: { previousValue: 500, increaseIsGood: true } }) },
+      { header: "From zero", data: () => priceCell(500, { delta: { previousValue: 0, increaseIsGood: true } }) },
+    ];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={amountRows} />);
+    // Then both show the change
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$0\.00-\$5\.00$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$5\.00\+\$5\.00$/);
+  });
+
+  it("never sorts on the delta", () => {
+    // When building a price cell with a delta
+    const content = priceCell(1000, { delta: { previousValue: 200, increaseIsGood: true } });
+    // Then the value and sort value are the price alone
+    expect(content.value).toBe("$10.00");
+    expect(content.sortValue).toBe(1000);
+  });
+
   it("is right-aligned without a delta", () => {
     // When building a plain price cell
     // Then it carries its own right alignment, so the column doesn't need numericColumn
@@ -197,6 +190,7 @@ describe("priceCell", () => {
   });
 });
 
+// percentCell shares priceCell's delta behavior, so these only cover its own formatting.
 describe("percentCell", () => {
   it("formats a whole percent like NumberField type=percent, and sorts on the number", () => {
     // When building a percent cell
