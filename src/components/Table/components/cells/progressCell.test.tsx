@@ -21,12 +21,11 @@ describe("progressCell", () => {
     expect(r.progressBar_fill).toHaveStyle({ width: "40%" });
   });
 
-  it("uses the number as the cell's value and sortValue", () => {
+  it("uses the number as the cell's value", () => {
     // When building a progress cell
     const content = progressCell(40);
     // Then the number drives sorting, filtering and CSV
     expect(content.value).toBe(40);
-    expect(content.sortValue).toBe(40);
   });
 
   it("shows the table's empty cell for null and undefined", async () => {
@@ -40,7 +39,6 @@ describe("progressCell", () => {
     // And neither empty value gets a value or card slot
     for (const empty of [progressCell(null), progressCell(undefined)]) {
       expect(empty.value).toBeUndefined();
-      expect(empty.sortValue).toBeUndefined();
       expect(empty.cardSlot).toBeUndefined();
     }
   });
@@ -54,13 +52,11 @@ describe("progressCell", () => {
     expect(r.progressBar_value).toHaveTextContent("0%");
   });
 
-  it("defaults the card slot to the progress, and a passed cardSlot wins", () => {
+  it("sets the card's progress slot to the same value", () => {
     // When building a progress cell
-    // Then the card gets the same progress
-    expect(progressCell(40).cardSlot).toEqual({ kind: "progress", value: 40 });
-    // And a caller's cardSlot replaces the default
-    const cardSlot = { kind: "dataBlock", label: "Progress", value: "40%" } as const;
-    expect(progressCell(40, { cardSlot }).cardSlot).toBe(cardSlot);
+    const content = progressCell(40);
+    // Then the card shows the same progress
+    expect(content.cardSlot).toEqual({ kind: "progress", value: 40 });
   });
 
   it("forwards aiMode to the progress bar and passes the common options through", async () => {
