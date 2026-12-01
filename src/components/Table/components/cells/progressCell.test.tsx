@@ -3,12 +3,8 @@ import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
 import type { GridColumn } from "src/components/Table/types";
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
+import { Css, Palette } from "src/Css";
 import { cell, render } from "src/utils/rtl";
-
-type Data = { progress: number | null };
-type Row = SimpleHeaderAndData<Data>;
-
-const columns: GridColumn<Row>[] = [{ header: "Progress", data: ({ progress }) => progressCell(progress) }];
 
 describe("progressCell", () => {
   it("renders a progress bar with its % label", async () => {
@@ -28,7 +24,7 @@ describe("progressCell", () => {
     expect(content.value).toBe(40);
   });
 
-  it("shows the table's empty cell for null and undefined", async () => {
+  it("shows the table's empty cell when there's no progress", async () => {
     // Given a row with no progress
     const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { progress: null } }];
     // When rendered
@@ -36,11 +32,17 @@ describe("progressCell", () => {
     // Then the cell shows "-" and no bar
     expect(cell(r, 1, 0)).toHaveTextContent(/^-$/);
     expect(r.query.progressBar).toBeNull();
-    // And neither empty value gets a value or card slot
-    for (const empty of [progressCell(null), progressCell(undefined)]) {
-      expect(empty.value).toBeUndefined();
-      expect(empty.cardSlot).toBeUndefined();
-    }
+  });
+
+  it("has no value or card slot for null and undefined", () => {
+    // When building progress cells with no progress
+    const fromNull = progressCell(null);
+    const fromUndefined = progressCell(undefined);
+    // Then neither has a value to sort on or a card slot
+    expect(fromNull.value).toBeUndefined();
+    expect(fromNull.cardSlot).toBeUndefined();
+    expect(fromUndefined.value).toBeUndefined();
+    expect(fromUndefined.cardSlot).toBeUndefined();
   });
 
   it("still renders a 0% value", async () => {
@@ -59,22 +61,29 @@ describe("progressCell", () => {
     expect(content.cardSlot).toEqual({ kind: "progress", value: 40 });
   });
 
-  it("forwards aiMode to the progress bar and passes the common options through", async () => {
-    // Given a progress cell in AI mode with a tooltip
+  it("forwards aiMode to the progress bar", async () => {
+    // Given a progress cell in AI mode
     const aiColumns: GridColumn<Row>[] = [
-      { header: "Progress", data: ({ progress }) => progressCell(progress, { aiMode: true, tooltip: "Tip" }) },
+      { header: "Progress", data: ({ progress }) => progressCell(progress, { aiMode: true }) },
     ];
     const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { progress: 40 } }];
     // When rendered
     const r = await render(<GridTable columns={aiColumns} rows={rows} />);
     // Then the bar's track gets the AI color
-    expect(r.progressBar_track).toHaveStyle({ backgroundColor: "rgba(221,214,254,1)" });
-    // And the cell keeps the pass-through options
-    expect(progressCell(40, { aiMode: true, sticky: "left", colspan: 2, tooltip: "Tip" })).toMatchObject({
-      aiMode: true,
-      sticky: "left",
-      colspan: 2,
-      tooltip: "Tip",
-    });
+    expect(r.progressBar_track).toHaveStyle({ backgroundColor: Palette.Purple200 });
+  });
+
+  it("passes the common options through to the cell", () => {
+    // Given the common options
+    const opts = { aiMode: true, sticky: "left", colspan: 2, tooltip: "Tip", css: Css.bgRed100.$ } as const;
+    // When building a progress cell with them
+    const content = progressCell(40, opts);
+    // Then the cell keeps them
+    expect(content).toMatchObject(opts);
   });
 });
+
+type Data = { progress: number | null };
+type Row = SimpleHeaderAndData<Data>;
+
+const columns: GridColumn<Row>[] = [{ header: "Progress", data: ({ progress }) => progressCell(progress) }];
