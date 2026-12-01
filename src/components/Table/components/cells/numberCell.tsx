@@ -5,19 +5,17 @@ import { Css, Palette } from "src/Css";
 import type { NumberFieldType } from "src/inputs/NumberField";
 import { getNumberFactor, getNumberFormatOptions } from "src/utils/numberFormat";
 
-/** A change to show next to a cell's number, e.g. compared with the last revision. */
+/** Compares a cell's number with an earlier one, e.g. the last revision, and shows the change. */
 export type CellDelta = {
-  value: number;
-  /**
-   * Whether an increase is good (green) or bad (red). A decrease gets the other color.
-   * @default "good"
-   */
-  increaseIs?: "good" | "bad";
+  /** The earlier value, in the same units as the cell's value. The delta is hidden when it's missing. */
+  previousValue: number | null | undefined;
+  /** Whether an increase is good (green) or bad (red). A decrease gets the other color. */
+  increaseIsGood: boolean;
 };
 
 /** Options for `numberCell`, `priceCell` and `percentCell`. */
 export type NumberCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot"> & {
-  /** Shows an arrow and the signed change after the value, in the same units and format. Hidden when it's `0`. */
+  /** Shows an arrow and the signed change from `previousValue` after the value, in the same format. Hidden when it's `0`. */
   delta?: CellDelta;
 };
 
@@ -37,7 +35,7 @@ export function numberCell(value: number | null | undefined, opts: NumberCellOpt
 /**
  * Builds a body cell for a price in cents, formatted the same way as `NumberField type="cents"` (i.e. `$1,234.56`).
  *
- * Behaves like `numberCell`, except it's always right-aligned, and `delta` is also in cents (i.e. `+$12.00`).
+ * Behaves like `numberCell`, except it's always right-aligned, and `delta.previousValue` is also in cents (the change shows as i.e. `+$12.00`).
  */
 export function priceCell(valueInCents: number | null | undefined, opts: NumberCellOpts = {}): GridCellContent {
   return buildNumberCell(valueInCents, opts, priceFormatters, "right");
@@ -46,7 +44,7 @@ export function priceCell(valueInCents: number | null | undefined, opts: NumberC
 /**
  * Builds a body cell for a whole percent (i.e. `12` for 12%), formatted the same way as `NumberField type="percent"`.
  *
- * Behaves like `numberCell`, except it's always right-aligned, and `delta` is also a whole percent (i.e. `+2%`).
+ * Behaves like `numberCell`, except it's always right-aligned, and `delta.previousValue` is also a whole percent (the change shows as i.e. `+2%`).
  */
 export function percentCell(percent: number | null | undefined, opts: NumberCellOpts = {}): GridCellContent {
   return buildNumberCell(percent, opts, percentFormatters, "right");
@@ -85,27 +83,40 @@ function buildNumberCell(
   }
 
   const text = formatters.value.format(value / factor);
-  const showDelta = !!delta && delta.value !== 0 && !Number.isNaN(delta.value);
+  const previousValue = delta?.previousValue;
+  // `undefined` when there's nothing to compare against, or nothing changed.
+  const change =
+    previousValue === null || previousValue === undefined || Number.isNaN(previousValue) || value === previousValue
+      ? undefined
+      : value - previousValue;
   return {
     ...common,
     ...alignmentOpts,
     // Plain text gets the table's own truncate/wrap handling, so only build JSX when there's a delta.
-    content: showDelta
-      ? () => (
-          <NumberWithDelta
-            text={text}
-            deltaText={formatters.delta.format(delta.value / factor)}
-            delta={delta}
-            alignRight={alignment === "right"}
-          />
-        )
-      : text,
+    content:
+      delta && change !== undefined
+        ? () => (
+            <NumberWithDelta
+              text={text}
+              changeText={formatters.delta.format(change / factor)}
+              isIncrease={change > 0}
+              increaseIsGood={delta.increaseIsGood}
+              alignRight={alignment === "right"}
+            />
+          )
+        : text,
     value: text,
     sortValue: value,
   };
 }
 
-type NumberWithDeltaProps = { text: string; deltaText: string; delta: CellDelta; alignRight: boolean };
+type NumberWithDeltaProps = {
+  text: string;
+  changeText: string;
+  isIncrease: boolean;
+  increaseIsGood: boolean;
+  alignRight: boolean;
+};
 
 /**
  * Fixed rows keep the delta inline and truncate the number.
@@ -113,12 +124,10 @@ type NumberWithDeltaProps = { text: string; deltaText: string; delta: CellDelta;
  * Flexible rows drop the delta onto the next line when both don't fit, since numbers have no break points and would
  * otherwise overflow under the delta. A number wider than the whole column breaks mid-number as a last resort.
  */
-function NumberWithDelta({ text, deltaText, delta, alignRight }: NumberWithDeltaProps) {
+function NumberWithDelta({ text, changeText, isIncrease, increaseIsGood, alignRight }: NumberWithDeltaProps) {
   const { wrap } = usePresentationContext();
   const fixed = wrap === false;
-  const { value, increaseIs = "good" } = delta;
-  const isIncrease = value > 0;
-  const isGood = isIncrease === (increaseIs === "good");
+  const isGood = isIncrease === increaseIsGood;
 
   return (
     // A wrapped delta lines up with the number's edge.
@@ -128,7 +137,7 @@ function NumberWithDelta({ text, deltaText, delta, alignRight }: NumberWithDelta
       </span>
       <span css={Css.df.aic.gapPx(2).fs0.color(isGood ? Palette.Green700 : Palette.Red600).$}>
         <Icon icon={isIncrease ? "arrowUp" : "arrowDown"} inc={2} />
-        {deltaText}
+        {changeText}
       </span>
     </span>
   );

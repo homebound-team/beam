@@ -69,19 +69,22 @@ describe("numberCell", () => {
     expect(cell(r, 3, 0)).toHaveTextContent("1,000");
   });
 
-  it("shows the delta as an arrow and signed amount, colored by increaseIs", async () => {
-    // Given an increase that's good, an increase that's bad, and a decrease that's good by default
+  it("shows the change from the previous value as an arrow and signed amount, colored by increaseIsGood", async () => {
+    // Given an increase that's good, an increase that's bad, and a decrease where increases are good
     const columns: GridColumn<Row>[] = [
-      { header: "Good", data: ({ count }) => numberCell(count, { delta: { value: 1200 } }) },
-      { header: "Bad", data: ({ count }) => numberCell(count, { delta: { value: 1200, increaseIs: "bad" } }) },
-      { header: "Down", data: ({ count }) => numberCell(count, { delta: { value: -3.5 } }) },
+      { header: "Good", data: ({ count }) => numberCell(count, { delta: { previousValue: 8, increaseIsGood: true } }) },
+      { header: "Bad", data: ({ count }) => numberCell(count, { delta: { previousValue: 8, increaseIsGood: false } }) },
+      {
+        header: "Down",
+        data: ({ count }) => numberCell(count, { delta: { previousValue: 13.5, increaseIsGood: true } }),
+      },
     ];
     // When rendered
     const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { count: 10 } }];
     const r = await render(<GridTable columns={columns} rows={rows} />);
     // Then each shows the number and the signed delta
-    expect(cell(r, 1, 0)).toHaveTextContent(/^10\+1,200$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^10\+1,200$/);
+    expect(cell(r, 1, 0)).toHaveTextContent(/^10\+2$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^10\+2$/);
     expect(cell(r, 1, 2)).toHaveTextContent(/^10-3.5$/);
     // And an arrow pointing the way of the change
     expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
@@ -93,25 +96,42 @@ describe("numberCell", () => {
     expect(deltaOf(2)).toHaveStyle({ color: Palette.Red600 });
   });
 
-  it("hides a zero delta, and the delta of an empty cell", async () => {
-    // Given a zero delta, and a delta on an empty value
+  it("hides the delta when nothing changed, or either value is missing", async () => {
+    // Given an unchanged value, a missing previous value, and an empty value with a previous value
     const columns: GridColumn<Row>[] = [
-      { header: "Zero", data: () => numberCell(10, { delta: { value: 0 } }) },
-      { header: "Empty", data: () => numberCell(null, { delta: { value: 5 } }) },
+      { header: "Unchanged", data: () => numberCell(10, { delta: { previousValue: 10, increaseIsGood: true } }) },
+      { header: "No previous", data: () => numberCell(10, { delta: { previousValue: null, increaseIsGood: true } }) },
+      { header: "Empty", data: () => numberCell(null, { delta: { previousValue: 5, increaseIsGood: true } }) },
     ];
     // When rendered
     const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { count: 10 } }];
     const r = await render(<GridTable columns={columns} rows={rows} />);
-    // Then neither shows a delta
+    // Then none shows a delta
     expect(cell(r, 1, 0)).toHaveTextContent(/^10$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^-$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^10$/);
+    expect(cell(r, 1, 2)).toHaveTextContent(/^-$/);
     expect(cell(r, 1, 0).querySelector("svg")).toBeNull();
     expect(cell(r, 1, 1).querySelector("svg")).toBeNull();
+    expect(cell(r, 1, 2).querySelector("svg")).toBeNull();
+  });
+
+  it("shows the delta when either value is zero", async () => {
+    // Given a value that dropped to 0, and a previous value of 0
+    const columns: GridColumn<Row>[] = [
+      { header: "To zero", data: () => numberCell(0, { delta: { previousValue: 5, increaseIsGood: true } }) },
+      { header: "From zero", data: () => numberCell(5, { delta: { previousValue: 0, increaseIsGood: true } }) },
+    ];
+    // When rendered
+    const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { count: 0 } }];
+    const r = await render(<GridTable columns={columns} rows={rows} />);
+    // Then both show the change
+    expect(cell(r, 1, 0)).toHaveTextContent(/^0-5$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^5\+5$/);
   });
 
   it("never sorts on the delta", () => {
     // When building a cell with a delta
-    const content = numberCell(10, { delta: { value: 500 } });
+    const content = numberCell(10, { delta: { previousValue: 2, increaseIsGood: true } });
     // Then the value and sort value are the number alone
     expect(content.value).toBe("10");
     expect(content.sortValue).toBe(10);
@@ -125,7 +145,7 @@ describe("numberCell", () => {
   });
 });
 
-// priceCell and percentCell share numberCell's empty state, delta colors/arrows and zero-delta hiding, tested above.
+// priceCell and percentCell share numberCell's empty state, delta colors/arrows and when the delta hides, tested above.
 const amountRows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { count: 123456 } }];
 
 describe("priceCell", () => {
@@ -149,8 +169,14 @@ describe("priceCell", () => {
   it("shows the delta as a signed price, and is right-aligned", async () => {
     // Given price columns with an increase and a decrease
     const columns: GridColumn<Row>[] = [
-      { header: "Up", data: ({ count }) => priceCell(count, { delta: { value: 1200 } }) },
-      { header: "Down", data: ({ count }) => priceCell(count, { delta: { value: -50, increaseIs: "bad" } }) },
+      {
+        header: "Up",
+        data: ({ count }) => priceCell(count, { delta: { previousValue: 122256, increaseIsGood: true } }),
+      },
+      {
+        header: "Down",
+        data: ({ count }) => priceCell(count, { delta: { previousValue: 123506, increaseIsGood: false } }),
+      },
     ];
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
@@ -185,7 +211,9 @@ describe("percentCell", () => {
 
   it("shows the delta as a signed percent", async () => {
     // Given a percent column with a decrease
-    const columns: GridColumn<Row>[] = [{ header: "Markup", data: () => percentCell(25, { delta: { value: -5 } }) }];
+    const columns: GridColumn<Row>[] = [
+      { header: "Markup", data: () => percentCell(25, { delta: { previousValue: 30, increaseIsGood: true } }) },
+    ];
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
     // Then the delta is formatted as a signed percent
