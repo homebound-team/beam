@@ -20,7 +20,8 @@ export function SelectedOptionPill(props: SelectedOptionPillProps) {
     <div css={Css.df.fdc.gap1.w100.$} {...tid}>
       <div
         css={{
-          ...Css.df.aifs.gap2.w100.plPx(20).pr2.py1.brPill.ba.bcGray300.$,
+          // `prPx(11)` centres the X under a select field's chevron.
+          ...Css.df.aifs.gap2.w100.plPx(20).py1.brPill.ba.bcGray300.if(disabled).pr2.else.prPx(11).$,
           ...(aiMode ? Css.aiBackground.color(Palette.Purple800).$ : Css.bgWhite.color(Tokens.OnSurface).$),
         }}
       >
@@ -36,7 +37,8 @@ export function SelectedOptionPill(props: SelectedOptionPillProps) {
         )}
       </div>
       {helperText && (
-        <div css={Css.plPx(20).xs.$} {...tid.helperText}>
+        // Figma's Gray800; there's no semantic token for it yet.
+        <div css={Css.xs.color(Palette.Gray800).$} {...tid.helperText}>
           {helperText}
         </div>
       )}

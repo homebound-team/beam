@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { BaseMenuSelectField } from "src/inputs/MenuSelectField/internal/BaseMenuSelectField";
-import type { MenuSelectFieldBaseProps, SelectionView } from "src/inputs/MenuSelectField/types";
+import type { MenuSelectFieldBaseProps, MixedValueCounts, SelectionView } from "src/inputs/MenuSelectField/types";
 import type { Value } from "src/inputs/Value";
 
 export type MenuMultiSelectFieldProps<O, V extends Value> = MenuSelectFieldBaseProps<O, V> & {
@@ -8,8 +8,6 @@ export type MenuMultiSelectFieldProps<O, V extends Value> = MenuSelectFieldBaseP
   /** Values proposed by an AI model; puts the field in AI mode. */
   proposedValues?: V[];
   onSelect: (values: V[], opts: O[]) => void;
-  /** How selections show in the closed field. @default inField */
-  selectionView?: SelectionView;
   /**
    * Lists `Add "<search>"` when the search matches no option label, ignoring case and accents.
    *
@@ -18,7 +16,20 @@ export type MenuMultiSelectFieldProps<O, V extends Value> = MenuSelectFieldBaseP
    * In AI mode, `onSelect` commits the proposal first.
    */
   onAddNew?: (value: string) => void;
-};
+} & (
+    | {
+        /** How selections show in the closed field. @default inField */
+        selectionView?: SelectionView;
+        mixedValues?: never;
+        mixedValueCounts?: never;
+      }
+    | { selectionView?: Exclude<SelectionView, "selectionList">; mixedValueCounts?: never }
+    | {
+        selectionView: "selectionList";
+        /** Required with `mixedValues`. Lists each one as a read-only pill, captioned with how many records hold it. */
+        mixedValueCounts: MixedValueCounts<V>;
+      }
+  );
 
 /** Menu select that toggles several values and shows in-field pills by default. Search is included when the list is longer than `searchOptionLimit`, or when `onSearch` or `onAddNew` is set. See `MenuMultiSelectField.mdx`. */
 export function MenuMultiSelectField<O, V extends Value>(props: MenuMultiSelectFieldProps<O, V>): JSX.Element {
