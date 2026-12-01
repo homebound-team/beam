@@ -37,6 +37,14 @@ Match the existing conventions when adding files:
 
 File order and placement for `*.tsx` component modules: **[`docs/components.md`](docs/components.md)**.
 
+## Building a page from a Figma frame
+
+Read [`docs/composition.md`](docs/composition.md) first. It has the procedure and the rules, and points to [`docs/figma-mapping.md`](docs/figma-mapping.md) (Figma component to Beam component and prop) and [`docs/composition-examples.md`](docs/composition-examples.md) (two finished pages).
+
+## Running the repo
+
+Use the Node version in `.nvmrc` (`nvm use`). Lint and typecheck fail on older versions. Storybook runs with `yarn storybook` at <http://localhost:9000> by default. If another worktree already uses that port, check the terminal for the port it uses.
+
 ## Selects
 
 Use `MenuSelectField`, `MenuMultiSelectField`, and `MenuTreeSelectField` for a new select. With form state, use `BoundMenuSelectField`, `BoundMenuMultiSelectField`, and `BoundMenuTreeSelectField`.

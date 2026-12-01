@@ -15,7 +15,7 @@ export function SelectedOptionPillList(props: SelectedOptionPillListProps) {
   const tid = useTestIds(props, "selectedOptionPillList");
   if (options.length === 0) return null;
   return (
-    <div css={Css.df.fdc.gap2.w100.$} {...tid}>
+    <div css={Css.df.fdc.gap1.w100.$} {...tid}>
       {options.map(({ id, ...pill }) => (
         <SelectedOptionPill key={id} {...pill} {...tid.pill} />
       ))}

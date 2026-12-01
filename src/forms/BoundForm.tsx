@@ -173,8 +173,9 @@ export function boundMenuSelectField<O, V extends Value>(props: Omit<BoundMenuSe
   });
 }
 
+// Use DistributiveOmit so the selectionList-only `mixedValueCounts` union stays intact when omitting `field`.
 export function boundMenuMultiSelectField<O, V extends Value>(
-  props: Omit<BoundMenuMultiSelectFieldProps<O, V>, KeysToOmit>,
+  props: DistributiveOmit<BoundMenuMultiSelectFieldProps<O, V>, KeysToOmit>,
 ) {
   return (field: FieldState<any>): BoundFieldInputFnReturn => ({
     component: <BoundMenuMultiSelectField field={field} {...props} />,

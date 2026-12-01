@@ -95,7 +95,7 @@ export function MultiSelectField<O, V extends Value>(
   if (!withPillList) return field;
 
   return (
-    <div css={Css.df.fdc.gap2.w100.$}>
+    <div css={Css.df.fdc.gap1.w100.$}>
       {field}
       <SelectedOptionPillList options={pillOptions} />
     </div>

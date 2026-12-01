@@ -222,6 +222,8 @@ export {
 export type { GridCellContent, RenderCellFn } from "./components/Table/components/cell";
 export { textCell } from "./components/Table/components/cells/textCell";
 export type { StatusType, TextCellOpts } from "./components/Table/components/cells/textCell";
+export { progressCell } from "./components/Table/components/cells/progressCell";
+export type { ProgressCellOpts } from "./components/Table/components/cells/progressCell";
 export { numberCell, percentCell, priceCell } from "./components/Table/components/cells/numberCell";
 export type {
   CellDelta,
@@ -370,7 +372,7 @@ export * from "./inputs/ErrorMessage";
 export * from "./inputs/MenuSelectField/MenuMultiSelectField";
 export * from "./inputs/MenuSelectField/MenuSelectField";
 export * from "./inputs/MenuSelectField/MenuTreeSelectField";
-export type { MenuSelectFieldProps, SelectionView } from "./inputs/MenuSelectField/types";
+export type { MenuSelectFieldProps, MixedValueCounts, SelectionView } from "./inputs/MenuSelectField/types";
 export * from "./inputs/MultiLineSelectField";
 export * from "./inputs/MultiSelectField";
 export * from "./inputs/NumberField";

@@ -24,6 +24,7 @@ export function BaseMenuSelectField<O, V extends Value>(props: MenuSelectControl
     proposedValues: _proposedValues,
     onCommit: _onCommit,
     tree: _tree,
+    mixedValueCounts: _mixedValueCounts,
     selectionView = "inField",
     ...fieldProps
   } = props;
@@ -72,7 +73,7 @@ export function BaseMenuSelectField<O, V extends Value>(props: MenuSelectControl
   return (
     <>
       {selectionView === "selectionList" ? (
-        <div css={Css.df.fdc.gap2.w100.$}>
+        <div css={Css.df.fdc.gap1.w100.$}>
           {fieldTrigger}
           <SelectedOptionPillList options={selectionList} />
         </div>

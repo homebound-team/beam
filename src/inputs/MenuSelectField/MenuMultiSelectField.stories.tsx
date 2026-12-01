@@ -3,6 +3,7 @@ import { useState } from "react";
 import { MenuMultiSelectField, type MenuMultiSelectFieldProps } from "src/inputs/MenuSelectField/MenuMultiSelectField";
 import { optionItems } from "src/inputs/MenuSelectField/storyHelpers";
 import { TextField } from "src/inputs/TextField";
+import type { DistributiveOmit } from "src/types";
 import { noop } from "src/utils/helpers";
 import { LabeledExamples, viewportModes, withBeamDecorator, withDimensions } from "src/utils/sb";
 
@@ -51,7 +52,7 @@ export function Examples() {
 }
 
 function Example(
-  props: Omit<
+  props: DistributiveOmit<
     MenuMultiSelectFieldProps<{ id: string; name: string; code: string }, string>,
     "options" | "values" | "onSelect"
   > & {

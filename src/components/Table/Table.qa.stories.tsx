@@ -12,11 +12,14 @@ import {
   priceCell,
 } from "src/components/Table/components/cells/numberCell";
 import { textCell, type TextCellOpts } from "src/components/Table/components/cells/textCell";
+import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
+import { progressCell } from "src/components/Table/components/cells/progressCell";
+import { textCell } from "src/components/Table/components/cells/textCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { type GridSortConfig, GridTable, type GridTableProps } from "src/components/Table/GridTable";
 import { useGridTableApi } from "src/components/Table/GridTableApi";
 import { TableActions } from "src/components/Table/TableActions";
-import { getTableStyles, type GridStyleDef, type RowStyles } from "src/components/Table/TableStyles";
+import { getTableStyles, type GridStyleDef } from "src/components/Table/TableStyles";
 import type { GridColumn } from "src/components/Table/types";
 import {
   collapseColumn,
@@ -925,76 +928,116 @@ const flatRows: GridDataRow<BeamRow>[] = [
   })),
 ];
 
-/* Text Cell Story and data */
-type TextCellVariant = {
+/* Cell Builders Story and data */
+type CellBuilderVariant = {
   id: string;
+  builder: string;
   variant: string;
-  value: string | null;
-  opts?: TextCellOpts;
+  cell: () => GridCellContent;
 };
-type TextCellRows = SimpleHeaderAndData<TextCellVariant>;
+type CellBuilderRows = SimpleHeaderAndData<CellBuilderVariant>;
 
-/** Every `textCell` option, in fixed and flexible rows. Rows link to `/row`, so cells with `onClick` show they stay out of it. */
-export function TextCells() {
-  const styleFixed = getTableStyles({ rowHeight: "fixed" });
-  const styleFlexible = getTableStyles({});
-  const rowStyles: RowStyles<TextCellRows> = { data: { rowLink: () => "/row" } };
+/**
+ * Each cell builder's variants, then every builder side by side to check they line up on the first line of text.
+ * Rows link to `/row`, so cells with `onClick` show they stay out of it.
+ */
+export function CellBuilders() {
+  const style = getTableStyles({});
+  const rowStyles = { data: { rowLink: () => "/row" } };
   return (
     <>
-      <h2 css={Css.mb1.$}>Fixed Table Styles</h2>
-      <GridTable<TextCellRows> style={styleFixed} columns={textCellColumns} rows={textCellRows} rowStyles={rowStyles} />
-      <h2 css={Css.mt5.mb1.$}>Flexible Table Styles</h2>
-      <GridTable<TextCellRows>
-        style={styleFlexible}
-        columns={textCellColumns}
-        rows={textCellRows}
+      <h2 css={Css.mb1.$}>Variants</h2>
+      <GridTable<CellBuilderRows>
+        style={style}
+        columns={cellBuilderColumns}
+        rows={cellBuilderRows}
+        rowStyles={rowStyles}
+      />
+      <h2 css={Css.mt5.mb1.$}>Alignment</h2>
+      <GridTable<CellAlignmentRows>
+        style={style}
+        columns={cellAlignmentColumns}
+        rows={cellAlignmentRows}
         rowStyles={rowStyles}
       />
     </>
   );
 }
-TextCells.decorators = [withRouter()];
+CellBuilders.decorators = [withRouter()];
 
-const textCellColumns: GridColumn<TextCellRows>[] = [
-  column<TextCellRows>({ header: "Variant", data: ({ variant }) => variant, w: "200px" }),
-  column<TextCellRows>({ header: "textCell", data: ({ value, opts }) => textCell(value, opts), w: "240px" }),
-  column<TextCellRows>({ header: "Neighbor", data: () => "Plain text, for first-line alignment" }),
+const cellBuilderColumns: GridColumn<CellBuilderRows>[] = [
+  column<CellBuilderRows>({ header: "Builder", data: ({ builder }) => builder, w: "120px" }),
+  column<CellBuilderRows>({ header: "Variant", data: ({ variant }) => variant, w: "200px" }),
+  column<CellBuilderRows>({ header: "Cell", data: ({ cell }) => cell(), w: "240px" }),
 ];
 
-const longText = "A longer value that wraps onto more lines in flexible rows and clamps to one in fixed rows";
-const textCellRows: GridDataRow<TextCellRows>[] = [
+const longText = "A longer value that wraps onto more lines in flexible rows";
+const kitchen = "Kitchen remodel";
+
+/** One column per builder. A new builder adds its own column here. */
+type CellAlignmentRows = SimpleHeaderAndData<{ id: string; text: string }>;
+const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
+  column<CellAlignmentRows>({ header: "textCell", data: ({ text }) => textCell(text) }),
+  column<CellAlignmentRows>({
+    header: "textCell (status, link, icon)",
+    data: ({ text }) =>
+      textCell(text, {
+        status: "success",
+        onClick: "/projects/1",
+        endIcon: { icon: "error", tooltip: "Needs review" },
+      }),
+  }),
+  column<CellAlignmentRows>({ header: "progressCell", data: () => progressCell(40) }),
+  column<CellAlignmentRows>({
+    header: "fieldCell",
+    data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
+  }),
+];
+// The second row wraps, so every other cell should still sit on its first line.
+const cellAlignmentRows: GridDataRow<CellAlignmentRows>[] = [
   simpleHeader,
-  ...(
-    [
-      { variant: "Plain", value: "Kitchen remodel" },
-      { variant: "Long", value: longText },
-      { variant: "Long URL", value: "https://www.homebound.com/a/very/long/path/without/any/spaces/in/it" },
-      { variant: "Long, no break points", value: "purchase.orders.notifications.homebound.construction@example.com" },
-      { variant: "Long ID", value: "PO-0000000000000000000000000000000000000000000000" },
-      { variant: "Empty", value: null, opts: { onClick: "/x", status: "success", endIcon: { icon: "error" } } },
-      { variant: "Link", value: "Kitchen remodel", opts: { onClick: "/projects/1" } },
-      { variant: "Link (long)", value: longText, opts: { onClick: "/projects/1" } },
-      { variant: "Button", value: "Kitchen remodel", opts: { onClick: () => alert("Clicked") } },
-      {
-        variant: "Open in new tab",
-        value: "Homebound",
-        opts: { onClick: "https://www.homebound.com", openInNew: true },
-      },
-      { variant: "Download", value: "plans.pdf", opts: { onClick: "/plans.pdf", download: true } },
-      { variant: "Status: success", value: "Active", opts: { status: "success" } },
-      { variant: "Status: warning", value: "On hold", opts: { status: "warning" } },
-      { variant: "Status: error", value: "Delayed", opts: { status: "error" } },
-      { variant: "Status: info", value: "Submitted", opts: { status: "info" } },
-      { variant: "Status: neutral", value: "Draft", opts: { status: "neutral" } },
-      { variant: "Status (long)", value: longText, opts: { status: "success" } },
-      { variant: "End icon", value: "Over budget", opts: { endIcon: { icon: "error", tooltip: "Exceeds by $1,200" } } },
-      {
-        variant: "Link + status + end icon",
-        value: longText,
-        opts: { onClick: "/projects/1", status: "warning", endIcon: { icon: "error", tooltip: "Needs review" } },
-      },
-    ] satisfies Omit<TextCellVariant, "id">[]
-  ).map((v, i) => ({ kind: "data" as const, id: `t:${i}`, data: { id: `t:${i}`, ...v } })),
+  { kind: "data", id: "short", data: { id: "short", text: kitchen } },
+  { kind: "data", id: "long", data: { id: "long", text: longText } },
+];
+
+/** Each builder's block of rows. A new builder adds its own block here. */
+const textCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => textCell(kitchen) },
+  { variant: "Long", cell: () => textCell(longText) },
+  {
+    variant: "Long (no break points)",
+    cell: () => textCell("purchase.orders.notifications.homebound.construction@example.com"),
+  },
+  {
+    variant: "Empty (hides decorations)",
+    cell: () => textCell(null, { onClick: "/x", status: "success", endIcon: { icon: "error" } }),
+  },
+  { variant: "Link", cell: () => textCell(kitchen, { onClick: "/projects/1" }) },
+  { variant: "Button", cell: () => textCell(kitchen, { onClick: () => alert("Clicked") }) },
+  { variant: "Download", cell: () => textCell("plans.pdf", { onClick: "/plans.pdf", download: true }) },
+  { variant: "Status", cell: () => textCell("Active", { status: "success" }) },
+  {
+    variant: "End icon",
+    cell: () => textCell("Over budget", { endIcon: { icon: "error", tooltip: "Exceeds by $1,200" } }),
+  },
+];
+
+const progressCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "0%", cell: () => progressCell(0) },
+  { variant: "33.3% (floors)", cell: () => progressCell(33.3) },
+  { variant: "100%", cell: () => progressCell(100) },
+  { variant: "Out of range (clamps)", cell: () => progressCell(140) },
+  { variant: "Empty", cell: () => progressCell(null) },
+  { variant: "AI mode", cell: () => progressCell(60, { aiMode: true }) },
+  // `tooltip` is cell-level, so it looks the same for every builder; one row covers them all.
+  { variant: "Tooltip", cell: () => progressCell(75, { tooltip: "3 of 4 tasks done" }) },
+];
+
+const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
+  simpleHeader,
+  ...Object.entries({ textCell: textCellVariants, progressCell: progressCellVariants })
+    .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
+    .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),
 ];
 
 /* Numeric Cell Story and data */

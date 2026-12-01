@@ -77,12 +77,24 @@ export type MenuSelectControllerProps<O, V extends Value> = MenuSelectFieldBaseP
   onCommit: (values: V[], opts: O[]) => void;
   /** How selections show in the closed field. Multiple selection only. @default inField */
   selectionView?: SelectionView;
+  /** Multiple selection with `selectionList` only. */
+  mixedValueCounts?: MixedValueCounts<V>;
   /** Single select only. `unsetLabel` row that commits `undefined`. */
   unsetLabel?: string;
   /** Single and multi select only, not tree. */
   onAddNew?: (value: string) => void;
   /** Makes `options` the roots of a tree. Multiple selection expands groups and cascades. Single selection lists every node and shows the path. */
   tree?: MenuSelectTreeConfig<O>;
+};
+
+/** Captions each mixed value's pill in a `selectionList` with "This is applied to X of Y <subject>." */
+export type MixedValueCounts<V extends Value> = {
+  /** How many records the field edits. */
+  total: number;
+  /** Noun for those records, e.g. "lines". */
+  subject: string;
+  /** How many of those records hold `value`. */
+  getCount: (value: V) => number;
 };
 
 /** Which selected options to surface: every one, only leaves, or only the highest selected ancestors. */
