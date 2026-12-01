@@ -1,7 +1,8 @@
 import { fireEvent } from "@testing-library/react";
 import { useState } from "react";
-import { MenuMultiSelectField } from "src/inputs/MenuSelectField/MenuMultiSelectField";
-import type { MixedValueCounts, SelectionView } from "src/inputs/MenuSelectField/types";
+import { MenuMultiSelectField, type MenuMultiSelectFieldProps } from "src/inputs/MenuSelectField/MenuMultiSelectField";
+import type { MixedValueCounts } from "src/inputs/MenuSelectField/types";
+import type { DistributiveOmit } from "src/types";
 import { click, getOption, getOptions, getSelected, render, select, type } from "src/utils/rtl";
 import { vi } from "vitest";
 
@@ -513,22 +514,14 @@ describe("MenuMultiSelectField", () => {
 
 type Color = { id: string; name: string };
 
-type HarnessProps = {
+type HarnessProps = DistributiveOmit<
+  MenuMultiSelectFieldProps<Color, string>,
+  "label" | "options" | "values" | "onSelect"
+> & {
   onSelectSpy?: (values: string[], opts: Color[]) => void;
   options?: Color[];
   initial?: string[];
-  proposedValues?: string[];
-  disabledOptions?: (string | { value: string; reason: string })[];
-  mixedValues?: string[];
-  getOptionMenuLabel?: (option: Color) => string;
-  onAddNew?: (value: string) => void;
-  placeholder?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-} & (
-  | { selectionView?: SelectionView; mixedValueCounts?: never }
-  | { selectionView: "selectionList"; mixedValueCounts?: MixedValueCounts<string> }
-);
+};
 
 function MultiHarness(props: HarnessProps) {
   const { onSelectSpy, initial = [], options = colors(), proposedValues, ...others } = props;

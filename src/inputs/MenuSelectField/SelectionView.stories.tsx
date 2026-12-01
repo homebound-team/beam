@@ -1,8 +1,8 @@
 import type { Meta } from "@storybook/react-vite";
-import { type ReactNode, useState } from "react";
-import { MenuMultiSelectField } from "src/inputs/MenuSelectField/MenuMultiSelectField";
+import { useState } from "react";
+import { MenuMultiSelectField, type MenuMultiSelectFieldProps } from "src/inputs/MenuSelectField/MenuMultiSelectField";
 import { optionItems, optionTreeLabel } from "src/inputs/MenuSelectField/storyHelpers";
-import type { MixedValueCounts, SelectionView } from "src/inputs/MenuSelectField/types";
+import type { DistributiveOmit } from "src/types";
 import { LabeledExamples, viewportModes, withBeamDecorator, withDimensions } from "src/utils/sb";
 
 export default {
@@ -64,17 +64,9 @@ export function Examples() {
 
 type Item = { id: string; name: string; code?: string };
 
-type ExampleProps = {
-  options: Item[];
+type ExampleProps = DistributiveOmit<MenuMultiSelectFieldProps<Item, string>, "label" | "values" | "onSelect"> & {
   initial: string[];
-  mixedValues?: string[];
-  placeholder?: string;
-  labelStyle?: "inline";
-  getOptionMenuLabel?: (option: Item) => ReactNode;
-} & (
-  | { selectionView: SelectionView; mixedValueCounts?: never }
-  | { selectionView: "selectionList"; mixedValueCounts?: MixedValueCounts<string> }
-);
+};
 
 function Example(props: ExampleProps) {
   const { options, initial, ...rest } = props;

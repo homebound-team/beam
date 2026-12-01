@@ -23,7 +23,7 @@ import { bucketTreeSelection, visibleNestedRows } from "src/inputs/MenuSelectFie
 import { type MenuSelectMenu, optionDomId } from "src/inputs/MenuSelectField/internal/OptionList";
 import type { MenuOptionItem, MenuSelectControllerProps } from "src/inputs/MenuSelectField/types";
 import { type Value, valueToKey } from "src/inputs/Value";
-import { maybeCall } from "src/utils/helpers";
+import { maybeCall, noop } from "src/utils/helpers";
 import { defaultOptionLabel, defaultOptionValue } from "src/utils/options";
 import { useDebouncedCallback } from "use-debounce";
 
@@ -594,7 +594,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
         .filter(([key]) => badgeKeys.has(key))
         .map(([key, option]) => ({ key, label: getOptionLabel(option) }))
     : selectedLabels;
-  // Read-only, like the menu: unchecking a dotted row only brings its dot back.
+  // Read-only, since `values` can't say "remove from every record". Checking the row applies it to all.
   const mixedPills = mixedValueCounts
     ? [...optionsByKey]
         .filter(([key]) => dottedKeys.has(key))
@@ -603,7 +603,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
           value: toSelectedLabel(option).node,
           helperText: `This is applied to ${mixedValueCounts.getCount(getOptionValue(option))} of ${mixedValueCounts.total} ${mixedValueCounts.subject}.`,
           disabled: true,
-          onRemove: () => {},
+          onRemove: noop,
         }))
     : [];
   const partialKeys = useMemo(

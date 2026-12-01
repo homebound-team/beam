@@ -8,6 +8,7 @@ import { defaultLabel } from "src/utils/defaultLabel";
 import { maybeCall } from "src/utils/helpers";
 import { useTestIds } from "src/utils/useTestIds";
 
+// DistributiveOmit keeps the selectionList-only `mixedValueCounts` union intact.
 export type BoundMenuMultiSelectFieldProps<O, V extends Value> = DistributiveOmit<
   MenuMultiSelectFieldProps<O, V>,
   "values" | "onSelect" | "label"
