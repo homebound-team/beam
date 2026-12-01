@@ -2,7 +2,8 @@ import { Icon } from "src/components/Icon";
 import { usePresentationContext } from "src/components/PresentationContext";
 import type { GridCellContent } from "src/components/Table/components/cell";
 import { Css, Palette } from "src/Css";
-import { getNumberFormatOptions, type NumberFieldType } from "src/inputs/NumberField";
+import type { NumberFieldType } from "src/inputs/NumberField";
+import { getNumberFactor, getNumberFormatOptions } from "src/utils/numberFormat";
 
 /** A change to show next to a cell's number, e.g. compared with the last revision. */
 export type CellDelta = {
@@ -30,7 +31,7 @@ export type NumberCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colsp
  *   is never sorted on.
  */
 export function numberCell(value: number | null | undefined, opts: NumberCellOpts = {}): GridCellContent {
-  return buildNumberCell(value, opts, numberFormatters, 1, "left");
+  return buildNumberCell(value, opts, numberFormatters, "left");
 }
 
 /**
@@ -39,7 +40,7 @@ export function numberCell(value: number | null | undefined, opts: NumberCellOpt
  * Behaves like `numberCell`, except it's always right-aligned, and `delta` is also in cents (i.e. `+$12.00`).
  */
 export function priceCell(valueInCents: number | null | undefined, opts: NumberCellOpts = {}): GridCellContent {
-  return buildNumberCell(valueInCents, opts, priceFormatters, 100, "right");
+  return buildNumberCell(valueInCents, opts, priceFormatters, "right");
 }
 
 /**
@@ -48,21 +49,22 @@ export function priceCell(valueInCents: number | null | undefined, opts: NumberC
  * Behaves like `numberCell`, except it's always right-aligned, and `delta` is also a whole percent (i.e. `+2%`).
  */
 export function percentCell(percent: number | null | undefined, opts: NumberCellOpts = {}): GridCellContent {
-  return buildNumberCell(percent, opts, percentFormatters, 100, "right");
+  return buildNumberCell(percent, opts, percentFormatters, "right");
 }
 
-type Formatters = { value: Intl.NumberFormat; delta: Intl.NumberFormat };
+/** `factor` turns the stored value (i.e. cents) into what `Intl` formats (i.e. dollars). */
+type Formatters = { value: Intl.NumberFormat; delta: Intl.NumberFormat; factor: number };
 
 /** The same options as `NumberField` with this `type`. Builders run outside React, so these use the runtime's default locale. */
 function formattersFor(type: NumberFieldType | undefined): Formatters {
   return {
     value: new Intl.NumberFormat(undefined, getNumberFormatOptions({ type })),
     delta: new Intl.NumberFormat(undefined, getNumberFormatOptions({ type, displayDirection: true })),
+    factor: getNumberFactor(type),
   };
 }
 
 const numberFormatters = formattersFor(undefined);
-// `NumberField` stores cents and whole percents, so these are formatted after dividing by 100.
 const priceFormatters = formattersFor("cents");
 const percentFormatters = formattersFor("percent");
 
@@ -71,10 +73,10 @@ function buildNumberCell(
   value: number | null | undefined,
   opts: NumberCellOpts,
   formatters: Formatters,
-  factor: number,
   alignment: "left" | "right",
 ): GridCellContent {
   const { delta, ...common } = opts;
+  const { factor } = formatters;
   // Left is the default, so leave it unset and let a column's `align` still apply.
   const alignmentOpts = alignment === "right" ? { alignment } : {};
 
