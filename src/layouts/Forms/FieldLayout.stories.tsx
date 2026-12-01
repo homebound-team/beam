@@ -1,10 +1,12 @@
+import { type ObjectConfig, type ObjectState, useFormState } from "@homebound/form-state";
 import type { Meta } from "@storybook/react-vite";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { RightPanePanel } from "src/components/Layout/RightPaneLayout/RightPanePanel";
 import { useRightPaneActions } from "src/components/Layout/RightPaneLayout/useRightPane";
-import { MenuSelectField } from "src/inputs/MenuSelectField/MenuSelectField";
-import { TextAreaField } from "src/inputs/TextAreaField";
-import { TextField } from "src/inputs/TextField";
+import { BoundMenuSelectField } from "src/forms/BoundMenuSelectField";
+import { BoundNumberField } from "src/forms/BoundNumberField";
+import { BoundTextAreaField } from "src/forms/BoundTextAreaField";
+import { BoundTextField } from "src/forms/BoundTextField";
 import { EnvironmentBannerLayout } from "src/layouts/EnvironmentBannerLayout/EnvironmentBannerLayout";
 import { FieldLayout } from "src/layouts/Forms/FieldLayout";
 import { FieldRow, FieldRowItem } from "src/layouts/Forms/FieldRow";
@@ -12,7 +14,6 @@ import { FormSectionLayout } from "src/layouts/FormSectionLayout/FormSectionLayo
 import { NavbarLayout } from "src/layouts/NavbarLayout/NavbarLayout";
 import { PageHeaderLayout } from "src/layouts/PageHeaderLayout/PageHeaderLayout";
 import { FocusedFormLayout } from "src/layouts/Workflow/FocusedFormLayout";
-import { noop } from "src/utils/helpers";
 import { newStory, viewportModes, withBeamDecorator, withRouter } from "src/utils/sb";
 import { createNavbar } from "src/utils/sbComponents";
 import { action } from "storybook/actions";
@@ -27,14 +28,15 @@ export default {
   },
 } satisfies Meta;
 
-/** Env banner → navbar → page header → `FormSectionLayout`. The 720px form column shows up to 4 across. */
+/** Env banner → navbar → page header → `FormSectionLayout`. Fields bind to `useFormState`. The 720px form column shows up to 4 across. */
 export function FormPage() {
+  const formState = useContactFormState();
   return (
     <PageChrome>
       <FormSectionLayout
         title="Create Contact"
         description="For billing signatories, include their business address."
-        sections={createFieldLayoutSections()}
+        sections={createFieldLayoutSections(formState)}
       />
     </PageChrome>
   );
@@ -42,6 +44,7 @@ export function FormPage() {
 
 /** Env banner → `FocusedFormLayout` → `FormSectionLayout` with auto-save and a section of child sections, plus the page fields. */
 export function Workflow() {
+  const formState = useContactFormState();
   return (
     <EnvironmentBannerLayout environmentBanner={{ env: "qa" }}>
       <FocusedFormLayout
@@ -54,7 +57,7 @@ export function Workflow() {
           withAutoSave
           title="Contact"
           description="For billing signatories, include their business address."
-          sections={[...createFieldLayoutSections(), createSignatoriesSection()]}
+          sections={[...createFieldLayoutSections(formState), createSignatoriesSection(formState)]}
         />
       </FocusedFormLayout>
     </EnvironmentBannerLayout>
@@ -90,6 +93,7 @@ function PageChrome({ children }: { children: ReactNode }) {
 
 function RightPaneForm() {
   const { openRightPane } = useRightPaneActions();
+  const formState = useContactFormState();
   return (
     <FormSectionLayout
       withRightPane
@@ -98,85 +102,122 @@ function RightPaneForm() {
         {
           label: "Edit address",
           variant: "secondary",
-          onClick: () => openRightPane({ content: <AddressPanel /> }),
+          onClick: () => openRightPane({ content: <AddressPanel formState={formState} /> }),
         },
       ]}
-      sections={createFieldLayoutSections()}
+      sections={createFieldLayoutSections(formState)}
     />
   );
 }
 
-function AddressPanel() {
+function AddressPanel({ formState }: { formState: ObjectState<ContactInput> }) {
   return (
     <RightPanePanel title="Address">
       <FieldLayout>
         <FieldRow columns={4}>
           <FieldRowItem span={2}>
-            <TextField label="Street" value="1200 S Lamar Blvd" onChange={noop} />
+            <BoundTextField field={formState.street} />
           </FieldRowItem>
-          <TextField label="City" value="Austin" onChange={noop} />
-          <TextField label="State" value="TX" onChange={noop} />
+          <BoundTextField field={formState.city} />
+          <BoundMenuSelectField field={formState.state} options={createStates()} />
         </FieldRow>
         <FieldRow>
-          <TextField label="Postal Code" value="78704" onChange={noop} />
-          <TextField label="Country" value="US" onChange={noop} />
+          <BoundTextField field={formState.postalCode} />
+          <BoundMenuSelectField field={formState.country} options={createCountries()} />
         </FieldRow>
-        <TextAreaField label="Notes" value="" onChange={noop} />
+        <BoundTextAreaField field={formState.notes} />
       </FieldLayout>
     </RightPanePanel>
   );
 }
 
-/** A `FormSectionLayout` section whose child sections each hold a `FieldLayout`. */
-function createSignatoriesSection() {
+type ContactInput = {
+  name?: string | null;
+  title?: string | null;
+  email?: string | null;
+  officePhone?: string | null;
+  mobilePhone?: string | null;
+  notes?: string | null;
+  street?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+  preCutoffMargin?: number | null;
+  postCutoffMargin?: number | null;
+  selectionFee?: number | null;
+  minimumPrice?: number | null;
+  updateNote?: string | null;
+  primaryName?: string | null;
+  primaryEmail?: string | null;
+  secondaryName?: string | null;
+  secondaryEmail?: string | null;
+};
+
+function useContactFormState() {
+  const config = useMemo(() => createContactConfig(), []);
+  return useFormState({ config, init: { input: createContactInput() } });
+}
+
+function createContactConfig(): ObjectConfig<ContactInput> {
   return {
-    title: "Signatories",
-    description: "People who can sign for this contact.",
-    childSections: ["Primary", "Secondary"].map((title) => ({
-      id: title.toLowerCase(),
-      title,
-      fields: (
-        <FieldLayout>
-          <FieldRow>
-            <TextField label="Name" value="" onChange={noop} />
-            <TextField label="Email" value="" onChange={noop} />
-          </FieldRow>
-        </FieldLayout>
-      ),
-    })),
+    name: { type: "value" },
+    title: { type: "value" },
+    email: { type: "value" },
+    officePhone: { type: "value" },
+    mobilePhone: { type: "value" },
+    notes: { type: "value" },
+    street: { type: "value" },
+    city: { type: "value" },
+    state: { type: "value" },
+    postalCode: { type: "value" },
+    country: { type: "value" },
+    preCutoffMargin: { type: "value" },
+    postCutoffMargin: { type: "value" },
+    selectionFee: { type: "value" },
+    minimumPrice: { type: "value" },
+    updateNote: { type: "value" },
+    primaryName: { type: "value" },
+    primaryEmail: { type: "value" },
+    secondaryName: { type: "value" },
+    secondaryEmail: { type: "value" },
   };
 }
 
-/** `FormSectionLayout` sections that lay out real fields with `FieldLayout`, `FieldRow`, and `FieldRowItem`. */
-function createFieldLayoutSections() {
-  const states = [
-    { id: "TX", name: "Texas" },
-    { id: "CO", name: "Colorado" },
-    { id: "GA", name: "Georgia" },
-  ];
-  const countries = [
-    { id: "US", name: "United States" },
-    { id: "CA", name: "Canada" },
-  ];
+function createContactInput(): ContactInput {
+  return {
+    name: "Alex Morgan",
+    title: "Project Manager",
+    email: "alex.morgan@example.com",
+    officePhone: "512-555-0148",
+    mobilePhone: "512-555-0192",
+    notes: "Billing signatory. Send purchase orders to this contact.",
+    street: "1200 S Lamar Blvd",
+    city: "Austin",
+    state: "TX",
+    postalCode: "78704",
+    country: "US",
+    preCutoffMargin: 40,
+  };
+}
+
+/** `FormSectionLayout` sections that lay out `Bound*` fields with `FieldLayout`, `FieldRow`, and `FieldRowItem`. */
+function createFieldLayoutSections(formState: ObjectState<ContactInput>) {
   return [
     {
       title: "Contact",
       fields: (
         <FieldLayout>
           <FieldRow>
-            <TextField label="Name" value="Alex Morgan" onChange={noop} />
-            <TextField label="Title" value="Project Manager" onChange={noop} />
+            <BoundTextField field={formState.name} />
+            <BoundTextField field={formState.title} />
           </FieldRow>
-          <TextField label="Email" value="alex.morgan@example.com" onChange={noop} />
+          <BoundTextField field={formState.email} />
           <FieldRow>
-            <TextField label="Office Phone" value="512-555-0148" onChange={noop} />
-            <TextField label="Mobile Phone" value="512-555-0192" onChange={noop} />
+            <BoundTextField field={formState.officePhone} />
+            <BoundTextField field={formState.mobilePhone} />
           </FieldRow>
-          <TextAreaField
-            label="Notes"
-            value="Billing signatory. Send purchase orders to this contact."
-            onChange={noop}
-          />
+          <BoundTextAreaField field={formState.notes} />
         </FieldLayout>
       ),
     },
@@ -186,14 +227,14 @@ function createFieldLayoutSections() {
         <FieldLayout>
           <FieldRow columns={4}>
             <FieldRowItem span={2}>
-              <TextField label="Street" value="1200 S Lamar Blvd" onChange={noop} />
+              <BoundTextField field={formState.street} />
             </FieldRowItem>
-            <TextField label="City" value="Austin" onChange={noop} />
-            <MenuSelectField label="State" value="TX" options={states} onSelect={noop} />
+            <BoundTextField field={formState.city} />
+            <BoundMenuSelectField field={formState.state} options={createStates()} />
           </FieldRow>
           <FieldRow>
-            <TextField label="Postal Code" value="78704" onChange={noop} />
-            <MenuSelectField label="Country" value="US" options={countries} onSelect={noop} />
+            <BoundTextField field={formState.postalCode} />
+            <BoundMenuSelectField field={formState.country} options={createCountries()} />
           </FieldRow>
         </FieldLayout>
       ),
@@ -203,14 +244,63 @@ function createFieldLayoutSections() {
       fields: (
         <FieldLayout>
           <FieldRow columns={4}>
-            <TextField label="Pre-Cutoff Margin" value="40%" onChange={noop} />
-            <TextField label="Post-Cutoff Margin" value="" onChange={noop} />
-            <TextField label="Selection Fee" value="" onChange={noop} />
-            <TextField label="Minimum Price" value="" onChange={noop} />
+            <BoundNumberField field={formState.preCutoffMargin} label="Pre-Cutoff Margin" type="percent" />
+            <BoundNumberField field={formState.postCutoffMargin} label="Post-Cutoff Margin" type="percent" />
+            <BoundNumberField field={formState.selectionFee} label="Selection Fee" type="cents" />
+            <BoundNumberField field={formState.minimumPrice} label="Minimum Price" type="cents" />
           </FieldRow>
-          <TextAreaField label="Update Note" value="" onChange={noop} />
+          <BoundTextAreaField field={formState.updateNote} />
         </FieldLayout>
       ),
     },
   ];
+}
+
+function createStates() {
+  return [
+    { id: "TX", name: "Texas" },
+    { id: "CO", name: "Colorado" },
+    { id: "GA", name: "Georgia" },
+  ];
+}
+
+function createCountries() {
+  return [
+    { id: "US", name: "United States" },
+    { id: "CA", name: "Canada" },
+  ];
+}
+
+/** A `FormSectionLayout` section whose child sections each hold a `FieldLayout`. */
+function createSignatoriesSection(formState: ObjectState<ContactInput>) {
+  return {
+    title: "Signatories",
+    description: "People who can sign for this contact.",
+    childSections: [
+      {
+        id: "primary",
+        title: "Primary",
+        fields: (
+          <FieldLayout>
+            <FieldRow>
+              <BoundTextField field={formState.primaryName} label="Name" />
+              <BoundTextField field={formState.primaryEmail} label="Email" />
+            </FieldRow>
+          </FieldLayout>
+        ),
+      },
+      {
+        id: "secondary",
+        title: "Secondary",
+        fields: (
+          <FieldLayout>
+            <FieldRow>
+              <BoundTextField field={formState.secondaryName} label="Name" />
+              <BoundTextField field={formState.secondaryEmail} label="Email" />
+            </FieldRow>
+          </FieldLayout>
+        ),
+      },
+    ],
+  };
 }
