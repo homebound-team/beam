@@ -1243,6 +1243,17 @@
       },
       "$description": "Muted focus ring on dark or busy surfaces."
     },
+    "IndicatorMixed": {
+      "$type": "color",
+      "$value": "{beam.color.primitive.Blue300}",
+      "$extensions": {
+        "com.homebound.beam": {
+          "cssVar": "--b-indicator-mixed",
+          "contrast": "{beam.color.primitive.Blue300}"
+        }
+      },
+      "$description": "Dot marking a value that some, but not all, selected records hold (select-field option rows and the Mixed legend). Not a status color."
+    },
     "LoaderFill": {
       "$type": "color",
       "$value": "{beam.color.primitive.Gray300}",

@@ -35,6 +35,7 @@ export const Tokens = {
   FieldTextDisabled: "--b-field-text-disabled",
   FocusRingInset: "--b-focus-ring-inset",
   FocusRingMuted: "--b-focus-ring-muted",
+  IndicatorMixed: "--b-indicator-mixed",
   LoaderFill: "--b-loader-fill",
   LoaderSpinner: "--b-loader-spinner",
   LoaderTrack: "--b-loader-track",
