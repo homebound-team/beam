@@ -5,14 +5,8 @@ import { type ReactNode, useMemo, useState } from "react";
 import { Button } from "src";
 import { Chips } from "src/components/Chips";
 import { Icon } from "src/components/Icon";
-import {
-  numberCell,
-  type NumberCellOpts,
-  percentCell,
-  priceCell,
-} from "src/components/Table/components/cells/numberCell";
-import { textCell, type TextCellOpts } from "src/components/Table/components/cells/textCell";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
+import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import { progressCell } from "src/components/Table/components/cells/progressCell";
 import { textCell } from "src/components/Table/components/cells/textCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
@@ -988,6 +982,11 @@ const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
       }),
   }),
   column<CellAlignmentRows>({ header: "progressCell", data: () => progressCell(40) }),
+  column<CellAlignmentRows>({ header: "numberCell", data: () => numberCell(1234) }),
+  column<CellAlignmentRows>({
+    header: "priceCell (delta)",
+    data: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
+  }),
   column<CellAlignmentRows>({
     header: "fieldCell",
     data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
@@ -1033,119 +1032,53 @@ const progressCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Tooltip", cell: () => progressCell(75, { tooltip: "3 of 4 tasks done" }) },
 ];
 
+const numberCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => numberCell(1234567) },
+  { variant: "Decimals", cell: () => numberCell(1234.567) },
+  { variant: "Negative", cell: () => numberCell(-9876.5) },
+  { variant: "Zero (a value, not empty)", cell: () => numberCell(0) },
+  { variant: "Empty", cell: () => numberCell(null) },
+];
+
+// percentCell shares priceCell's delta, so the delta rows live here.
+const priceCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => priceCell(1234_56) },
+  { variant: "Negative", cell: () => priceCell(-987_65) },
+  {
+    variant: "Delta: increase, good",
+    cell: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
+  },
+  {
+    variant: "Delta: increase, bad",
+    cell: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: false } }),
+  },
+  {
+    variant: "Delta: decrease, bad",
+    cell: () => priceCell(1234_56, { delta: { previousValue: 1500_00, increaseIsGood: false } }),
+  },
+  {
+    variant: "Delta: wraps below",
+    cell: () => priceCell(1234567890_12, { delta: { previousValue: 1222222222_22, increaseIsGood: true } }),
+  },
+];
+
+const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => percentCell(12) },
+  { variant: "Decimals (rounds)", cell: () => percentCell(12.5) },
+  { variant: "Delta", cell: () => percentCell(12, { delta: { previousValue: 17, increaseIsGood: true } }) },
+];
+
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
   simpleHeader,
-  ...Object.entries({ textCell: textCellVariants, progressCell: progressCellVariants })
+  ...Object.entries({
+    textCell: textCellVariants,
+    progressCell: progressCellVariants,
+    numberCell: numberCellVariants,
+    priceCell: priceCellVariants,
+    percentCell: percentCellVariants,
+  })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),
-];
-
-/* Numeric Cell Story and data */
-/** One value per column, each in that cell's units: a plain number, cents, and a whole percent. */
-type NumericValues<T> = { number: T; price: T; percent: T };
-type NumericCellVariant = {
-  id: string;
-  variant: string;
-  value: NumericValues<number | null | undefined>;
-  /** The price and percent columns' previous values, so those cells show the change. `numberCell` has no delta. */
-  delta?: Omit<NumericValues<number | null>, "number"> & { increaseIsGood: boolean };
-  opts?: Omit<NumberCellOpts, "delta">;
-};
-type NumericCellRows = SimpleHeaderAndData<NumericCellVariant>;
-
-/** Every `numberCell` / `priceCell` / `percentCell` value, and price/percent delta, side by side, in fixed and flexible rows. */
-export function NumericCells() {
-  return (
-    <>
-      <h2 css={Css.mb1.$}>Fixed Table Styles</h2>
-      <GridTable<NumericCellRows>
-        style={getTableStyles({ rowHeight: "fixed" })}
-        columns={numericCellColumns}
-        rows={numericCellRows}
-      />
-      <h2 css={Css.mt5.mb1.$}>Flexible Table Styles</h2>
-      <GridTable<NumericCellRows> style={getTableStyles({})} columns={numericCellColumns} rows={numericCellRows} />
-    </>
-  );
-}
-
-const numericCellBuilders = { price: priceCell, percent: percentCell };
-const numericCellColumns: GridColumn<NumericCellRows>[] = [
-  column<NumericCellRows>({ header: "Variant", data: ({ variant }) => variant, w: "200px" }),
-  ...(["number", "price", "percent"] as const).map((key) =>
-    column<NumericCellRows>({
-      header: `${key}Cell`,
-      data: ({ value, delta, opts }) =>
-        key === "number"
-          ? numberCell(value.number, opts)
-          : numericCellBuilders[key](value[key], {
-              ...opts,
-              delta: delta && { previousValue: delta[key], increaseIsGood: delta.increaseIsGood },
-            }),
-      w: key === "percent" ? "140px" : "180px",
-    }),
-  ),
-  column<NumericCellRows>({
-    header: "Neighbor",
-    data: () => "Plain text that wraps onto more lines in flexible rows, for first-line alignment",
-  }),
-];
-
-const typical = { number: 1234, price: 123456, percent: 12 };
-// Previous values that make `typical` an increase (+$500.00, +5%) or a decrease (-$500.00, -5%).
-const up = { price: 73456, percent: 7, increaseIsGood: true };
-const down = { price: 173456, percent: 17, increaseIsGood: true };
-const numericCellRows: GridDataRow<NumericCellRows>[] = [
-  simpleHeader,
-  ...(
-    [
-      { variant: "Zero", value: { number: 0, price: 0, percent: 0 } },
-      { variant: "Typical", value: typical },
-      { variant: "Thousands", value: { number: 1234567, price: 123456789, percent: 1234 } },
-      { variant: "Decimals", value: { number: 1234.567, price: 123456.7, percent: 12.5 } },
-      { variant: "Negative", value: { number: -9876.5, price: -98765, percent: -8 } },
-      { variant: "Very long", value: { number: 123456789012345, price: 12345678901234, percent: 123456789 } },
-      { variant: "Null", value: { number: null, price: null, percent: null } },
-      { variant: "Undefined", value: { number: undefined, price: undefined, percent: undefined } },
-      { variant: "Delta: up, good", value: typical, delta: up },
-      { variant: "Delta: down, good", value: typical, delta: down },
-      { variant: "Delta: up, bad", value: typical, delta: { ...up, increaseIsGood: false } },
-      { variant: "Delta: down, bad", value: typical, delta: { ...down, increaseIsGood: false } },
-      {
-        variant: "Delta: unchanged (hidden)",
-        value: typical,
-        delta: { price: typical.price, percent: typical.percent, increaseIsGood: true },
-      },
-      {
-        variant: "Delta: no previous value (hidden)",
-        value: typical,
-        delta: { price: null, percent: null, increaseIsGood: true },
-      },
-      {
-        variant: "Delta: from zero",
-        value: typical,
-        delta: { price: 0, percent: 0, increaseIsGood: true },
-      },
-      {
-        variant: "Delta: to zero",
-        value: { number: 0, price: 0, percent: 0 },
-        delta: { price: typical.price, percent: typical.percent, increaseIsGood: true },
-      },
-      { variant: "Delta: empty value (hidden)", value: { number: null, price: null, percent: null }, delta: up },
-      {
-        variant: "Delta: wraps below",
-        value: { number: 12345678, price: 1234567890, percent: 1234 },
-        delta: { price: 1222222290, percent: 1111, increaseIsGood: true },
-      },
-      {
-        variant: "Delta: very long",
-        value: { number: 123456789012345, price: 12345678901234, percent: 123456789 },
-        delta: { price: 12344691246913, percent: 123358024, increaseIsGood: true },
-      },
-      { variant: "AI mode", value: typical, opts: { aiMode: true } },
-      { variant: "Tooltip", value: typical, opts: { tooltip: "Shown on hover" } },
-    ] satisfies Omit<NumericCellVariant, "id">[]
-  ).map((v, i) => ({ kind: "data" as const, id: `n:${i}`, data: { id: `n:${i}`, ...v } })),
 ];
 
 /* Input Field Story and data */
