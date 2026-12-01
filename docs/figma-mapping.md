@@ -2,7 +2,7 @@
 
 How `BEAM_27_LIBRARY` components map to Beam components. The map is not one-to-one. One Figma component can stand in for several Beam components, and one Beam component can span several Figma pages.
 
-Read it with [`docs/composition.md`](composition.md). When a region has no match, compose it from parts (see "Compose from parts"), and leave a "Missing component" placeholder only for a piece with no candidate. Do not build a new component for it.
+Read it with [`docs/composition.md`](composition.md). When a region has no match, compose it from parts (see "Compose from parts"), and leave a "Missing component" placeholder only for a piece with no candidate. The placeholder names the piece, says what the frame shows there, and lists the candidates it rejected. See "Mapped, Use and flag, or placeholder" in [`composition.md`](composition.md). Do not build a new component for it.
 
 | Status | Meaning | What to do |
 | --- | --- | --- |

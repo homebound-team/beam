@@ -43,7 +43,7 @@ Read [`docs/composition.md`](docs/composition.md) first. It has the procedure an
 
 ## Running the repo
 
-Use the Node version in `.nvmrc` (`nvm use`). Lint and typecheck fail on older versions. Storybook runs with `yarn storybook` at <http://localhost:9000>.
+Use the Node version in `.nvmrc` (`nvm use`). Lint and typecheck fail on older versions. Storybook runs with `yarn storybook` at <http://localhost:9000> by default. If another worktree already uses that port, check the terminal for the port it uses.
 
 ## Selects
 
