@@ -1,6 +1,6 @@
 {
   "name": "@homebound/beam",
-  "version": "4.82.0",
+  "version": "4.83.0",
   "type": "module",
   "author": "Homebound",
   "license": "MIT",
@@ -12,7 +12,12 @@
     "dist",
     "!dist/**/*.{stories,test}.*",
     "!dist/setupTests.*",
-    "docs/layout-shells.md"
+    "docs/layouts.md",
+    "docs/composition.md",
+    "docs/figma-mapping.md",
+    "docs/composition-examples.md",
+    "docs/consumer-ai-setup.md",
+    "skills"
   ],
   "engines": {
     "node": "~26.8.0"
@@ -30,7 +35,11 @@
     },
     "./Css.json": "./dist/Css.json",
     "./index.css": "./dist/index.css",
-    "./docs/layout-shells.md": "./docs/layout-shells.md"
+    "./docs/layouts.md": "./docs/layouts.md",
+    "./docs/composition.md": "./docs/composition.md",
+    "./docs/figma-mapping.md": "./docs/figma-mapping.md",
+    "./docs/composition-examples.md": "./docs/composition-examples.md",
+    "./docs/consumer-ai-setup.md": "./docs/consumer-ai-setup.md"
   },
   "scripts": {
     "start": "yarn storybook",

@@ -320,6 +320,8 @@ After `yarn` / `npm install`, this file is available at:
 
 `node_modules/@homebound/beam/docs/layouts.md`
 
+How to fill the page with Beam components is `node_modules/@homebound/beam/docs/composition.md`.
+
 **Hoist the rule into the app repo** so any AI or human touching pages sees it:
 
 1. **Link or copy** — In the app's `AGENTS.md`, `CLAUDE.md`, or team onboarding doc, add a short **mandatory** pointer, for example:
