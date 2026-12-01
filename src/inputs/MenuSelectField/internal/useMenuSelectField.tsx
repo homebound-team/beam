@@ -36,7 +36,7 @@ type MenuSelectFieldApi<O> = {
   menu: MenuSelectMenu<O>;
   /** Pills for the open menu. A tree lists its `selectionDisplay` bucket. Matches the count badge unless the field is mixed. Empty for a single select. */
   selections: { options: MenuSelectedOption[]; onDeselect: (key: string) => void };
-  /** Pills for the `selectionList` view below the field. Selected options only, so dotted mixed values are not listed. */
+  /** Pills for the `selectionList` view below the field. Selected options, then dotted mixed values when `mixedValueCounts` is set. */
   selectionList: SelectedOptionPillListProps["options"];
 };
 
@@ -54,6 +54,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     onAddNew,
     disabledOptions,
     mixedValues,
+    mixedValueCounts,
     nothingSelectedText = "",
     placeholder,
     disabled,
@@ -593,6 +594,18 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
         .filter(([key]) => badgeKeys.has(key))
         .map(([key, option]) => ({ key, label: getOptionLabel(option) }))
     : selectedLabels;
+  // Read-only, like the menu: unchecking a dotted row only brings its dot back.
+  const mixedPills = mixedValueCounts
+    ? [...optionsByKey]
+        .filter(([key]) => dottedKeys.has(key))
+        .map(([key, option]) => ({
+          id: key,
+          value: toSelectedLabel(option).node,
+          helperText: `This is applied to ${mixedValueCounts.getCount(getOptionValue(option))} of ${mixedValueCounts.total} ${mixedValueCounts.subject}.`,
+          disabled: true,
+          onRemove: () => {},
+        }))
+    : [];
   const partialKeys = useMemo(
     () => (isMultiSelectTree && menuTree ? partiallySelectedKeys(menuTree, selectedKeys) : undefined),
     [isMultiSelectTree, menuTree, selectedKeys],
@@ -727,12 +740,15 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
       })),
       onDeselect: deselect,
     },
-    selectionList: selectedLabels.map(({ key, node }) => ({
-      id: key,
-      value: node,
-      disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
-      onRemove: () => deselect(key),
-    })),
+    selectionList: [
+      ...selectedLabels.map(({ key, node }) => ({
+        id: key,
+        value: node,
+        disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
+        onRemove: () => deselect(key),
+      })),
+      ...mixedPills,
+    ],
   };
 }
 

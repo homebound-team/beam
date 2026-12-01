@@ -2,7 +2,7 @@ import type { Meta } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
 import { MenuMultiSelectField } from "src/inputs/MenuSelectField/MenuMultiSelectField";
 import { optionItems, optionTreeLabel } from "src/inputs/MenuSelectField/storyHelpers";
-import type { SelectionView } from "src/inputs/MenuSelectField/types";
+import type { MixedValueCounts, SelectionView } from "src/inputs/MenuSelectField/types";
 import { LabeledExamples, viewportModes, withBeamDecorator, withDimensions } from "src/utils/sb";
 
 export default {
@@ -44,6 +44,19 @@ export function Examples() {
             />
           ),
         },
+        {
+          label: "Selection list, mixed",
+          children: (
+            <Example
+              options={optionItems()}
+              initial={["o1"]}
+              mixedValues={["o4", "o7"]}
+              mixedValueCounts={{ total: 3, subject: "lines", getCount: (value) => (value === "o4" ? 2 : 1) }}
+              getOptionMenuLabel={optionTreeLabel}
+              selectionView="selectionList"
+            />
+          ),
+        },
       ]}
     />
   );
@@ -54,11 +67,14 @@ type Item = { id: string; name: string; code?: string };
 type ExampleProps = {
   options: Item[];
   initial: string[];
-  selectionView: SelectionView;
+  mixedValues?: string[];
   placeholder?: string;
   labelStyle?: "inline";
   getOptionMenuLabel?: (option: Item) => ReactNode;
-};
+} & (
+  | { selectionView: SelectionView; mixedValueCounts?: never }
+  | { selectionView: "selectionList"; mixedValueCounts?: MixedValueCounts<string> }
+);
 
 function Example(props: ExampleProps) {
   const { options, initial, ...rest } = props;

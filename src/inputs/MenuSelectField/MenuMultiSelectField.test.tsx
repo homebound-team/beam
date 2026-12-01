@@ -1,7 +1,7 @@
 import { fireEvent } from "@testing-library/react";
 import { useState } from "react";
 import { MenuMultiSelectField } from "src/inputs/MenuSelectField/MenuMultiSelectField";
-import type { SelectionView } from "src/inputs/MenuSelectField/types";
+import type { MixedValueCounts, SelectionView } from "src/inputs/MenuSelectField/types";
 import { click, getOption, getOptions, getSelected, render, select, type } from "src/utils/rtl";
 import { vi } from "vitest";
 
@@ -382,6 +382,49 @@ describe("MenuMultiSelectField", () => {
       expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("Red");
       expect(r.query.selectedOptionPillList_pill_remove_0).toBeNull();
     });
+
+    it("captions each mixed value's pill with how many records hold it", async () => {
+      // Given Red on all 3 lines, Blue on 2, and Green on 1
+      const r = await render(
+        <MultiHarness
+          initial={["r"]}
+          mixedValues={["b", "g"]}
+          selectionView="selectionList"
+          mixedValueCounts={lineCounts()}
+        />,
+      );
+      // Then Red has no caption, and Blue and Green are captioned without a remove control
+      expect(r.selectedOptionPillList_pill_0).toHaveTextContent(/^Red$/);
+      expect(r.selectedOptionPillList_pill_1).toHaveTextContent(/^BlueThis is applied to 2 of 3 lines\.$/);
+      expect(r.selectedOptionPillList_pill_2).toHaveTextContent(/^GreenThis is applied to 1 of 3 lines\.$/);
+      expect(r.query.selectedOptionPillList_pill_remove_1).toBeNull();
+    });
+
+    it("turns a mixed value's pill into a selection when checked", async () => {
+      // Given Blue on some lines
+      const r = await render(
+        <MultiHarness
+          initial={["r"]}
+          mixedValues={["b", "g"]}
+          selectionView="selectionList"
+          mixedValueCounts={lineCounts()}
+        />,
+      );
+      // When checking Blue
+      select(r.color, ["Blue"]);
+      // Then Blue joins the selected pills, removable and uncaptioned, and Green keeps its caption
+      expect(r.selectedOptionPillList_pill_1).toHaveTextContent(/^Blue$/);
+      expect(r.selectedOptionPillList_pill_remove_1).toBeInTheDocument();
+      expect(r.selectedOptionPillList_pill_2).toHaveTextContent(/^GreenThis is applied to 1 of 3 lines\.$/);
+    });
+
+    it("leaves mixed values out of the list without counts", async () => {
+      // Given Blue on some lines, but no counts
+      const r = await render(<MultiHarness initial={["r"]} mixedValues={["b"]} selectionView="selectionList" />);
+      // Then only Red is listed
+      expect(r.selectedOptionPillList_pill_0).toHaveTextContent(/^Red$/);
+      expect(r.query.selectedOptionPillList_pill_1).toBeNull();
+    });
   });
 
   describe("onAddNew", () => {
@@ -477,13 +520,15 @@ type HarnessProps = {
   proposedValues?: string[];
   disabledOptions?: (string | { value: string; reason: string })[];
   mixedValues?: string[];
-  selectionView?: SelectionView;
   getOptionMenuLabel?: (option: Color) => string;
   onAddNew?: (value: string) => void;
   placeholder?: string;
   disabled?: boolean;
   readOnly?: boolean;
-};
+} & (
+  | { selectionView?: SelectionView; mixedValueCounts?: never }
+  | { selectionView: "selectionList"; mixedValueCounts?: MixedValueCounts<string> }
+);
 
 function MultiHarness(props: HarnessProps) {
   const { onSelectSpy, initial = [], options = colors(), proposedValues, ...others } = props;
@@ -520,6 +565,11 @@ function TestAddNewField(props: { initial: string[]; proposedValues?: string[] }
       }}
     />
   );
+}
+
+/** 3 lines: Blue is on 2 of them, and anything else on 1. */
+function lineCounts(): MixedValueCounts<string> {
+  return { total: 3, subject: "lines", getCount: (value) => (value === "b" ? 2 : 1) };
 }
 
 function colors(): Color[] {
