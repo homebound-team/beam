@@ -410,17 +410,17 @@ Add the correct display in Chrome and Safari.
 
   input::-moz-placeholder,
   textarea::-moz-placeholder {
-    color: #9ca3af;
+    color: var(--b-text-placeholder);
   }
 
   input:-ms-input-placeholder,
   textarea:-ms-input-placeholder {
-    color: #9ca3af;
+    color: var(--b-text-placeholder);
   }
 
   input::placeholder,
   textarea::placeholder {
-    color: #9ca3af;
+    color: var(--b-text-placeholder);
   }
 
   button,

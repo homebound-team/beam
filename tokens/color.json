@@ -1848,7 +1848,7 @@
     },
     "TextPlaceholder": {
       "$type": "color",
-      "$value": "{beam.color.primitive.Gray700}",
+      "$value": "{beam.color.primitive.Gray500}",
       "$extensions": {
         "com.homebound.beam": {
           "cssVar": "--b-text-placeholder",
