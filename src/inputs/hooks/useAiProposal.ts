@@ -15,6 +15,8 @@ export type UseAiProposalResult<V> = {
   isAiMode: boolean;
   /** The props `TextFieldBase` needs, already gated on where the user is in reviewing the proposal. */
   proposalProps: AiProposalProps;
+  /** The on-record values a list proposal removes, shown until the same point `originalValue` is. Undefined for a non-list or when none are removed. */
+  removedValues: V | undefined;
 };
 
 /**
@@ -53,25 +55,27 @@ export function useAiProposal<V>(
   // Compared as display text, so each field's own formatting decides what counts as "the same",
   // i.e. two `PlainDate`s or two option lists that read identically.
   const proposedText = hasProposal ? format(proposedValue as V) : undefined;
-  // A list strikes only the values the proposal drops. An empty drop means nothing to strike.
-  const dropped = hasProposal ? droppedValues(originalValue.current, proposedValue as V) : undefined;
-  const originalText = dropped !== undefined && !isEmptyList(dropped) ? format(dropped) : undefined;
+  // A list strikes only the values the proposal removes. An empty removal means nothing to strike.
+  const removed = hasProposal ? removedValues(originalValue.current, proposedValue as V) : undefined;
+  const originalText = removed !== undefined && !isEmptyList(removed) ? format(removed) : undefined;
   const isUnchanged = originalText === proposedText;
+  const showOriginal = hasProposal && !isReviewed && !isUnchanged;
 
   return {
     effectiveValue: isAiMode ? proposedValue : value,
     isAiMode,
     proposalProps: {
       proposedValue: isAiMode ? proposedText : undefined,
-      originalValue: hasProposal && !isReviewed && !isUnchanged ? originalText : undefined,
+      originalValue: showOriginal ? originalText : undefined,
       onUserEdit,
       onUserBlur,
     },
+    removedValues: showOriginal && Array.isArray(removed) && removed.length > 0 ? removed : undefined,
   };
 }
 
-/** The part of `original` that `proposed` drops. For lists, that is the values missing from `proposed`; otherwise the whole original. */
-function droppedValues<V>(original: V | undefined, proposed: V): V | undefined {
+/** The part of `original` that `proposed` removes. For lists, that is the values missing from `proposed`; otherwise the whole original. */
+function removedValues<V>(original: V | undefined, proposed: V): V | undefined {
   if (!Array.isArray(original) || !Array.isArray(proposed)) return original;
   const kept = new Set(proposed.map((value) => valueToKey(value as Value)));
   return original.filter((value) => !kept.has(valueToKey(value as Value))) as V;

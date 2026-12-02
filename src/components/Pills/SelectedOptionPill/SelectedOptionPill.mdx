@@ -50,7 +50,25 @@ It is wider than a filter pill so it can hold richer values, like a code plus a 
       <td>
         <span className="sbdocs-required">required</span>
       </td>
-      <td>Called when × is clicked. Use it to clear this value.</td>
+      <td>
+        Called when × is clicked. Use it to clear this value. Pass either <code>onRemove</code> or <code>onIgnore</code>
+        .
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>onIgnore</code>
+      </td>
+      <td>
+        <code>{"() => void"}</code>
+      </td>
+      <td>
+        <code>undefined</code>
+      </td>
+      <td>
+        Use instead of <code>onRemove</code> for a value an AI proposal removes. The value is struck through and shows
+        an Ignore button, which should keep the value selected.
+      </td>
     </tr>
     <tr>
       <td>

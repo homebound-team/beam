@@ -62,6 +62,58 @@ export function Examples() {
   );
 }
 
+/**
+ * Each `selectionView` while an AI proposal is pending. Each proposal keeps one value, removes two, and adds one.
+ * `badgeOnly` and `inField` show what was removed struck through below the field.
+ * `selectionList` lists the removals as pills with an Ignore button instead.
+ */
+export function WithAiProposal() {
+  return (
+    <LabeledExamples
+      labelWidth={140}
+      exampleWidth={360}
+      examples={[
+        {
+          label: "Badge only",
+          children: (
+            <Example
+              options={colors()}
+              initial={["red", "blue", "black"]}
+              proposedValues={["red", "teal"]}
+              selectionView="badgeOnly"
+              labelStyle="inline"
+            />
+          ),
+        },
+        {
+          label: "In field",
+          children: (
+            <Example
+              options={colors()}
+              initial={["red", "blue", "black"]}
+              proposedValues={["red", "teal"]}
+              selectionView="inField"
+            />
+          ),
+        },
+        {
+          label: "Selection list",
+          children: (
+            <Example
+              options={optionItems()}
+              initial={["o1", "o2", "o4"]}
+              proposedValues={["o1", "o3"]}
+              getOptionMenuLabel={optionTreeLabel}
+              placeholder="Add an option"
+              selectionView="selectionList"
+            />
+          ),
+        },
+      ]}
+    />
+  );
+}
+
 type Item = { id: string; name: string; code?: string };
 
 type ExampleProps = DistributiveOmit<MenuMultiSelectFieldProps<Item, string>, "label" | "values" | "onSelect"> & {
