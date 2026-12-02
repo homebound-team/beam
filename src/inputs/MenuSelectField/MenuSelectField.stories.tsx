@@ -46,6 +46,10 @@ export function Examples() {
           label: "Helper text",
           children: <Example label="Group by" helperText="Choose how rows are grouped." initial="cc" />,
         },
+        {
+          label: "Tooltip",
+          children: <Example label="Group by" tooltip="Choose how rows are grouped." initial="cc" />,
+        },
         { label: "Placeholder", children: <Example label="Group by" placeholder="Select a group" /> },
         { label: "Unset", children: <Example label="Group by" unsetLabel="None" /> },
         { label: "Mixed", children: <Example label="Group by" mixedValues={["cc", "level", "room"]} /> },

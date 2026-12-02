@@ -64,6 +64,7 @@ export function MenuSelectTrigger<O, V extends Value>(props: MenuSelectTriggerPr
     required,
     errorMsg,
     helperText,
+    tooltip,
     disabled,
     readOnly,
     labelStyle: labelStyleProp,
@@ -227,6 +228,7 @@ export function MenuSelectTrigger<O, V extends Value>(props: MenuSelectTriggerPr
             label={label}
             inline={labelStyle === "left"}
             suffix={labelSuffix}
+            tooltip={labelStyle === "hidden" ? undefined : tooltip}
             {...tid.label}
           />
         )}
