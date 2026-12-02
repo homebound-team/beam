@@ -42,6 +42,10 @@ export const Examples = newStory(
           ),
         },
         {
+          label: "Removed by AI",
+          children: <SelectedOptionPill value={optionValue()} onIgnore={action("onIgnore")} />,
+        },
+        {
           label: "Disabled",
           children: <SelectedOptionPill value={optionValue()} onRemove={action("onRemove")} disabled />,
         },
@@ -83,6 +87,11 @@ function createOptions() {
       helperText: sourcesHelperText(),
       onRemove: action("onRemove ai-add"),
       aiMode: true,
+    },
+    {
+      id: "ai-remove",
+      value: optionValue("PNT002", "Accent Paint", "Hallway"),
+      onIgnore: action("onIgnore ai-remove"),
     },
   ];
 }

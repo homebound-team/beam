@@ -36,7 +36,7 @@ type MenuSelectFieldApi<O> = {
   menu: MenuSelectMenu<O>;
   /** Pills for the open menu. A tree lists its `selectionDisplay` bucket. Matches the count badge unless the field is mixed. Empty for a single select. */
   selections: { options: MenuSelectedOption[]; onDeselect: (key: string) => void };
-  /** Pills for the `selectionList` view below the field. Selected options, then dotted mixed values when `mixedValueCounts` is set. */
+  /** Pills for the `selectionList` view below the field. Selected options, then dotted mixed values when `mixedValueCounts` is set, then options an AI proposal removes, with an ignore action. */
   selectionList: SelectedOptionPillListProps["options"];
 };
 
@@ -152,7 +152,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
   // Selection, trigger text, and the menu's checks all follow the proposal until the user picks something.
   // A single-select hierarchy labels its one value with the path (`Bath 207 > Walls > Drench`).
   // `", "` joins several proposed values for a multi select. A single select has one value, so the comma is unused.
-  const { effectiveValue, isAiMode, proposalProps } = useAiProposal(propValues, proposedValues, (vs) =>
+  const { effectiveValue, isAiMode, proposalProps, removedValues } = useAiProposal(propValues, proposedValues, (vs) =>
     labelsFor(vs, allOptions, getOptionValue, (option) =>
       isSingleSelectTree && menuTree
         ? (optionPathLabel(menuTree, valueToKey(getOptionValue(option)), getOptionLabel) ?? getOptionLabel(option))
@@ -185,6 +185,9 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
   // Option object for each selected value. This is kept when a later `options` list no longer includes it (for example `onSearch`).
   const rememberedSelectedRef = useRef(new Map<string, O>());
   syncRememberedOptions(rememberedSelectedRef.current, values, optionsByKey);
+  // Option object for each value the proposal removes, so its pill survives a search replacing `options`.
+  const rememberedRemovedRef = useRef(new Map<string, O>());
+  syncRememberedOptions(rememberedRemovedRef.current, removedValues ?? [], optionsByKey);
   const selectedOptions = useMemo(
     () =>
       resolveSelectedOptions(
@@ -624,6 +627,33 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
       )
     : undefined;
 
+  /** Values the proposal removes that are not selected now. A tree shows the same `display` bucket as the selected pills. */
+  function getRemovedOptions(): O[] {
+    if (!multiple || !removedValues) return [];
+    const removed = removedValues.flatMap((value) => {
+      const key = valueToKey(value);
+      // A dotted mixed value already has its own pill, so it is not listed twice.
+      if (selectedKeys.has(key) || dottedKeys.has(key)) return [];
+      const option = optionsByKey.get(key) ?? (menuTree ? undefined : rememberedRemovedRef.current.get(key));
+      if (!option) return [];
+      return [option];
+    });
+    return isMultiSelectTree && getChildren && tree?.display
+      ? bucketTreeSelection(removed, getChildren)[tree.display]
+      : removed;
+  }
+
+  /** Keeps a value the proposal removes, as selecting it in the menu would. */
+  function ignoreRemoved(option: O) {
+    proposalProps.onUserEdit?.();
+    if (isMultiSelectTree && menuTree) {
+      commitTree(toggleTreeSelection(menuTree, selectedKeys, valueToKey(getOptionValue(option)), true, disabledKeySet));
+      return;
+    }
+    const next = [...values, getOptionValue(option)];
+    commit(next, [...optionsForValues(values), option]);
+  }
+
   function deselect(key: string) {
     if (!multiple || disabledKeys.includes(key)) return;
     proposalProps.onUserEdit?.();
@@ -744,10 +774,20 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
       ...selectedLabels.map(({ key, node }) => ({
         id: key,
         value: node,
+        aiMode: isAiMode,
         disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
         onRemove: () => deselect(key),
       })),
       ...mixedSelections,
+      ...getRemovedOptions().map((option) => {
+        const { key, node } = toSelectedLabel(option);
+        return {
+          id: key,
+          value: node,
+          disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
+          onIgnore: () => ignoreRemoved(option),
+        };
+      }),
     ],
   };
 }

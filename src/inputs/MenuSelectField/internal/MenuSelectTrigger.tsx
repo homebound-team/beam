@@ -98,8 +98,9 @@ export function MenuSelectTrigger<O, V extends Value>(props: MenuSelectTriggerPr
     !trigger.isMixed &&
     !(showProposal && trigger.isReadOnly) &&
     trigger.badgeLabels.length > 0;
-  // Read-only draws both halves inline; editable fields strike the original through below.
-  const originalBelow = originalText && !trigger.isReadOnly ? originalText : undefined;
+  // Read-only draws both halves inline. A selection list shows removals as its own pills. Other editable fields strike the original through below.
+  const originalBelow =
+    originalText && !trigger.isReadOnly && selectionView !== "selectionList" ? originalText : undefined;
   const fieldChrome = getFieldChrome({
     typeScale,
     labelStyle,
