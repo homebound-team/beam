@@ -18,8 +18,7 @@ export function MixedLegend(props: { id: string }) {
 
 /** Marks a value that some, but not all, records hold. */
 export function MixedDot() {
-  // Figma's Blue300; there's no semantic token for it yet.
-  return <span aria-hidden css={Css.sqPx(6).fs0.br100.bgBlue300.$} />;
+  return <span aria-hidden css={Css.sqPx(6).fs0.br100.bgColor(Tokens.IndicatorMixed).$} />;
 }
 
 /** The closed field's text, and the legend's title, while records disagree. */

@@ -122,7 +122,8 @@ export function ComboBoxInput<O, V extends Value>(props: ComboBoxInputProps<O, V
       inputRef={inputRef}
       inputWrapRef={inputWrapRef}
       errorMsg={errorMsg}
-      xss={selectedValueCss(otherProps.labelStyle, inputProps.readOnly)}
+      // An empty input only shows its placeholder, which keeps the regular weight.
+      xss={inputProps.value ? selectedValueCss(otherProps.labelStyle, inputProps.readOnly) : undefined}
       startAdornment={
         (showNumSelection && (
           <Tooltip title={<SelectedOptionBullets labels={chipLabels} />} {...tid.selectedOptionsCount_tooltip}>
@@ -138,7 +139,7 @@ export function ComboBoxInput<O, V extends Value>(props: ComboBoxInputProps<O, V
             disabled={inputProps.disabled}
             ref={buttonRef}
             css={{
-              ...Css.br4.outline0.color(Tokens.TextPlaceholder).$,
+              ...Css.br4.outline0.color(Tokens.OnSurfaceMuted).$,
               ...(inputProps.disabled ? Css.cursorNotAllowed.color(Tokens.FieldTextDisabled).$ : {}),
             }}
             data-testid="toggleListBox"
