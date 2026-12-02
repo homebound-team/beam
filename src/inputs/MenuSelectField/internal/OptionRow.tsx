@@ -108,7 +108,7 @@ function BaseOptionRow<O>(
           {item.rendered}
         </span>
         {variant === "check" && isSelected && (
-          // Negative 2px margin aligns the check icon with the label's first line.
+          // Pins the check to the label's first line, not the row's vertical center.
           <span css={Css.asfs.df.aic.fs0.h("1lh").$}>
             <Icon icon="check" color={isDisabled ? Tokens.TextDisabled : Tokens.SelectionIndicator} />
           </span>

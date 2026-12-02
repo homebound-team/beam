@@ -187,6 +187,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
   syncRememberedOptions(rememberedSelectedRef.current, values, optionsByKey);
   // Option object for each value the proposal removes, so its pill survives a search replacing `options`.
   const rememberedRemovedRef = useRef(new Map<string, O>());
+  syncRememberedOptions(rememberedRemovedRef.current, removedValues ?? [], optionsByKey);
   const selectedOptions = useMemo(
     () =>
       resolveSelectedOptions(
@@ -635,7 +636,6 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
       if (selectedKeys.has(key) || dottedKeys.has(key)) return [];
       const option = optionsByKey.get(key) ?? (menuTree ? undefined : rememberedRemovedRef.current.get(key));
       if (!option) return [];
-      rememberedRemovedRef.current.set(key, option);
       return [option];
     });
     return isMultiSelectTree && getChildren && tree?.display

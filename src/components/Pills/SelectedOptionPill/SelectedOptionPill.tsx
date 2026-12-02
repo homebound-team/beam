@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Button } from "src/components/Button";
 import { IconButton } from "src/components/IconButton";
 import { Css, Palette, Tokens } from "src/Css";
-import { isDefined } from "src/utils/helpers";
 import { useTestIds } from "src/utils/useTestIds";
 
 export type SelectedOptionPillProps = {
@@ -27,8 +26,8 @@ export type SelectedOptionPillProps = {
 /** A selected-option capsule with a remove control. `aiMode` paints the capsule purple. `onIgnore` shows a value the AI would remove, struck through, with an Ignore control. */
 export function SelectedOptionPill(props: SelectedOptionPillProps) {
   const { value, helperText, onRemove, onIgnore, disabled = false } = props;
-  const isRemoved = onIgnore !== undefined;
-  const aiMode = props.aiMode || isRemoved;
+  const isAiRemoved = onIgnore !== undefined;
+  const aiMode = props.aiMode || isAiRemoved;
   const tid = useTestIds(props, "selectedOptionPill");
   return (
     <div css={Css.df.fdc.gap1.w100.$} {...tid}>
@@ -39,12 +38,12 @@ export function SelectedOptionPill(props: SelectedOptionPillProps) {
             .plPx(20)
             .prPx(11)
             .py1.brPill.ba.bcGray300.if(disabled)
-            .pr2.end.if(isDefined(onIgnore))
+            .pr2.end.if(isAiRemoved)
             .prPx(20).$,
           ...(aiMode ? Css.aiBackground.color(Palette.Purple800).$ : Css.bgWhite.color(Tokens.OnSurface).$),
         }}
       >
-        <div css={Css.fg1.mw0.sm.lineClamp2.if(isRemoved).tdlt.$} {...tid.value}>
+        <div css={Css.fg1.mw0.sm.lineClamp2.if(isAiRemoved).tdlt.$} {...tid.value}>
           {value}
         </div>
         {!disabled && (
