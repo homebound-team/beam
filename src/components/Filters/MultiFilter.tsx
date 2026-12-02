@@ -11,7 +11,7 @@ import type { TestIds } from "src/utils/useTestIds";
 
 export type MultiFilterProps<O, V extends Value> = Omit<
   MenuMultiSelectFieldProps<O, V>,
-  "values" | "onSelect" | "label" | "mixedValues" | "mixedValueCounts" | "onMixedValueRemove"
+  "values" | "onSelect" | "label" | "mixedValues" | "mixedValueCounts" | "onRemoveMixedValue"
 > & {
   defaultValue?: V[];
   label?: string;

@@ -82,7 +82,7 @@ export type MenuSelectControllerProps<O, V extends Value> = MenuSelectFieldBaseP
   /** Multiple selection with `selectionList` only. */
   mixedValueCounts?: MixedValueCounts<V>;
   /** Multiple selection with `mixedValueCounts` only. */
-  onMixedValueRemove?: (value: V) => void;
+  onRemoveMixedValue?: (value: V) => void;
   /** Single select only. `unsetLabel` row that commits `undefined`. */
   unsetLabel?: string;
   /** Single and multi select only, not tree. */

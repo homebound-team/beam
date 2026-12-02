@@ -129,7 +129,7 @@ function MixedExample() {
       onSelect={setValues}
       mixedValues={mixedValues}
       mixedValueCounts={{ total: 3, subject: "lines", getCount: (value) => (value === "o4" ? 2 : 1) }}
-      onMixedValueRemove={(value) => setMixedValues((prev) => prev.filter((mixed) => mixed !== value))}
+      onRemoveMixedValue={(value) => setMixedValues((prev) => prev.filter((mixed) => mixed !== value))}
       getOptionMenuLabel={optionTreeLabel}
       selectionView="selectionList"
     />

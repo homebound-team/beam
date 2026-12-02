@@ -385,7 +385,7 @@ describe("MenuMultiSelectField", () => {
     });
 
     it("captions each mixed value's pill with how many records hold it", async () => {
-      // Given Red on all 3 lines, Blue on 2, and Green on 1, and no `onMixedValueRemove`
+      // Given Red on all 3 lines, Blue on 2, and Green on 1, and no `onRemoveMixedValue`
       const r = await render(
         <MultiHarness
           initial={["r"]}
@@ -404,19 +404,19 @@ describe("MenuMultiSelectField", () => {
     it("reports a mixed value removed from its pill without changing the selection", async () => {
       // Given Red on every line, Blue and Green on some, and a caller that drops a removed value from `mixedValues`
       const onSelect = vi.fn();
-      const onMixedValueRemove = vi.fn();
+      const onRemoveMixedValue = vi.fn();
       const r = await render(
         <TestMixedField
           initial={["r"]}
           mixedValues={["b", "g"]}
           onSelectSpy={onSelect}
-          onMixedValueRemoveSpy={onMixedValueRemove}
+          onRemoveMixedValueSpy={onRemoveMixedValue}
         />,
       );
       // When removing Blue from its pill
       click(r.selectedOptionPillList_pill_remove_1);
       // Then Blue is reported, Red stays selected, and only Green is still listed as mixed
-      expect(onMixedValueRemove).toHaveBeenCalledExactlyOnceWith("b");
+      expect(onRemoveMixedValue).toHaveBeenCalledExactlyOnceWith("b");
       expect(onSelect).not.toHaveBeenCalled();
       expect(r.selectedOptionPillList_pill_0).toHaveTextContent(/^Red$/);
       expect(r.selectedOptionPillList_pill_1).toHaveTextContent(/^GreenApplied to 1 of 3 lines\.$/);
@@ -436,7 +436,7 @@ describe("MenuMultiSelectField", () => {
             mixedValues={["b"]}
             selectionView="selectionList"
             mixedValueCounts={lineCounts()}
-            onMixedValueRemove={vi.fn()}
+            onRemoveMixedValue={vi.fn()}
             {...{ [state]: true }}
           />,
         );
@@ -454,7 +454,7 @@ describe("MenuMultiSelectField", () => {
           disabledOptions={["b"]}
           selectionView="selectionList"
           mixedValueCounts={lineCounts()}
-          onMixedValueRemove={vi.fn()}
+          onRemoveMixedValue={vi.fn()}
         />,
       );
       // Then Blue's pill has no remove control
@@ -691,9 +691,9 @@ function TestMixedField(props: {
   initial: string[];
   mixedValues: string[];
   onSelectSpy: (values: string[], opts: Color[]) => void;
-  onMixedValueRemoveSpy: (value: string) => void;
+  onRemoveMixedValueSpy: (value: string) => void;
 }) {
-  const { initial, onSelectSpy, onMixedValueRemoveSpy } = props;
+  const { initial, onSelectSpy, onRemoveMixedValueSpy } = props;
   const [values, setValues] = useState(initial);
   const [mixedValues, setMixedValues] = useState(props.mixedValues);
   return (
@@ -708,8 +708,8 @@ function TestMixedField(props: {
       mixedValues={mixedValues}
       selectionView="selectionList"
       mixedValueCounts={lineCounts()}
-      onMixedValueRemove={(value) => {
-        onMixedValueRemoveSpy(value);
+      onRemoveMixedValue={(value) => {
+        onRemoveMixedValueSpy(value);
         setMixedValues((prev) => prev.filter((mixed) => mixed !== value));
       }}
     />

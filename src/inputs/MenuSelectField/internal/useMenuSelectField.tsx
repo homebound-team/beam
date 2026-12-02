@@ -55,7 +55,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     disabledOptions,
     mixedValues,
     mixedValueCounts,
-    onMixedValueRemove,
+    onRemoveMixedValue,
     nothingSelectedText = "",
     placeholder,
     disabled,
@@ -598,7 +598,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
         .filter(([key]) => badgeKeys.has(key))
         .map(([key, option]) => ({ key, label: getOptionLabel(option) }))
     : selectedLabels;
-  // `values` can't say "remove from every record", so the X only reports it, and stays hidden without `onMixedValueRemove`.
+  // `values` can't say "remove from every record", so the X only reports it, and stays hidden without `onRemoveMixedValue`.
   const mixedSelections = mixedValueCounts
     ? [...optionsByKey]
         .filter(([key]) => dottedKeys.has(key))
@@ -608,8 +608,8 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
             id: key,
             value: toSelectedLabel(option).node,
             helperText: `Applied to ${mixedValueCounts.getCount(mixedValue)} of ${mixedValueCounts.total} ${mixedValueCounts.subject}.`,
-            disabled: !onMixedValueRemove || isDisabled || isReadOnly || disabledKeys.includes(key),
-            onRemove: () => onMixedValueRemove?.(mixedValue),
+            disabled: !onRemoveMixedValue || isDisabled || isReadOnly || disabledKeys.includes(key),
+            onRemove: () => onRemoveMixedValue?.(mixedValue),
           };
         })
     : [];
