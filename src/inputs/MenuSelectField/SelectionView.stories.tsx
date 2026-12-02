@@ -119,13 +119,12 @@ function Example(props: ExampleProps) {
 
 /** Drops a mixed value from `mixedValues` when its pill's X is clicked, as a bulk edit would. */
 function MixedExample() {
-  const [options] = useState(optionItems);
   const [values, setValues] = useState(["o1"]);
   const [mixedValues, setMixedValues] = useState(["o4", "o7"]);
   return (
     <MenuMultiSelectField
       label="Options"
-      options={options}
+      options={optionItems()}
       values={values}
       onSelect={setValues}
       mixedValues={mixedValues}
