@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
 import { Icon, type IconKey } from "src/components/Icon";
 import { usePresentationContext } from "src/components/PresentationContext";
 import { cardStatusSlot } from "src/components/Table/cardSlots";
 import type { GridCellContent } from "src/components/Table/components/cell";
+import { FirstLineSlot } from "src/components/Table/components/cells/FirstLineSlot";
 import { Css, Palette, Tokens } from "src/Css";
 import { getButtonOrLink } from "src/utils/getInteractiveElement";
 
@@ -69,9 +69,9 @@ function TextCellContent(props: TextCellContentProps) {
   return (
     <span css={Css.df.gap1.mw0.maxw100.$}>
       {status && (
-        <Slot>
+        <FirstLineSlot>
           <span aria-hidden css={Css.sqPx(8).br100.bgColor(statusColors[status]).$} />
-        </Slot>
+        </FirstLineSlot>
       )}
       {onClick ? (
         getButtonOrLink(
@@ -85,17 +85,12 @@ function TextCellContent(props: TextCellContentProps) {
         <span css={Css.mw0.$}>{textEl}</span>
       )}
       {endIcon && (
-        <Slot>
+        <FirstLineSlot>
           <Icon icon={endIcon.icon} tooltip={endIcon.tooltip} inc={2} color={Tokens.OnSurfaceMuted} />
-        </Slot>
+        </FirstLineSlot>
       )}
     </span>
   );
-}
-
-/** One line tall (`1lh`) at whatever typography the cell uses, so its content centers on the first line of text. */
-function Slot({ children }: { children: ReactNode }) {
-  return <span css={Css.df.aic.fs0.h("1lh").$}>{children}</span>;
 }
 
 const statusColors: Record<StatusType, Palette> = {

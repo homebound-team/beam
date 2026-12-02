@@ -6,6 +6,7 @@ import { Button } from "src";
 import { Chips } from "src/components/Chips";
 import { Icon } from "src/components/Icon";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
+import { avatarCell } from "src/components/Table/components/cells/avatarCell";
 import { progressCell } from "src/components/Table/components/cells/progressCell";
 import { textCell } from "src/components/Table/components/cells/textCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
@@ -981,6 +982,8 @@ const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
       }),
   }),
   column<CellAlignmentRows>({ header: "progressCell", data: () => progressCell(40) }),
+  column<CellAlignmentRows>({ header: "avatarCell", data: () => avatarCell(carol) }),
+  column<CellAlignmentRows>({ header: "avatarCell (group)", data: () => avatarCell(avengers.slice(0, 3)) }),
   column<CellAlignmentRows>({
     header: "fieldCell",
     data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
@@ -1026,9 +1029,36 @@ const progressCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Tooltip", cell: () => progressCell(75, { tooltip: "3 of 4 tasks done" }) },
 ];
 
+const carol = { name: "Carol Danvers", src: "captain-marvel.jpg" };
+const avengers = [
+  carol,
+  { name: "Tony Stark", src: "tony-stark.jpg" },
+  { name: "Steve Rogers", src: "captain-america.jpg" },
+  { name: "Thor Odinson", src: "thor.jpg" },
+  { name: "Natasha Romanoff", src: "/black-widow.jpg" },
+  { name: "Bruce Banner" },
+  { name: "Clint Barton" },
+  { name: "Wanda Maximoff" },
+  { name: "Sam Wilson" },
+  { name: "Peter Parker" },
+];
+const avatarCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "One", cell: () => avatarCell(carol) },
+  { variant: "One (no image, initials)", cell: () => avatarCell({ name: "Bruce Banner" }) },
+  { variant: "One (long name)", cell: () => avatarCell({ name: longText, src: carol.src }) },
+  { variant: "Several", cell: () => avatarCell(avengers.slice(0, 4)) },
+  { variant: "More than 8 (+ N more)", cell: () => avatarCell(avengers) },
+  { variant: "Empty", cell: () => avatarCell([]) },
+  { variant: "AI mode", cell: () => avatarCell(carol, { aiMode: true }) },
+];
+
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
   simpleHeader,
-  ...Object.entries({ textCell: textCellVariants, progressCell: progressCellVariants })
+  ...Object.entries({
+    textCell: textCellVariants,
+    progressCell: progressCellVariants,
+    avatarCell: avatarCellVariants,
+  })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),
 ];
