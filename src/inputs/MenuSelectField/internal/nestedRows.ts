@@ -32,6 +32,7 @@ export function bucketTreeSelection<T>(
 ): Record<TreeSelectionDisplay, T[]> {
   const covered = new Set<T>();
   for (const node of selected) {
+    if (covered.has(node)) continue;
     for (const child of getChildren(node) ?? []) cover(child, getChildren, covered);
   }
   return {
@@ -42,6 +43,7 @@ export function bucketTreeSelection<T>(
 }
 
 function cover<T>(node: T, getChildren: (node: T) => readonly T[] | undefined, into: Set<T>): void {
+  if (into.has(node)) return;
   into.add(node);
   for (const child of getChildren(node) ?? []) cover(child, getChildren, into);
 }
@@ -62,11 +64,11 @@ function matchedNodes<T>(
   roots.forEach((root) => walk(root, undefined));
 
   const keep = new Set<T>();
+  // Cover descendants first so an ancestor added below does not short-circuit a descendant walk.
+  for (const node of direct) cover(node, getChildren, keep);
   for (const node of direct) {
-    keep.add(node);
-    for (const child of getChildren(node) ?? []) cover(child, getChildren, keep);
     let parent = parentOf.get(node);
-    while (parent) {
+    while (parent && !keep.has(parent)) {
       keep.add(parent);
       parent = parentOf.get(parent);
     }

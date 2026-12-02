@@ -1,7 +1,12 @@
 import type { Meta } from "@storybook/react-vite";
 import { useState } from "react";
 import { MenuMultiSelectField, type MenuMultiSelectFieldProps } from "src/inputs/MenuSelectField/MenuMultiSelectField";
-import { optionItems } from "src/inputs/MenuSelectField/storyHelpers";
+import {
+  type OptionTreeItem,
+  optionItems,
+  optionTreeItems,
+  optionTreeLabel,
+} from "src/inputs/MenuSelectField/storyHelpers";
 import { TextField } from "src/inputs/TextField";
 import type { DistributiveOmit } from "src/types";
 import { noop } from "src/utils/helpers";
@@ -46,6 +51,15 @@ export function Examples() {
         { label: "Nothing selected", children: <Example label="Options" nothingSelectedText="All" /> },
         { label: "Placeholder", children: <Example label="Options" placeholder="Select options" /> },
         { label: "Mixed", children: <Example label="Options" initial={["o4"]} mixedValues={["o1", "o7"]} /> },
+        { label: "Nested (all)", children: <NestedExample label="Options" initial={["spkr", "o8"]} /> },
+        {
+          label: "Nested (leaf)",
+          children: <NestedExample label="Options" initial={["spkr", "o8"]} selectionDisplay="leaf" />,
+        },
+        {
+          label: "Nested (root)",
+          children: <NestedExample label="Options" initial={["spkr", "o8"]} selectionDisplay="root" />,
+        },
       ]}
     />
   );
@@ -62,4 +76,22 @@ function Example(
   const { initial, ...rest } = props;
   const [values, setValues] = useState(initial ?? []);
   return <MenuMultiSelectField options={optionItems()} values={values} onSelect={setValues} {...rest} />;
+}
+
+function NestedExample(
+  props: DistributiveOmit<MenuMultiSelectFieldProps<OptionTreeItem, string>, "options" | "values" | "onSelect"> & {
+    initial?: string[];
+  },
+) {
+  const { initial, ...rest } = props;
+  const [values, setValues] = useState(initial ?? []);
+  return (
+    <MenuMultiSelectField
+      options={optionTreeItems()}
+      values={values}
+      onSelect={setValues}
+      getOptionMenuLabel={optionTreeLabel}
+      {...rest}
+    />
+  );
 }
