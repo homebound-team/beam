@@ -98,8 +98,9 @@ export function MenuSelectTrigger<O, V extends Value>(props: MenuSelectTriggerPr
     !trigger.isMixed &&
     !(showProposal && trigger.isReadOnly) &&
     trigger.badgeLabels.length > 0;
-  // Read-only draws both halves inline; editable fields strike the original through below.
-  const originalBelow = originalText && !trigger.isReadOnly ? originalText : undefined;
+  // Read-only draws both halves inline. A selection list shows removals as its own pills. Other editable fields strike the original through below.
+  const originalBelow =
+    originalText && !trigger.isReadOnly && selectionView !== "selectionList" ? originalText : undefined;
   const fieldChrome = getFieldChrome({
     typeScale,
     labelStyle,
@@ -177,7 +178,7 @@ export function MenuSelectTrigger<O, V extends Value>(props: MenuSelectTriggerPr
               {!trigger.isMixed && countBadge}
               <span
                 css={{
-                  ...Css.truncate.color(trigger.isPlaceholder ? inputPlaceholderColor : undefined).$,
+                  ...Css.truncate.color(trigger.isPlaceholder ? Tokens.TextPlaceholder : undefined).$,
                   // A placeholder reads as hint text, so it stays at the field's regular weight.
                   ...(!trigger.isPlaceholder ? selectedValueCss(labelStyle, trigger.isReadOnly) : {}),
                   ...(showProposal ? Css.fw6.color(Tokens.AiFieldFg).$ : {}),
@@ -197,7 +198,7 @@ export function MenuSelectTrigger<O, V extends Value>(props: MenuSelectTriggerPr
       )}
       {!trigger.isReadOnly && (
         <span
-          css={Css.df.aic.fs0.pl1.color(trigger.isDisabled ? Tokens.FieldTextDisabled : Tokens.TextPlaceholder).$}
+          css={Css.df.aic.fs0.pl1.color(trigger.isDisabled ? Tokens.FieldTextDisabled : Tokens.OnSurfaceMuted).$}
           {...tid.toggle}
         >
           <Icon icon={trigger.isOpen ? "chevronUp" : "chevronDown"} />
@@ -275,12 +276,6 @@ export function MenuSelectTrigger<O, V extends Value>(props: MenuSelectTriggerPr
     </>
   );
 }
-
-/**
- * Same gray as `input::placeholder` in `CssReset.css`. The placeholder here is a span, so that rule never reaches it.
- * TODO: Move this to tokens. https://linear.app/homebound-team/issue/DS-395/update-placeholder-text-color-to-use-color-tokens
- */
-const inputPlaceholderColor = "#9ca3af";
 
 /**
  * Shows three pill rows and half of a fourth. The five spacing units are three row gaps plus the scroll container's top and bottom padding.

@@ -88,25 +88,34 @@ function BaseOptionRow<O>(
         }}
         {...tid.option}
       >
-        {variant === "checkbox" && <StyledCheckbox isSelected={isSelected} isDisabled={isDisabled} />}
+        {variant === "checkbox" && (
+          <span css={Css.asfs.df.aic.fs0.h("1lh").$}>
+            <StyledCheckbox isSelected={isSelected} isDisabled={isDisabled} />
+          </span>
+        )}
         {variant === "addPlus" && (
-          <span css={Css.df.aic.fs0.$}>
+          <span css={Css.asfs.df.aic.fs0.h("1lh").$}>
             <Icon icon="plus" inc={2} />
           </span>
         )}
-        {variant === "checkbox" && mixedLegendId && <MixedDot />}
+        {variant === "checkbox" && mixedLegendId && (
+          <span css={Css.asfs.df.aic.fs0.h("1lh").$}>
+            <MixedDot />
+          </span>
+        )}
         {/* The root of a hierarchy path is semibold. Deeper rows stay regular. */}
         <span css={{ ...Css.fg1.mw0.$, ...(isPathRoot ? Css.smSb.$ : {}), ...(isAddNew ? Css.fsyi.$ : {}) }}>
           {item.rendered}
         </span>
         {variant === "check" && isSelected && (
-          <span css={Css.df.aic.fs0.$}>
+          // Pins the check to the label's first line, not the row's vertical center.
+          <span css={Css.asfs.df.aic.fs0.h("1lh").$}>
             <Icon icon="check" color={isDisabled ? Tokens.TextDisabled : Tokens.SelectionIndicator} />
           </span>
         )}
         {variant === "check" && mixedLegendId && (
           // Centered in the check icon's 24px box.
-          <span css={Css.df.aic.jcc.fs0.sqPx(24).$}>
+          <span css={Css.asfs.df.aic.jcc.fs0.h("1lh").w3.$}>
             <MixedDot />
           </span>
         )}
@@ -222,7 +231,7 @@ const singleTreeIndent = 16;
 /** Puts a child's checkbox roughly under its parent's label. */
 const treeIndent = 28;
 
-const rowCss = Css.df.aic.gap1.px2.mhPx(menuRowHeight).outline0.cursorPointer.sm.color(Tokens.OnSurface).$;
+const rowCss = Css.df.aic.gap1.px2.pyPx(10).mhPx(menuRowHeight).outline0.cursorPointer.sm.color(Tokens.OnSurface).$;
 const treeRowCss = Css.df.aifs.gap1.prPx(rowPaddingX).pyPx(10).mhPx(menuRowHeight).sm.color(Tokens.OnSurface).$;
 const treeOptionCss = Css.df.aifs.gap1.fg1.mw0.outline0.cursorPointer.$;
 const chevronCss = Css.df.aic.jcc.fs0.hPx(20).bgTransparent.color(Tokens.OnSurfaceMuted).cursorPointer.$;

@@ -39,4 +39,33 @@ describe("SelectedOptionPill", () => {
     // Then the remove control is not in the document
     expect(r.query.selectedOptionPill_remove).toBeNull();
   });
+
+  describe("onIgnore", () => {
+    it("shows Ignore instead of the remove button", async () => {
+      // Given a pill for a value the AI would remove
+      // When rendered
+      const r = await render(<SelectedOptionPill value="Option" onIgnore={() => {}} />);
+      // Then Ignore is shown and the remove control is not
+      expect(r.selectedOptionPill_ignore).toBeInTheDocument();
+      expect(r.query.selectedOptionPill_remove).toBeNull();
+    });
+
+    it("calls onIgnore when Ignore is clicked", async () => {
+      // Given a pill with an onIgnore handler
+      const onIgnore = vi.fn();
+      const r = await render(<SelectedOptionPill value="Option" onIgnore={onIgnore} />);
+      // When Ignore is clicked
+      click(r.selectedOptionPill_ignore);
+      // Then onIgnore is called
+      expect(onIgnore).toHaveBeenCalledTimes(1);
+    });
+
+    it("omits Ignore when disabled", async () => {
+      // Given a disabled pill for a removed value
+      // When rendered
+      const r = await render(<SelectedOptionPill value="Option" onIgnore={() => {}} disabled />);
+      // Then Ignore is not in the document
+      expect(r.query.selectedOptionPill_ignore).toBeNull();
+    });
+  });
 });

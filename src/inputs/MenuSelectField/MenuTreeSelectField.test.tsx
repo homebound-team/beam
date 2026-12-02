@@ -414,6 +414,30 @@ describe("MenuTreeSelectField", () => {
     expect(r.query.selectedOptionPillList_pill_remove_0).toBeNull();
   });
 
+  it("lists a removed leaf with an ignore control and restores it", async () => {
+    // Given NBA and WNBA on record and a proposal that keeps only NBA, listed by leaf
+    const onSelect = vi.fn();
+    const r = await render(
+      <TreeHarness
+        initial={["nba", "wnba"]}
+        proposedValues={["nba"]}
+        selectionView="selectionList"
+        selectionDisplay="leaf"
+        onSelectSpy={onSelect}
+      />,
+    );
+    // Then WNBA is listed after NBA as a removal
+    expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("NBA");
+    expect(r.selectedOptionPillList_pill_value_1).toHaveTextContent("WNBA");
+    expect(r.selectedOptionPillList_pill_ignore).toBeInTheDocument();
+    // When ignoring the removal
+    click(r.selectedOptionPillList_pill_ignore);
+    // Then WNBA is selected again with its parent, and the removal is gone
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect.mock.calls[0][0].all.values).toEqual(["basketball", "nba", "wnba"]);
+    expect(r.query.selectedOptionPillList_pill_ignore).toBeNull();
+  });
+
   it("scopes a disabled tree option tooltip to the field prefix", async () => {
     // Given a tree select with a disabled leaf and an explicit prefix
     const r = await render(

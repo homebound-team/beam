@@ -48,7 +48,7 @@ export function RightPanePanel(props: RightPanePanelProps) {
 
   const tagEl = tag && <ContextOrStatusTag {...tag} {...tid.tag} />;
   const titleEl = (
-    <div css={Css.mdSb.lineClamp2.$} {...tid.title}>
+    <div css={Css.xl.lineClamp2.$} {...tid.title}>
       {title}
     </div>
   );

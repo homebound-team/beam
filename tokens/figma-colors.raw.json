@@ -7,7 +7,7 @@
       "Primitive Colors",
       "Semantic Tokens"
     ],
-    "exportedAt": "2026-10-29T01:34:57.160Z"
+    "exportedAt": "2026-12-01T21:59:09.402Z"
   },
   "primitives": {
     "White": {
@@ -812,7 +812,7 @@
     },
     "TextPlaceholder": {
       "light": {
-        "alias": "Gray700"
+        "alias": "Gray500"
       },
       "contrast": {
         "alias": "Gray400"
@@ -1014,6 +1014,15 @@
       "contrast": {
         "alias": "Purple800"
       }
+    },
+    "IndicatorMixed": {
+      "light": {
+        "alias": "Blue300"
+      },
+      "contrast": {
+        "alias": "Blue300"
+      },
+      "description": "Dot marking a value that some, but not all, selected records hold (select-field option rows and the Mixed legend). Not a status color."
     }
   }
 }

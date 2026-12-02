@@ -224,6 +224,13 @@ export { textCell } from "./components/Table/components/cells/textCell";
 export type { StatusType, TextCellOpts } from "./components/Table/components/cells/textCell";
 export { progressCell } from "./components/Table/components/cells/progressCell";
 export type { ProgressCellOpts } from "./components/Table/components/cells/progressCell";
+export { numberCell, percentCell, priceCell } from "./components/Table/components/cells/numberCell";
+export type {
+  CellDelta,
+  NumberCellOpts,
+  PercentCellOpts,
+  PriceCellOpts,
+} from "./components/Table/components/cells/numberCell";
 export { avatarCell } from "./components/Table/components/cells/avatarCell";
 export type { AvatarCellAvatar, AvatarCellOpts } from "./components/Table/components/cells/avatarCell";
 export type {

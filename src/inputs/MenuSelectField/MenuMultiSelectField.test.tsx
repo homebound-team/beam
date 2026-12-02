@@ -418,6 +418,79 @@ describe("MenuMultiSelectField", () => {
       expect(r.selectedOptionPillList_pill_remove_1).toBeInTheDocument();
       expect(r.selectedOptionPillList_pill_2).toHaveTextContent(/^GreenThis is applied to 1 of 3 lines\.$/);
     });
+
+    it("lists a value the proposal removes after the selected pills with an ignore control", async () => {
+      // Given Red, Blue, and Green on record and a proposal that keeps Red and Green
+      const r = await render(
+        <MultiHarness initial={["r", "b", "g"]} proposedValues={["r", "g"]} selectionView="selectionList" />,
+      );
+      // Then Blue is listed last with Ignore and no remove control, after the selected Green and Red
+      expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("Red");
+      expect(r.selectedOptionPillList_pill_value_1).toHaveTextContent("Green");
+      expect(r.selectedOptionPillList_pill_value_2).toHaveTextContent("Blue");
+      expect(r.selectedOptionPillList_pill_ignore).toBeInTheDocument();
+      expect(r.getAllByTestId("selectedOptionPillList_pill_remove")).toHaveLength(2);
+      // And the removal is not also struck through below the field
+      expect(r.query.color_originalValue).toBeNull();
+    });
+
+    it("keeps a removed value when Ignore is clicked", async () => {
+      // Given Red, Blue, and Green on record and a proposal that removes Blue
+      const onSelect = vi.fn();
+      const r = await render(
+        <MultiHarness
+          initial={["r", "b", "g"]}
+          proposedValues={["r", "g"]}
+          selectionView="selectionList"
+          onSelectSpy={onSelect}
+        />,
+      );
+      // When ignoring the removal of Blue
+      click(r.selectedOptionPillList_pill_ignore);
+      // Then Blue is selected again, the field leaves AI mode, and Blue is a normal pill
+      expect(onSelect).toHaveBeenLastCalledWith(
+        ["r", "g", "b"],
+        [
+          { id: "r", name: "Red" },
+          { id: "g", name: "Green" },
+          { id: "b", name: "Blue" },
+        ],
+      );
+      expect(r.color).not.toHaveAttribute("data-ai-mode");
+      expect(r.selectedOptionPillList_pill_value_2).toHaveTextContent("Blue");
+      expect(r.getAllByTestId("selectedOptionPillList_pill_remove")).toHaveLength(3);
+      expect(r.query.selectedOptionPillList_pill_ignore).toBeNull();
+      expect(r.query.color_originalValue).toBeNull();
+    });
+
+    it("lists no removed pills when the proposal removes nothing", async () => {
+      // Given a proposal that only adds a value
+      const r = await render(
+        <MultiHarness initial={["r"]} proposedValues={["r", "b"]} selectionView="selectionList" />,
+      );
+      // Then there is no ignore control
+      expect(r.query.selectedOptionPillList_pill_ignore).toBeNull();
+    });
+
+    it("shows a removal struck through below the field instead of a pill list", async () => {
+      // Given a proposal that removes Blue, shown in the field
+      const r = await render(<MultiHarness initial={["r", "b"]} proposedValues={["r"]} selectionView="inField" />);
+      // Then Blue is struck through below the field, and there is no pill list
+      expect(r.color_originalValue).toHaveTextContent("Blue");
+      expect(r.color_originalValue).toHaveStyle({ textDecoration: "line-through" });
+      expect(r.query.selectedOptionPillList).toBeNull();
+    });
+
+    it("hides the ignore control when the field is disabled", async () => {
+      // Given a disabled field whose proposal removes Blue
+      const r = await render(
+        <MultiHarness initial={["r", "b"]} proposedValues={["r"]} selectionView="selectionList" disabled />,
+      );
+      // Then Blue is listed struck through, without an ignore control
+      expect(r.selectedOptionPillList_pill_value_1).toHaveTextContent("Blue");
+      expect(r.selectedOptionPillList_pill_value_1).toHaveStyle({ textDecoration: "line-through" });
+      expect(r.query.selectedOptionPillList_pill_ignore).toBeNull();
+    });
   });
 
   describe("onAddNew", () => {
