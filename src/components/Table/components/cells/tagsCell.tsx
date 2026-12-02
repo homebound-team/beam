@@ -14,7 +14,6 @@ export type TagsCellTag =
       aiMode?: boolean;
     };
 
-/** No `aiMode`: it's per tag, so a cell can mix AI suggestions with regular tags. */
 export type TagsCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "cardSlot"> & {
   /** Shows at most this many tags, then collapses the rest into a "+N" tag whose tooltip lists them. */
   max?: number;
@@ -23,8 +22,6 @@ export type TagsCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan
 /**
  * Builds a body cell for a list of secondary tags, like `TagGroup`, e.g. a project's rooms or trades.
  *
- * - Every tag is secondary, even when the list has only one, so a column looks the same row to row.
- * - Not for a single status; use `textCell`'s `status` instead.
  * - Flexible rows wrap the tags onto more lines; fixed rows keep them on one line, shrinking and truncating them.
  * - A tag with `aiMode` gets a purple outline. So does "+N" when it hides one, so a suggestion isn't lost.
  * - Repeated tags (same text) show once; the first one wins.
