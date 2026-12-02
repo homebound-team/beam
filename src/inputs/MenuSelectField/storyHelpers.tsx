@@ -8,7 +8,7 @@ export function groupByOptions() {
     { id: "cc", name: "Cost Code" },
     { id: "cd", name: "Cost Division" },
     { id: "feature", name: "Feature" },
-    { id: "level", name: "Level" },
+    { id: "level", name: "Level - an option that will wrap because of a long title" },
     { id: "location", name: "Location" },
     { id: "option", name: "Option" },
     { id: "room", name: "Room" },
