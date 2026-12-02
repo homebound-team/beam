@@ -36,6 +36,8 @@ export type MenuSelectFieldBaseProps<O, V extends Value> = {
   required?: boolean;
   errorMsg?: string;
   helperText?: string | ReactNode;
+  /** Adds tooltip for the field, shown via an info icon beside the label unless the label is hidden or inline. */
+  tooltip?: ReactNode;
   onFocus?: VoidFunction;
   onBlur?: VoidFunction;
 } & Pick<

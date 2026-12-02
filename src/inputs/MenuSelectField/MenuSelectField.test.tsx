@@ -934,6 +934,52 @@ describe("MenuSelectField", () => {
     expect(r.productColor_tooltip).toHaveAttribute("title", "Managed by catalog");
   });
 
+  it("shows the tooltip from an info icon beside the label", async () => {
+    // Given a select with a tooltip
+    // When rendered
+    const r = await render(
+      <MenuSelectField label="Color" options={colors()} value="b" onSelect={() => {}} tooltip="Paint color" />,
+    );
+    // Then the label carries the info icon with the tooltip
+    expect(r.color_label).toHaveTextContent("Color");
+    expect(r.color_label_tooltip).toHaveAttribute("title", "Paint color");
+  });
+
+  it("omits the label info icon with a hidden label", async () => {
+    // Given a select with a tooltip and a hidden label
+    // When rendered
+    const r = await render(
+      <MenuSelectField
+        label="Color"
+        labelStyle="hidden"
+        options={colors()}
+        value="b"
+        onSelect={() => {}}
+        tooltip="Paint color"
+      />,
+    );
+    // Then there is no info icon
+    expect(r.query.color_label_tooltip).toBeNull();
+  });
+
+  it("keeps the disabled reason on the field beside the label tooltip", async () => {
+    // Given a disabled select with a tooltip
+    // When rendered
+    const r = await render(
+      <MenuSelectField
+        label="Color"
+        options={colors()}
+        value="b"
+        onSelect={() => {}}
+        tooltip="Paint color"
+        disabled="Archived"
+      />,
+    );
+    // Then the label icon keeps the tooltip and the field keeps the disabled reason
+    expect(r.color_label_tooltip).toHaveAttribute("title", "Paint color");
+    expect(r.color_tooltip).toHaveAttribute("title", "Archived");
+  });
+
   it("scopes repeated disabled-option tooltips to the field prefix", async () => {
     // Given two disabled options with different reasons
     const r = await render(
