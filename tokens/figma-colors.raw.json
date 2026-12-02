@@ -1014,6 +1014,15 @@
       "contrast": {
         "alias": "Purple800"
       }
+    },
+    "IndicatorMixed": {
+      "light": {
+        "alias": "Blue300"
+      },
+      "contrast": {
+        "alias": "Blue300"
+      },
+      "description": "Dot marking a value that some, but not all, selected records hold (select-field option rows and the Mixed legend). Not a status color."
     }
   }
 }
