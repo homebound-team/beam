@@ -7,7 +7,7 @@
       "Primitive Colors",
       "Semantic Tokens"
     ],
-    "exportedAt": "2026-10-29T01:34:57.160Z"
+    "exportedAt": "2026-12-01T21:59:09.402Z"
   },
   "primitives": {
     "White": {
@@ -812,7 +812,7 @@
     },
     "TextPlaceholder": {
       "light": {
-        "alias": "Gray700"
+        "alias": "Gray500"
       },
       "contrast": {
         "alias": "Gray400"
