@@ -26,10 +26,10 @@ Match the existing conventions when adding files:
 | ------------------------ | ----------------------------- |
 | `SelectField` | `MenuSelectField` |
 | `MultiSelectField` | `MenuMultiSelectField` |
-| `TreeSelectField` | `MenuTreeSelectField` |
+| `TreeSelectField` | `MenuMultiSelectField` (nested options) |
 | `BoundSelectField` | `BoundMenuSelectField` |
 | `BoundMultiSelectField` | `BoundMenuMultiSelectField` |
-| `BoundTreeSelectField` | `BoundMenuTreeSelectField` |
+| `BoundTreeSelectField` | `BoundMenuMultiSelectField` (nested options) |
 
 - **Width:** Fields have no max width and fill their container. Constrain width with the parent (e.g. a grid, `FieldRow`, or a wrapper). The `fullWidth` field prop is `@deprecated`, has no effect, and should not be passed. (`fullWidth` on `Button`, `ButtonGroup`, `Card`, `AiPanel` and `Checkbox` is a separate prop and unchanged.)
 
@@ -47,7 +47,7 @@ Use the Node version in `.nvmrc` (`nvm use`). Lint and typecheck fail on older v
 
 ## Selects
 
-Use `MenuSelectField`, `MenuMultiSelectField`, and `MenuTreeSelectField` for a new select. With form state, use `BoundMenuSelectField`, `BoundMenuMultiSelectField`, and `BoundMenuTreeSelectField`.
+Use `MenuSelectField` and `MenuMultiSelectField` for a new select. Both take nested options (a row with `children`). With form state, use `BoundMenuSelectField` and `BoundMenuMultiSelectField`.
 
 `SelectField`, `MultiSelectField`, and `TreeSelectField`, and their `Bound*` wrappers, are deprecated. The contract is [`SelectFields.mdx`](src/inputs/MenuSelectField/SelectFields.mdx).
 

@@ -15,8 +15,8 @@ export default {
 } as Meta;
 
 /**
- * Each `selectionView` on a multi select. A tree select draws the closed field the same way,
- * so it is not repeated here.
+ * Each `selectionView` on a multi select. Nested options draw the closed field the same way,
+ * so they are not repeated here.
  */
 export function Examples() {
   return (
