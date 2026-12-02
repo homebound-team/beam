@@ -8,6 +8,7 @@ import { Icon } from "src/components/Icon";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
 import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import { progressCell } from "src/components/Table/components/cells/progressCell";
+import { tagsCell } from "src/components/Table/components/cells/tagsCell";
 import { textCell } from "src/components/Table/components/cells/textCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { type GridSortConfig, GridTable, type GridTableProps } from "src/components/Table/GridTable";
@@ -987,6 +988,7 @@ const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
     header: "priceCell (delta)",
     data: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
   }),
+  column<CellAlignmentRows>({ header: "tagsCell", data: () => tagsCell(roomTags.slice(0, 2)) }),
   column<CellAlignmentRows>({
     header: "fieldCell",
     data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
@@ -1068,6 +1070,19 @@ const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Delta", cell: () => percentCell(12, { delta: { previousValue: 17, increaseIsGood: true } }) },
 ];
 
+const roomTags = ["Kitchen", "Primary bath", "Garage", "Laundry room"];
+const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "One (stays secondary)", cell: () => tagsCell(roomTags.slice(0, 1)) },
+  { variant: "Several (wrap)", cell: () => tagsCell(roomTags) },
+  { variant: "Max 2 (+N tooltip)", cell: () => tagsCell(roomTags, { max: 2 }) },
+  { variant: "AI suggestion", cell: () => tagsCell([{ text: "Mudroom", aiMode: true }, ...roomTags.slice(0, 2)]) },
+  {
+    variant: "AI hidden (+N purple)",
+    cell: () => tagsCell([...roomTags, { text: "Mudroom", aiMode: true }], { max: 2 }),
+  },
+  { variant: "Empty", cell: () => tagsCell([]) },
+];
+
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
   simpleHeader,
   ...Object.entries({
@@ -1076,6 +1091,7 @@ const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
     numberCell: numberCellVariants,
     priceCell: priceCellVariants,
     percentCell: percentCellVariants,
+    tagsCell: tagsCellVariants,
   })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),
