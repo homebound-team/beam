@@ -23,6 +23,22 @@ With `proposedValues` and `selectionList`, the on-record values the proposal rem
 
 The open menu lists the current selection as pills above the search field. The pills stay on one line and scroll sideways inside the menu; expand them to wrap, up to 40% of the menu height, with the row scrolling on its own. Click a pill to clear that option. The menu stays as wide as the field.
 
-Plug into `@homebound/form-state` with `BoundMenuMultiSelectField`.
+## Nested options
+
+Pass `NestedOption<O>[]` when a row has `children`, and the field becomes a tree. `onSelect(values, options, selection)` still gets every selected node as `values` and `options`. `selection` is only passed for nested options, and splits them into `{ all, leaf, root }`:
+
+- `all` — every selected option, including parents whose children are all selected.
+- `leaf` — only selected options without children.
+- `root` — only the highest selected options, so a fully selected group reports just its parent.
+
+Selecting a parent selects its enabled children, and selecting every child selects the parent. A partly selected parent shows an indeterminate checkbox.
+`values` can hold any of the three shapes; A parent `id` in the `values` array assumes all of its descendants are also selected, whether they are included in `values` or not.
+The same value may sit under more than one parent, and selecting it selects every copy.
+
+`selectionDisplay` picks which selections the count badge, tooltip, and open-menu pills include, and defaults to `all`. `selectionView` still picks how the closed field shows them. Both pill views use the `selectionDisplay` bucket. Options keep the order they are passed in, unless `autoSort` is set.
+
+Groups start collapsed, except groups holding a selection, so every selected option is visible when the menu first opens. `defaultExpanded` starts every group open instead. Later opens keep the groups the user expanded or collapsed, until the field unmounts. With a row highlighted, Right Arrow expands a group and then steps into it, and Left Arrow collapses a group or steps out to its parent. Searching shows each match with its ancestors and descendants. With `onSearch`, the menu lists the options the caller returns. A selected node the field has already shown stays a pill when a later list omits it. Labels wrap instead of truncating.
+
+Plug into `@homebound/form-state` with `BoundMenuMultiSelectField`, which stores `values` unless `onSelect` is passed. For nested options, a custom `onSelect` also gets `selection`.
 
 See [Select fields (new)](?path=/docs/inputs-select-fields-new--docs) for shared implementation details and remaining work.

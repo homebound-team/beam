@@ -84,9 +84,9 @@ export type TreeSelectFieldProps<O, V extends Value> = {
 } & BeamFocusableProps &
   PresentationFieldProps;
 
-/** @deprecated Use `MenuTreeSelectField`. */
+/** @deprecated Use `MenuMultiSelectField`. */
 export function TreeSelectField<O, V extends Value>(props: TreeSelectFieldProps<O, V>): JSX.Element;
-/** @deprecated Use `MenuTreeSelectField`. */
+/** @deprecated Use `MenuMultiSelectField`. */
 export function TreeSelectField<O extends HasIdAndName<V>, V extends Value>(
   props: Optional<TreeSelectFieldProps<O, V>, "getOptionValue" | "getOptionLabel">,
 ): JSX.Element;

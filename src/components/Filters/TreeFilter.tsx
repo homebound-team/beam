@@ -2,17 +2,22 @@ import type { JSX } from "react";
 import { BaseFilter } from "src/components/Filters/BaseFilter";
 import { resolveTreeSelectedFilterLabel } from "src/components/Filters/selectedFilterLabelUtils";
 import type { Filter, SelectedFilterLabelValue } from "src/components/Filters/types";
-import { MenuTreeSelectField, type MenuTreeSelectFieldProps } from "src/inputs/MenuSelectField/MenuTreeSelectField";
-import type { TreeSelectionDisplay } from "src/inputs/MenuSelectField/types";
+import { MenuMultiSelectField } from "src/inputs/MenuSelectField/MenuMultiSelectField";
+import type { MenuSelectFieldBaseProps, SelectionView, TreeSelectionDisplay } from "src/inputs/MenuSelectField/types";
+import type { NestedOption } from "src/inputs/TreeSelectField/utils";
 import type { Value } from "src/inputs/Value";
 import type { TestIds } from "src/utils/useTestIds";
 
 export type TreeFilterProps<O, V extends Value> = Omit<
-  MenuTreeSelectFieldProps<O, V>,
-  "values" | "onSelect" | "label" | "selectionDisplay"
+  MenuSelectFieldBaseProps<NestedOption<O>, V>,
+  "label" | "mixedValues"
 > & {
   defaultValue?: V[];
   label?: string;
+  /** Start with every group open. Otherwise only groups holding a selection start open. @default false */
+  defaultExpanded?: boolean;
+  /** How selections show in the closed filter. @default badgeOnly */
+  selectionView?: SelectionView;
   /** Which selected values the filter stores: `"root"`, `"leaf"`, or `"all"`. @default "root" */
   filterBy?: TreeSelectionDisplay;
 };
@@ -44,7 +49,7 @@ class TreeFilter<O, V extends Value> extends BaseFilter<V[], TreeFilterProps<O, 
       ...props
     } = this.props;
     return (
-      <MenuTreeSelectField<O, V>
+      <MenuMultiSelectField<NestedOption<O>, V>
         selectionView={selectionView}
         {...props}
         label={this.label}
@@ -52,8 +57,9 @@ class TreeFilter<O, V extends Value> extends BaseFilter<V[], TreeFilterProps<O, 
         labelStyle={inModal ? "hidden" : !inModal && !vertical ? "inline" : "above"}
         selectionDisplay={filterBy}
         defaultExpanded={defaultExpanded}
-        onSelect={(response) => {
-          const values = response[filterBy].values;
+        onSelect={(allValues, _opts, selection) => {
+          // `selection` is set for nested options. A flat list has no parents or children, so every bucket is `allValues`.
+          const values = selection ? selection[filterBy].values : allValues;
           setValue(values.length === 0 ? undefined : values);
         }}
         nothingSelectedText={nothingSelectedText ?? "All"}

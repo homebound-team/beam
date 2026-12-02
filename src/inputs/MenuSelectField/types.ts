@@ -4,7 +4,7 @@ import type { OptionsOrLoad } from "src/inputs/internal/selectFieldHelpers";
 import type { NestedOption } from "src/inputs/TreeSelectField/utils";
 import type { Value } from "src/inputs/Value";
 
-/** Props shared by `MenuSelectField`, `MenuMultiSelectField`, and `MenuTreeSelectField`. */
+/** Props shared by `MenuSelectField` and `MenuMultiSelectField`. */
 export type MenuSelectFieldBaseProps<O, V extends Value> = {
   label: string;
   /** The full list, or the selected option plus a loader fired the first time the menu opens. */
@@ -17,7 +17,7 @@ export type MenuSelectFieldBaseProps<O, V extends Value> = {
   getOptionMenuLabel?: (opt: O, isUnsetOpt: boolean) => ReactNode;
   /** Extra text the menu search matches, in addition to `getOptionLabel`. */
   getOptionSearchText?: (opt: O) => string | readonly string[];
-  /** Sort options by `getOptionLabel`. On by default. `MenuTreeSelectField` defaults this to false, and so does `MenuSelectField` when an option has `children`. */
+  /** Sort options by `getOptionLabel`. On by default, and off when an option has `children`. */
   autoSort?: boolean;
   /** Debounced menu search text. The caller replaces `options` and should keep `mixedValues` in that list. Closing calls this with `""`. */
   onSearch?: (search: string) => void;
@@ -67,7 +67,7 @@ export type MenuSelectFieldProps<O, V extends Value> = Omit<MenuSelectFieldBaseP
   onAddNew?: (value: string) => void;
 };
 
-/** Selection contract the single, multi, and tree fields pass into the shared menu. */
+/** Selection contract the single and multi fields pass into the shared menu. */
 export type MenuSelectControllerProps<O, V extends Value> = MenuSelectFieldBaseProps<O, V> & {
   selectionMode: "single" | "multiple";
   values: V[];
@@ -81,7 +81,7 @@ export type MenuSelectControllerProps<O, V extends Value> = MenuSelectFieldBaseP
   mixedValueCounts?: MixedValueCounts<V>;
   /** Single select only. `unsetLabel` row that commits `undefined`. */
   unsetLabel?: string;
-  /** Single and multi select only, not tree. */
+  /** Single and multi select. */
   onAddNew?: (value: string) => void;
   /** Makes `options` the roots of a tree. Multiple selection expands groups and cascades. Single selection lists every node and shows the path. */
   tree?: MenuSelectTreeConfig<O>;
@@ -101,7 +101,7 @@ export type MixedValueCounts<V extends Value> = {
 export type TreeSelectionDisplay = "all" | "leaf" | "root";
 
 /**
- * How a multi or tree select shows its selections in the closed field.
+ * How a multi select shows its selections in the closed field.
  *
  * - `inField`: the count badge, plus read-only pills inside the field that wrap onto more lines. Use it when option labels are short. (default)
  * - `badgeOnly`: a count badge. Use it in filters, or anywhere there is no room to list selections inline.

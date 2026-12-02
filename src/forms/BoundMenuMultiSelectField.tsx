@@ -2,6 +2,7 @@ import type { FieldState } from "@homebound/form-state";
 import { Observer } from "mobx-react";
 import type { JSX } from "react";
 import { MenuMultiSelectField, type MenuMultiSelectFieldProps } from "src/inputs/MenuSelectField/MenuMultiSelectField";
+import type { TreeSelectResponse } from "src/inputs/TreeSelectField/utils";
 import type { Value } from "src/inputs/Value";
 import type { DistributiveOmit } from "src/types";
 import { defaultLabel } from "src/utils/defaultLabel";
@@ -14,8 +15,8 @@ export type BoundMenuMultiSelectFieldProps<O, V extends Value> = DistributiveOmi
   "values" | "onSelect" | "label"
 > & {
   field: FieldState<V[] | null | undefined>;
-  /** Optional, to do more than `field.set`. */
-  onSelect?: (values: V[], opts: O[]) => void;
+  /** Optional, to do more than `field.set(values)`. */
+  onSelect?: (values: V[], opts: O[], selection?: TreeSelectResponse<O, V>) => void;
   /** Defaults to the humanized field key. */
   label?: string;
 };
@@ -44,8 +45,8 @@ export function BoundMenuMultiSelectField<O, V extends Value>(
               field.focus();
               maybeCall(onFocus);
             }}
-            onSelect={(values, opts) => {
-              if (onSelect) onSelect(values, opts);
+            onSelect={(values, opts, selection) => {
+              if (onSelect) onSelect(values, opts, selection);
               else field.set(values);
               field.maybeAutoSave();
             }}

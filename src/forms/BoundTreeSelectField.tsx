@@ -22,7 +22,7 @@ export type BoundTreeSelectFieldProps<O, V extends Value> = Omit<
 /**
  * Wraps `TreeSelectField` and binds it to a form field.
  *
- * @deprecated Use `BoundMenuTreeSelectField`.
+ * @deprecated Use `BoundMenuMultiSelectField`.
  *
  * To ease integration with "select this fooId" inputs, we can take a list
  * of objects, `T` (i.e. `TradePartner[]`), but accept a field of type `V`
@@ -31,10 +31,10 @@ export type BoundTreeSelectFieldProps<O, V extends Value> = Omit<
  * The caller has to tell us how to turn `T` into `V`, which is usually a
  * lambda like `t => t.id`.
  *
- * @deprecated Use `BoundMenuTreeSelectField`.
+ * @deprecated Use `BoundMenuMultiSelectField`.
  */
 export function BoundTreeSelectField<T, V extends Value>(props: BoundTreeSelectFieldProps<T, V>): JSX.Element;
-/** @deprecated Use `BoundMenuTreeSelectField`. */
+/** @deprecated Use `BoundMenuMultiSelectField`. */
 export function BoundTreeSelectField<T extends HasIdAndName<V>, V extends Value>(
   props: Optional<BoundTreeSelectFieldProps<T, V>, "getOptionLabel" | "getOptionValue">,
 ): JSX.Element;
