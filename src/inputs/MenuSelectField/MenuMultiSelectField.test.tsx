@@ -1,7 +1,10 @@
 import { fireEvent } from "@testing-library/react";
 import { useState } from "react";
 import { MenuMultiSelectField, type MenuMultiSelectFieldProps } from "src/inputs/MenuSelectField/MenuMultiSelectField";
+import { optionDomId } from "src/inputs/MenuSelectField/internal/OptionList";
 import type { MixedValueCounts } from "src/inputs/MenuSelectField/types";
+import type { NestedOption, TreeSelectResponse } from "src/inputs/TreeSelectField/utils";
+import type { OptionsOrLoad } from "src/inputs/internal/selectFieldHelpers";
 import type { DistributiveOmit } from "src/types";
 import { click, getOption, getOptions, getSelected, render, select, type } from "src/utils/rtl";
 import { vi } from "vitest";
@@ -575,6 +578,503 @@ describe("MenuMultiSelectField", () => {
     expect(r.color_option_tooltip_0).toHaveAttribute("title", "Out of stock");
     expect(r.color_option_tooltip_1).toHaveAttribute("title", "Discontinued");
   });
+
+  describe("nested options", () => {
+    it("starts with every group collapsed", async () => {
+      // Given a tree with nothing selected
+      const r = await render(<NestedHarness />);
+      // When opening it
+      click(r.sports);
+      // Then only the roots show
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "Golf"]);
+    });
+
+    it("starts with every group open when defaultExpanded", async () => {
+      // Given a tree that starts expanded
+      const r = await render(<NestedHarness defaultExpanded />);
+      // When opening it
+      click(r.sports);
+      // Then each group's children show
+      expect(getOptions(r.sports)).toEqual(["Baseball", "MLB", "MiLB", "Basketball", "NBA", "WNBA", "Golf"]);
+      // And a chevron can still collapse its group
+      click(r.sports_expand_baseball);
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "NBA", "WNBA", "Golf"]);
+    });
+
+    it("expands the groups that hold a selection", async () => {
+      // Given a nested option selected
+      const r = await render(<NestedHarness initial={["nba"]} />);
+      // When opening it
+      click(r.sports);
+      // Then its group is expanded and partially checked, and other groups stay collapsed
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "NBA", "WNBA", "Golf"]);
+      expect(getSelected(r.sports)).toBe("NBA");
+      expect(checkboxOf(r.sports, "Basketball")).toHaveAttribute("data-checked", "mixed");
+    });
+
+    it("expands the groups that hold a dotted value", async () => {
+      // Given some records hold NBA, and nothing is selected
+      const r = await render(<NestedHarness mixedValues={["nba"]} />);
+      // When opening it
+      click(r.sports);
+      // Then NBA's group is open and NBA is dotted
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "NBA", "WNBA", "Golf"]);
+      expect(getOption(r.sports, "NBA")).toHaveAccessibleDescription("Mixed Selected rows have different values.");
+      // And the checkboxes ignore the dot: NBA is unchecked, Basketball isn't partial
+      expect(checkboxOf(r.sports, "NBA")).toHaveAttribute("data-checked", "false");
+      expect(checkboxOf(r.sports, "Basketball")).toHaveAttribute("data-checked", "false");
+    });
+
+    it("does not dot a value its selected parent covers", async () => {
+      // Given Basketball selected, and records holding NBA
+      const r = await render(<NestedHarness initial={["basketball"]} mixedValues={["nba"]} />);
+      // When opening it
+      click(r.sports);
+      // Then NBA is checked through its parent, so nothing is dotted
+      expect(getOption(r.sports, "NBA")).toHaveAttribute("aria-selected", "true");
+      expect(getOption(r.sports, "NBA")).not.toHaveAccessibleDescription();
+      expect(r.query.sports_mixedLegend).toBeNull();
+    });
+
+    it("selects every child when a parent is selected", async () => {
+      // Given a tree with nothing selected
+      const onSelect = vi.fn();
+      const r = await render(<NestedHarness onSelectSpy={onSelect} />);
+      // When selecting a parent
+      select(r.sports, "Basketball");
+      // Then the response covers the parent and its children
+      expect(onSelect).toHaveBeenLastCalledWith(["basketball", "nba", "wnba"], [basketball(), nba(), wnba()], {
+        all: { values: ["basketball", "nba", "wnba"], options: [basketball(), nba(), wnba()] },
+        leaf: { values: ["nba", "wnba"], options: [nba(), wnba()] },
+        root: { values: ["basketball"], options: [basketball()] },
+      });
+      // And the badge counts every selected option
+      expect(r.sports_count).toHaveTextContent("3");
+    });
+
+    it("selects the parent once every child is selected", async () => {
+      // Given one child selected
+      const onSelect = vi.fn();
+      const r = await render(<NestedHarness initial={["nba"]} onSelectSpy={onSelect} />);
+      // When selecting its sibling
+      select(r.sports, "WNBA");
+      // Then the parent is selected too
+      expect(onSelect).toHaveBeenLastCalledWith(["basketball", "nba", "wnba"], [basketball(), nba(), wnba()], {
+        all: { values: ["basketball", "nba", "wnba"], options: [basketball(), nba(), wnba()] },
+        leaf: { values: ["nba", "wnba"], options: [nba(), wnba()] },
+        root: { values: ["basketball"], options: [basketball()] },
+      });
+    });
+
+    it("deselects the parent when a child is deselected", async () => {
+      // Given a selected parent
+      const onSelect = vi.fn();
+      const r = await render(<NestedHarness initial={["basketball"]} onSelectSpy={onSelect} />);
+      // When deselecting one of its children
+      select(r.sports, "NBA");
+      // Then only the other child remains
+      expect(onSelect).toHaveBeenLastCalledWith(["wnba"], [wnba()], {
+        all: { values: ["wnba"], options: [wnba()] },
+        leaf: { values: ["wnba"], options: [wnba()] },
+        root: { values: ["wnba"], options: [wnba()] },
+      });
+    });
+
+    it("keeps a selected pill when the next options omit that node", async () => {
+      // Given a tree
+      function Page() {
+        const [options, setOptions] = useState(sports());
+        const [values, setValues] = useState<string[]>([]);
+        return (
+          <>
+            <button
+              data-testid="showBaseball"
+              onClick={() => setOptions([{ id: "baseball", name: "Baseball", children: [{ id: "mlb", name: "MLB" }] }])}
+            />
+            <MenuMultiSelectField label="Sports" options={options} values={values} onSelect={setValues} />
+          </>
+        );
+      }
+      const r = await render(<Page />);
+      // When Golf is selected and the list is replaced with Baseball
+      select(r.sports, "Golf");
+      click(r.showBaseball);
+      // Then the menu lists Baseball only, and Golf stays a pill
+      expect(getOptions(r.sports)).toEqual(["Baseball"]);
+      expect(r.sports_selections_pill_0).toHaveTextContent("Golf");
+      expect(r.sports_count).toHaveTextContent("1");
+    });
+
+    it("removes a child and its parent when that child's pill is clicked", async () => {
+      // Given a selected parent, listed as pills for the parent and its children
+      const onSelect = vi.fn();
+      const r = await render(<NestedHarness initial={["basketball"]} onSelectSpy={onSelect} />);
+      click(r.sports);
+      // When clicking the NBA pill
+      const nba = r.getAllByTestId("sports_selections_pill").find((pill) => pill.textContent === "NBA");
+      expect(nba).toBeDefined();
+      if (!nba) return;
+      click(nba);
+      // Then the parent comes off with it, and only WNBA remains
+      expect(onSelect).toHaveBeenLastCalledWith(["wnba"], [wnba()], {
+        all: { values: ["wnba"], options: [wnba()] },
+        leaf: { values: ["wnba"], options: [wnba()] },
+        root: { values: ["wnba"], options: [wnba()] },
+      });
+    });
+
+    it("treats a parent value as its whole subtree", async () => {
+      // Given only the parent's value on record
+      const r = await render(<NestedHarness initial={["basketball"]} />);
+      // When opening it
+      click(r.sports);
+      // Then the parent and its children are all checked
+      expect(getSelected(r.sports)).toEqual(["Basketball", "NBA", "WNBA"]);
+    });
+
+    it("expands only from the chevron", async () => {
+      // Given an open tree
+      const onSelect = vi.fn();
+      const r = await render(<NestedHarness onSelectSpy={onSelect} />);
+      click(r.sports);
+      // When clicking the chevron
+      click(r.sports_expand_basketball);
+      // Then the group expands without selecting anything
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "NBA", "WNBA", "Golf"]);
+      expect(r.sports_expand_basketball).toHaveAttribute("aria-expanded", "true");
+      expect(onSelect).not.toHaveBeenCalled();
+      // And clicking the chevron again collapses it
+      click(r.sports_expand_basketball);
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "Golf"]);
+    });
+
+    it("selects from the row without expanding it", async () => {
+      // Given an open tree
+      const r = await render(<NestedHarness />);
+      // When selecting a parent row
+      select(r.sports, "Baseball");
+      // Then the group stays collapsed
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "Golf"]);
+      expect(getSelected(r.sports)).toBe("Baseball");
+    });
+
+    it("does not render a leaf chevron", async () => {
+      // Given an open tree
+      const r = await render(<NestedHarness />);
+      click(r.sports);
+      // Then only groups have a chevron
+      expect(r.query.sports_expand_golf).toBeNull();
+      expect(r.sports_expand_baseball).toBeInTheDocument();
+    });
+
+    it("expands and collapses with the arrow keys", async () => {
+      // Given an open tree with Basketball focused
+      const r = await render(<NestedHarness />);
+      click(r.sports);
+      fireEvent.keyDown(r.sports_listbox, { key: "ArrowDown" });
+      fireEvent.keyDown(r.sports_listbox, { key: "ArrowDown" });
+      expect(activeOption(r.sports_listbox)).toBe(optionDomId(r.sports_listbox.id, 1));
+      // When pressing ArrowRight
+      fireEvent.keyDown(r.sports_listbox, { key: "ArrowRight" });
+      // Then the group expands and focus stays on it
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "NBA", "WNBA", "Golf"]);
+      expect(activeOption(r.sports_listbox)).toBe(optionDomId(r.sports_listbox.id, 1));
+      // And ArrowRight again steps into the first child, ArrowLeft steps back out
+      fireEvent.keyDown(r.sports_listbox, { key: "ArrowRight" });
+      expect(activeOption(r.sports_listbox)).toBe(optionDomId(r.sports_listbox.id, 2));
+      fireEvent.keyDown(r.sports_listbox, { key: "ArrowLeft" });
+      expect(activeOption(r.sports_listbox)).toBe(optionDomId(r.sports_listbox.id, 1));
+      // And ArrowLeft on the group collapses it
+      fireEvent.keyDown(r.sports_listbox, { key: "ArrowLeft" });
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "Golf"]);
+    });
+
+    it("moves focus to the group when collapsing over a focused child", async () => {
+      // Given a focused child
+      const r = await render(<NestedHarness initial={["nba"]} />);
+      click(r.sports);
+      fireEvent.keyDown(r.sports_listbox, { key: "ArrowDown" });
+      fireEvent.keyDown(r.sports_listbox, { key: "ArrowDown" });
+      fireEvent.keyDown(r.sports_listbox, { key: "ArrowDown" });
+      expect(activeOption(r.sports_listbox)).toBe(optionDomId(r.sports_listbox.id, 2));
+      // When collapsing its group from the chevron
+      click(r.sports_expand_basketball);
+      // Then focus is on the group
+      expect(activeOption(r.sports_listbox)).toBe(optionDomId(r.sports_listbox.id, 1));
+    });
+
+    it("keeps expanded and collapsed groups when reopened", async () => {
+      // Given NBA selected, so Basketball opens expanded
+      const r = await render(<NestedHarness initial={["nba"]} />);
+      click(r.sports);
+      // When expanding Baseball, collapsing Basketball, and closing the menu
+      click(r.sports_expand_baseball);
+      click(r.sports_expand_basketball);
+      fireEvent.keyDown(r.sports_listbox, { key: "Escape" });
+      // Then reopening shows the groups as the user left them, even though Basketball holds a selection
+      click(r.sports);
+      expect(getOptions(r.sports)).toEqual(["Baseball", "MLB", "MiLB", "Basketball", "Golf"]);
+    });
+
+    it("shows matches with their ancestors and descendants while searching", async () => {
+      // Given a tree long enough to search
+      const r = await render(<NestedHarness options={manySports()} />);
+      click(r.sports);
+      // When searching for a nested option
+      type(r.sports_search, "wnba");
+      // Then the match shows under its parent
+      expect(getOptions(r.sports)).toEqual(["Basketball", "WNBA"]);
+      // When searching for a parent
+      type(r.sports_search, "basket");
+      // Then all of its children show
+      expect(getOptions(r.sports)).toEqual(["Basketball", "NBA", "WNBA"]);
+      // When clearing the search
+      type(r.sports_search, "");
+      // Then the groups are collapsed again
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "Football", "Golf", "Hockey"]);
+    });
+
+    it("does not cascade into disabled children", async () => {
+      // Given a disabled child
+      const onSelect = vi.fn();
+      const r = await render(<NestedHarness onSelectSpy={onSelect} disabledOptions={["wnba"]} />);
+      // When selecting its parent
+      select(r.sports, "Basketball");
+      // Then the disabled child stays unselected
+      expect(onSelect.mock.lastCall?.[2].all.values).toEqual(["basketball", "nba"]);
+      expect(onSelect.mock.lastCall?.[2].leaf.values).toEqual(["nba"]);
+    });
+
+    it("shows one value under each parent that contains it", async () => {
+      // Given the same child under two parents
+      const onSelect = vi.fn();
+      const r = await render(<NestedHarness options={sharedChild()} onSelectSpy={onSelect} />);
+      // When opening it and expanding both groups
+      click(r.sports);
+      click(r.sports_expand_p1);
+      click(r.sports_expand_p2);
+      // Then the child is listed twice
+      expect(getOptions(r.sports)).toEqual(["Parent 1", "Child 1", "Parent 2", "Child 1"]);
+      // When selecting the first copy
+      select(r.sports, "Child 1");
+      // Then both copies are selected, and the value is returned once
+      expect(getSelected(r.sports)).toEqual(["Parent 1", "Child 1", "Parent 2", "Child 1"]);
+      expect(onSelect.mock.lastCall?.[2].all.values).toEqual(["p1", "c1", "p2"]);
+      expect(onSelect.mock.lastCall?.[2].leaf.values).toEqual(["c1"]);
+      expect(onSelect.mock.lastCall?.[2].root.values).toEqual(["p1", "p2"]);
+    });
+
+    it("selects every copy when only one parent is the value", async () => {
+      // Given one parent selected
+      const r = await render(<NestedHarness options={sharedChild()} initial={["p1"]} />);
+      // When opening it
+      click(r.sports);
+      // Then both groups are open and both copies of the child are checked
+      expect(getSelected(r.sports)).toEqual(["Parent 1", "Child 1", "Parent 2", "Child 1"]);
+    });
+
+    it("names a repeated value once in a proposal", async () => {
+      // Given the same child under two parents, and a proposal for its parent
+      const r = await render(<NestedHarness options={sharedChild()} initial={["c1"]} proposedValues={["p1"]} />);
+      // Then the struck-through original names that child once
+      expect(r.sports_originalValue).toHaveTextContent(/^Child 1$/);
+    });
+
+    it("does not list a nested current value as its own root", async () => {
+      // Given a selected leaf as `current`, and the loaded tree that already contains it
+      const r = await render(
+        <NestedHarness
+          initial={["nba"]}
+          options={{
+            current: { id: "nba", name: "NBA" },
+            load: async () => {},
+            options: sports(),
+          }}
+        />,
+      );
+
+      // When the menu opens
+      click(r.sports);
+
+      // Then NBA stays under Basketball
+      expect(getOptions(r.sports)).toEqual(["Baseball", "Basketball", "NBA", "WNBA", "Golf"]);
+    });
+
+    it("counts every selection by default", async () => {
+      // Given a selected parent and a lone leaf
+      const r = await render(<NestedHarness initial={["basketball", "golf"]} />);
+      // Then the count badge counts the parent and each selected child
+      expect(r.sports_count).toHaveTextContent("4");
+    });
+
+    it("counts root selections when asked", async () => {
+      // Given a selected parent and a lone leaf, counted by the highest selection
+      const r = await render(<NestedHarness initial={["basketball", "golf"]} selectionDisplay="root" />);
+      // Then the count badge collapses the parent's children
+      expect(r.sports_count).toHaveTextContent("2");
+    });
+
+    it("counts leaf selections when asked", async () => {
+      // Given a selected parent and a lone leaf, counted by leaf
+      const r = await render(<NestedHarness initial={["basketball", "golf"]} selectionDisplay="leaf" />);
+      // Then the count badge counts every selected leaf
+      expect(r.sports_count).toHaveTextContent("3");
+    });
+
+    it("shows every selection as an in-field pill by default", async () => {
+      // Given a selected parent and a lone leaf, shown in the field
+      const r = await render(<NestedHarness initial={["basketball", "golf"]} />);
+      // Then each option the count includes is a pill, parents and children alike
+      expect(r.sports_pill_0).toHaveTextContent("Basketball");
+      expect(r.sports_pill_1).toHaveTextContent("NBA");
+      expect(r.sports_pill_2).toHaveTextContent("WNBA");
+      expect(r.sports_pill_3).toHaveTextContent("Golf");
+      expect(r.sports_count).toHaveTextContent("4");
+    });
+
+    it("shows only a count badge when selectionView is badgeOnly", async () => {
+      // Given a selected parent and a lone leaf, shown as badge only
+      const r = await render(<NestedHarness initial={["basketball", "golf"]} selectionView="badgeOnly" />);
+      // Then only the count badge is shown, and no in-field pills
+      expect(r.sports_count).toHaveTextContent("4");
+      expect(r.query.sports_pill_0).toBeNull();
+    });
+
+    it("shows only the root selections as in-field pills when selectionDisplay is root", async () => {
+      // Given a selected parent and a lone leaf, shown in the field by root
+      const r = await render(
+        <NestedHarness initial={["basketball", "golf"]} selectionView="inField" selectionDisplay="root" />,
+      );
+      // Then the parent's children are not pills, and the badge counts the two roots
+      expect(r.sports_pill_0).toHaveTextContent("Basketball");
+      expect(r.sports_pill_1).toHaveTextContent("Golf");
+      expect(r.query.sports_pill_2).toBeNull();
+      expect(r.sports_count).toHaveTextContent("2");
+    });
+
+    it("lists the selectionDisplay bucket below the field when selectionList", async () => {
+      // Given a selected parent and a lone leaf, listed below the field by leaf
+      const r = await render(
+        <NestedHarness initial={["basketball", "golf"]} selectionView="selectionList" selectionDisplay="leaf" />,
+      );
+      // Then every selected leaf is a pill below the field
+      expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("NBA");
+      expect(r.selectedOptionPillList_pill_value_1).toHaveTextContent("WNBA");
+      expect(r.selectedOptionPillList_pill_value_2).toHaveTextContent("Golf");
+    });
+
+    it("lists a removed leaf with an ignore control and restores it", async () => {
+      // Given NBA and WNBA on record and a proposal that keeps only NBA, listed by leaf
+      const onSelect = vi.fn();
+      const r = await render(
+        <NestedHarness
+          initial={["nba", "wnba"]}
+          proposedValues={["nba"]}
+          selectionView="selectionList"
+          selectionDisplay="leaf"
+          onSelectSpy={onSelect}
+        />,
+      );
+      // Then WNBA is listed after NBA as a removal
+      expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("NBA");
+      expect(r.selectedOptionPillList_pill_value_1).toHaveTextContent("WNBA");
+      expect(r.selectedOptionPillList_pill_ignore).toBeInTheDocument();
+      // When ignoring the removal
+      click(r.selectedOptionPillList_pill_ignore);
+      // Then WNBA is selected again with its parent, and the removal is gone
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenLastCalledWith(["basketball", "nba", "wnba"], [basketball(), nba(), wnba()], {
+        all: { values: ["basketball", "nba", "wnba"], options: [basketball(), nba(), wnba()] },
+        leaf: { values: ["nba", "wnba"], options: [nba(), wnba()] },
+        root: { values: ["basketball"], options: [basketball()] },
+      });
+      expect(r.query.selectedOptionPillList_pill_ignore).toBeNull();
+    });
+
+    it("removes a selection from its list pill", async () => {
+      // Given Golf listed below the field
+      const r = await render(<NestedHarness initial={["golf"]} selectionView="selectionList" />);
+      // When removing the Golf pill
+      click(r.selectedOptionPillList_pill_remove_0);
+      // Then no selection is listed
+      expect(r.query.selectedOptionPillList).toBeNull();
+    });
+
+    it("hides list remove controls when the field is readOnly", async () => {
+      // Given a read-only tree with Golf listed below the field
+      const r = await render(<NestedHarness initial={["golf"]} selectionView="selectionList" readOnly />);
+      // Then Golf shows as a pill without a remove control
+      expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("Golf");
+      expect(r.query.selectedOptionPillList_pill_remove_0).toBeNull();
+    });
+
+    it("scopes a disabled nested option tooltip to the field prefix", async () => {
+      // Given a nested select with a disabled leaf and an explicit prefix
+      const r = await render(
+        <MenuMultiSelectField
+          label="Sports"
+          options={[{ id: "basketball", name: "Basketball", children: [{ id: "nba", name: "NBA" }] }]}
+          values={[]}
+          onSelect={() => {}}
+          disabledOptions={[{ value: "nba", reason: "No access" }]}
+          defaultExpanded
+          data-testid="leagues"
+        />,
+      );
+      // When opening the tree
+      click(r.leagues);
+      // Then the leaf tooltip is directly addressable
+      expect(r.leagues_option_tooltip).toHaveAttribute("title", "No access");
+    });
+
+    it("passes no selection buckets for a flat list", async () => {
+      // Given a list without nested options
+      const onSelect = vi.fn();
+      const r = await render(
+        <NestedHarness
+          options={[
+            { id: "golf", name: "Golf" },
+            { id: "tennis", name: "Tennis" },
+          ]}
+          onSelectSpy={onSelect}
+        />,
+      );
+      // When selecting one
+      select(r.sports, "Golf");
+      // Then onSelect gets only the values and options
+      expect(onSelect.mock.lastCall).toEqual([["golf"], [{ id: "golf", name: "Golf" }]]);
+    });
+
+    it("keeps the caller's option order", async () => {
+      // Given nested options listed out of alphabetical order
+      const r = await render(
+        <NestedHarness
+          options={[
+            { id: "zulu", name: "Zulu", children: [{ id: "yankee", name: "Yankee" }] },
+            { id: "alpha", name: "Alpha" },
+          ]}
+        />,
+      );
+      // When opening it
+      click(r.sports);
+      // Then the roots keep that order
+      expect(getOptions(r.sports)).toEqual(["Zulu", "Alpha"]);
+    });
+
+    it("offers onAddNew over nested options", async () => {
+      // Given nested options and onAddNew
+      const onAddNew = vi.fn();
+      const onSelect = vi.fn();
+      const r = await render(<NestedHarness onAddNew={onAddNew} onSelectSpy={onSelect} />);
+      click(r.sports);
+      // When typing text that names no option and choosing the add row
+      type(r.sports_search, "Rugby");
+      select(r.sports, 'Add "Rugby"');
+      // Then onAddNew gets the text, and the selection is untouched
+      expect(onAddNew).toHaveBeenCalledWith("Rugby");
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+  });
 });
 
 type Color = { id: string; name: string };
@@ -663,5 +1163,93 @@ function manyColors(): Color[] {
     { id: "p", name: "Purple" },
     { id: "w", name: "White" },
     { id: "n", name: "Brown" },
+  ];
+}
+
+type Sport = { id: string; name: string };
+
+type NestedHarnessProps = DistributiveOmit<
+  MenuMultiSelectFieldProps<Sport, string>,
+  "label" | "options" | "values" | "onSelect"
+> & {
+  onSelectSpy?: (values: string[], ...rest: [opts: Sport[], selection?: TreeSelectResponse<Sport, string>]) => void;
+  initial?: string[];
+  options?: OptionsOrLoad<NestedOption<Sport>>;
+};
+
+function NestedHarness(props: NestedHarnessProps) {
+  const { onSelectSpy, initial = [], options = sports(), ...others } = props;
+  const [values, setValues] = useState<string[]>(initial);
+  return (
+    <MenuMultiSelectField<Sport, string>
+      label="Sports"
+      options={options}
+      values={values}
+      onSelect={(next, ...rest) => {
+        onSelectSpy?.(next, ...rest);
+        setValues(next);
+      }}
+      {...others}
+    />
+  );
+}
+
+function activeOption(listbox: HTMLElement): string | null {
+  return listbox.getAttribute("aria-activedescendant");
+}
+
+function checkboxOf(sports: HTMLElement, label: string): Element | null {
+  return getOption(sports, label).querySelector("[data-checked]");
+}
+
+function nba(): NestedOption<Sport> {
+  return { id: "nba", name: "NBA" };
+}
+
+function wnba(): NestedOption<Sport> {
+  return { id: "wnba", name: "WNBA" };
+}
+
+function basketball(): NestedOption<Sport> {
+  return { id: "basketball", name: "Basketball", children: [nba(), wnba()] };
+}
+
+function sports(): NestedOption<Sport>[] {
+  return [
+    {
+      id: "baseball",
+      name: "Baseball",
+      children: [
+        { id: "mlb", name: "MLB" },
+        { id: "milb", name: "MiLB" },
+      ],
+    },
+    basketball(),
+    { id: "golf", name: "Golf" },
+  ];
+}
+
+function sharedChild(): NestedOption<Sport>[] {
+  return [
+    { id: "p1", name: "Parent 1", children: [{ id: "c1", name: "Child 1" }] },
+    { id: "p2", name: "Parent 2", children: [{ id: "c1", name: "Child 1" }] },
+  ];
+}
+
+function manySports(): NestedOption<Sport>[] {
+  const [baseball, basketballOption, golf] = sports();
+  return [
+    baseball,
+    basketballOption,
+    {
+      id: "football",
+      name: "Football",
+      children: [
+        { id: "nfl", name: "NFL" },
+        { id: "ncaa", name: "NCAA" },
+      ],
+    },
+    golf,
+    { id: "hockey", name: "Hockey", children: [{ id: "nhl", name: "NHL" }] },
   ];
 }
