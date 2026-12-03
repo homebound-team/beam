@@ -385,7 +385,7 @@ describe("MenuMultiSelectField", () => {
     });
 
     it("captions each mixed value's pill with how many records hold it", async () => {
-      // Given Red on all 3 lines, Blue on 2, and Green on 1
+      // Given Red on all 3 lines, Blue on 2, and Green on 1, and no `onRemoveMixedValue`
       const r = await render(
         <MultiHarness
           initial={["r"]}
@@ -396,9 +396,70 @@ describe("MenuMultiSelectField", () => {
       );
       // Then Red has no caption, and Blue and Green are captioned without a remove control
       expect(r.selectedOptionPillList_pill_0).toHaveTextContent(/^Red$/);
-      expect(r.selectedOptionPillList_pill_1).toHaveTextContent(/^BlueThis is applied to 2 of 3 lines\.$/);
-      expect(r.selectedOptionPillList_pill_2).toHaveTextContent(/^GreenThis is applied to 1 of 3 lines\.$/);
+      expect(r.selectedOptionPillList_pill_1).toHaveTextContent(/^BlueApplied to 2 of 3 lines\.$/);
+      expect(r.selectedOptionPillList_pill_2).toHaveTextContent(/^GreenApplied to 1 of 3 lines\.$/);
       expect(r.query.selectedOptionPillList_pill_remove_1).toBeNull();
+    });
+
+    it("reports a mixed value removed from its pill without changing the selection", async () => {
+      // Given Red on every line, Blue and Green on some, and a caller that drops a removed value from `mixedValues`
+      const onSelect = vi.fn();
+      const onRemoveMixedValue = vi.fn();
+      const r = await render(
+        <TestMixedField
+          initial={["r"]}
+          mixedValues={["b", "g"]}
+          onSelectSpy={onSelect}
+          onRemoveMixedValueSpy={onRemoveMixedValue}
+        />,
+      );
+      // When removing Blue from its pill
+      click(r.selectedOptionPillList_pill_remove_1);
+      // Then Blue is reported, Red stays selected, and only Green is still listed as mixed
+      expect(onRemoveMixedValue).toHaveBeenCalledExactlyOnceWith("b");
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(r.selectedOptionPillList_pill_0).toHaveTextContent(/^Red$/);
+      expect(r.selectedOptionPillList_pill_1).toHaveTextContent(/^GreenApplied to 1 of 3 lines\.$/);
+      expect(r.query.selectedOptionPillList_pill_2).toBeNull();
+      // And Blue's menu row loses its dot, while Green keeps its
+      click(r.color);
+      expect(getOption(r.color, "Blue")).not.toHaveAccessibleDescription();
+      expect(getOption(r.color, "Green")).toHaveAccessibleDescription("Mixed Selected rows have different values.");
+    });
+
+    it.each(["disabled", "readOnly"] as const)(
+      "hides a mixed pill's remove control when the field is %s",
+      async (state) => {
+        // Given a field that lets mixed values be removed, but is disabled or read-only
+        const r = await render(
+          <MultiHarness
+            mixedValues={["b"]}
+            selectionView="selectionList"
+            mixedValueCounts={lineCounts()}
+            onRemoveMixedValue={vi.fn()}
+            {...{ [state]: true }}
+          />,
+        );
+        // Then Blue's pill has no remove control
+        expect(r.selectedOptionPillList_pill).toHaveTextContent(/^BlueApplied to 2 of 3 lines\.$/);
+        expect(r.query.selectedOptionPillList_pill_remove).toBeNull();
+      },
+    );
+
+    it("hides a mixed pill's remove control when its option is disabled", async () => {
+      // Given a field that lets mixed values be removed, with Blue disabled
+      const r = await render(
+        <MultiHarness
+          mixedValues={["b"]}
+          disabledOptions={["b"]}
+          selectionView="selectionList"
+          mixedValueCounts={lineCounts()}
+          onRemoveMixedValue={vi.fn()}
+        />,
+      );
+      // Then Blue's pill has no remove control
+      expect(r.selectedOptionPillList_pill).toHaveTextContent(/^BlueApplied to 2 of 3 lines\.$/);
+      expect(r.query.selectedOptionPillList_pill_remove).toBeNull();
     });
 
     it("turns a mixed value's pill into a selection when checked", async () => {
@@ -416,7 +477,7 @@ describe("MenuMultiSelectField", () => {
       // Then Blue joins the selected pills, removable and uncaptioned, and Green keeps its caption
       expect(r.selectedOptionPillList_pill_1).toHaveTextContent(/^Blue$/);
       expect(r.selectedOptionPillList_pill_remove_1).toBeInTheDocument();
-      expect(r.selectedOptionPillList_pill_2).toHaveTextContent(/^GreenThis is applied to 1 of 3 lines\.$/);
+      expect(r.selectedOptionPillList_pill_2).toHaveTextContent(/^GreenApplied to 1 of 3 lines\.$/);
     });
 
     it("lists a value the proposal removes after the selected pills with an ignore control", async () => {
@@ -620,6 +681,36 @@ function TestAddNewField(props: { initial: string[]; proposedValues?: string[] }
       onAddNew={(name) => {
         setOptions((prev) => [...prev, { id: "t", name }]);
         setValues((prev) => [...prev, "t"]);
+      }}
+    />
+  );
+}
+
+/** Removing a mixed value drops it from `mixedValues`, as a bulk edit would. */
+function TestMixedField(props: {
+  initial: string[];
+  mixedValues: string[];
+  onSelectSpy: (values: string[], opts: Color[]) => void;
+  onRemoveMixedValueSpy: (value: string) => void;
+}) {
+  const { initial, onSelectSpy, onRemoveMixedValueSpy } = props;
+  const [values, setValues] = useState(initial);
+  const [mixedValues, setMixedValues] = useState(props.mixedValues);
+  return (
+    <MenuMultiSelectField
+      label="Color"
+      options={colors()}
+      values={values}
+      onSelect={(next, opts) => {
+        onSelectSpy(next, opts);
+        setValues(next);
+      }}
+      mixedValues={mixedValues}
+      selectionView="selectionList"
+      mixedValueCounts={lineCounts()}
+      onRemoveMixedValue={(value) => {
+        onRemoveMixedValueSpy(value);
+        setMixedValues((prev) => prev.filter((mixed) => mixed !== value));
       }}
     />
   );

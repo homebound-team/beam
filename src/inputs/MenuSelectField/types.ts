@@ -36,6 +36,8 @@ export type MenuSelectFieldBaseProps<O, V extends Value> = {
   required?: boolean;
   errorMsg?: string;
   helperText?: string | ReactNode;
+  /** Adds tooltip for the field, shown via an info icon beside the label unless the label is hidden or inline. */
+  tooltip?: ReactNode;
   onFocus?: VoidFunction;
   onBlur?: VoidFunction;
 } & Pick<
@@ -79,6 +81,8 @@ export type MenuSelectControllerProps<O, V extends Value> = MenuSelectFieldBaseP
   selectionView?: SelectionView;
   /** Multiple selection with `selectionList` only. */
   mixedValueCounts?: MixedValueCounts<V>;
+  /** Multiple selection with `mixedValueCounts` only. */
+  onRemoveMixedValue?: (value: V) => void;
   /** Single select only. `unsetLabel` row that commits `undefined`. */
   unsetLabel?: string;
   /** Single and multi select only, not tree. */
@@ -87,7 +91,7 @@ export type MenuSelectControllerProps<O, V extends Value> = MenuSelectFieldBaseP
   tree?: MenuSelectTreeConfig<O>;
 };
 
-/** Captions each mixed value's pill in a `selectionList` with "This is applied to X of Y <subject>." */
+/** Captions each mixed value's pill in a `selectionList` with "Applied to X of Y <subject>." */
 export type MixedValueCounts<V extends Value> = {
   /** How many records the field edits. */
   total: number;

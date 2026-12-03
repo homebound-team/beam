@@ -46,16 +46,7 @@ export function Examples() {
         },
         {
           label: "Selection list, mixed",
-          children: (
-            <Example
-              options={optionItems()}
-              initial={["o1"]}
-              mixedValues={["o4", "o7"]}
-              mixedValueCounts={{ total: 3, subject: "lines", getCount: (value) => (value === "o4" ? 2 : 1) }}
-              getOptionMenuLabel={optionTreeLabel}
-              selectionView="selectionList"
-            />
-          ),
+          children: <MixedExample />,
         },
       ]}
     />
@@ -124,6 +115,25 @@ function Example(props: ExampleProps) {
   const { options, initial, ...rest } = props;
   const [values, setValues] = useState(initial);
   return <MenuMultiSelectField label="Options" options={options} values={values} onSelect={setValues} {...rest} />;
+}
+
+/** Drops a mixed value from `mixedValues` when its pill's X is clicked, as a bulk edit would. */
+function MixedExample() {
+  const [values, setValues] = useState(["o1"]);
+  const [mixedValues, setMixedValues] = useState(["o4", "o7"]);
+  return (
+    <MenuMultiSelectField
+      label="Options"
+      options={optionItems()}
+      values={values}
+      onSelect={setValues}
+      mixedValues={mixedValues}
+      mixedValueCounts={{ total: 3, subject: "lines", getCount: (value) => (value === "o4" ? 2 : 1) }}
+      onRemoveMixedValue={(value) => setMixedValues((prev) => prev.filter((mixed) => mixed !== value))}
+      getOptionMenuLabel={optionTreeLabel}
+      selectionView="selectionList"
+    />
+  );
 }
 
 /** Short names, so several pills fit on a row and wrap in the field. */

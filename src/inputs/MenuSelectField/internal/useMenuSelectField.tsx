@@ -23,7 +23,7 @@ import { bucketTreeSelection, visibleNestedRows } from "src/inputs/MenuSelectFie
 import { type MenuSelectMenu, optionDomId } from "src/inputs/MenuSelectField/internal/OptionList";
 import type { MenuOptionItem, MenuSelectControllerProps } from "src/inputs/MenuSelectField/types";
 import { type Value, valueToKey } from "src/inputs/Value";
-import { maybeCall, noop } from "src/utils/helpers";
+import { maybeCall } from "src/utils/helpers";
 import { defaultOptionLabel, defaultOptionValue } from "src/utils/options";
 import { useDebouncedCallback } from "use-debounce";
 
@@ -55,6 +55,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     disabledOptions,
     mixedValues,
     mixedValueCounts,
+    onRemoveMixedValue,
     nothingSelectedText = "",
     placeholder,
     disabled,
@@ -597,17 +598,20 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
         .filter(([key]) => badgeKeys.has(key))
         .map(([key, option]) => ({ key, label: getOptionLabel(option) }))
     : selectedLabels;
-  // Read-only, since `values` can't say "remove from every record". Checking the row applies it to all.
+  // `values` can't say "remove from every record", so the X only reports it, and stays hidden without `onRemoveMixedValue`.
   const mixedSelections = mixedValueCounts
     ? [...optionsByKey]
         .filter(([key]) => dottedKeys.has(key))
-        .map(([key, option]) => ({
-          id: key,
-          value: toSelectedLabel(option).node,
-          helperText: `This is applied to ${mixedValueCounts.getCount(getOptionValue(option))} of ${mixedValueCounts.total} ${mixedValueCounts.subject}.`,
-          disabled: true,
-          onRemove: noop,
-        }))
+        .map(([key, option]) => {
+          const mixedValue = getOptionValue(option);
+          return {
+            id: key,
+            value: toSelectedLabel(option).node,
+            helperText: `Applied to ${mixedValueCounts.getCount(mixedValue)} of ${mixedValueCounts.total} ${mixedValueCounts.subject}.`,
+            disabled: !onRemoveMixedValue || isDisabled || isReadOnly || disabledKeys.includes(key),
+            onRemove: () => onRemoveMixedValue?.(mixedValue),
+          };
+        })
     : [];
   const partialKeys = useMemo(
     () => (isMultiSelectTree && menuTree ? partiallySelectedKeys(menuTree, selectedKeys) : undefined),
