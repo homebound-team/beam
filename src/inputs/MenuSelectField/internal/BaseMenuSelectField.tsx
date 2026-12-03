@@ -25,6 +25,7 @@ export function BaseMenuSelectField<O, V extends Value>(props: MenuSelectControl
     onCommit: _onCommit,
     tree: _tree,
     mixedValueCounts: _mixedValueCounts,
+    onRemoveMixedValue: _onRemoveMixedValue,
     selectionView = "inField",
     ...fieldProps
   } = props;
