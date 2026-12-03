@@ -1,7 +1,7 @@
 import { ProgressBar } from "src/components/ProgressBar";
 import { cardProgressSlot } from "src/components/Table/cardSlots";
 import type { GridCellContent } from "src/components/Table/components/cell";
-import { FirstLineSlot } from "src/components/Table/components/cells/FirstLineSlot";
+import { CenterOnFirstLine } from "src/components/Table/components/cells/CenterOnFirstLine";
 
 export type ProgressCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode">;
 
@@ -22,9 +22,9 @@ export function progressCell(value: number | null | undefined, opts: ProgressCel
   return {
     ...opts,
     content: () => (
-      <FirstLineSlot fill>
+      <CenterOnFirstLine fill>
         <ProgressBar value={value} aiMode={opts.aiMode} />
-      </FirstLineSlot>
+      </CenterOnFirstLine>
     ),
     value,
     cardSlot: cardProgressSlot(value),

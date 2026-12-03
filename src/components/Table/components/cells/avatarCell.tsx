@@ -2,8 +2,9 @@ import { Avatar } from "src/components/Avatar/Avatar";
 import { AvatarGroup } from "src/components/Avatar/AvatarGroup";
 import { usePresentationContext } from "src/components/PresentationContext";
 import type { GridCellContent } from "src/components/Table/components/cell";
-import { FirstLineSlot } from "src/components/Table/components/cells/FirstLineSlot";
+import { CenterOnFirstLine } from "src/components/Table/components/cells/CenterOnFirstLine";
 import { Css } from "src/Css";
+import { isDefined } from "src/utils/helpers";
 
 export type AvatarCellAvatar = { src?: string; name: string };
 
@@ -21,7 +22,7 @@ export function avatarCell(
   avatars: AvatarCellAvatar | AvatarCellAvatar[] | null | undefined,
   opts: AvatarCellOpts = {},
 ): GridCellContent {
-  const list = avatars === null || avatars === undefined ? [] : Array.isArray(avatars) ? avatars : [avatars];
+  const list = !isDefined(avatars) ? [] : Array.isArray(avatars) ? avatars : [avatars];
 
   if (list.length === 0) {
     return { ...opts, content: "" };
@@ -37,9 +38,9 @@ export function avatarCell(
   return {
     ...opts,
     content: () => (
-      <FirstLineSlot>
+      <CenterOnFirstLine>
         <AvatarGroup avatars={list.map(({ src, name }) => ({ src, name }))} size="sm" />
-      </FirstLineSlot>
+      </CenterOnFirstLine>
     ),
     value,
     // Past 8 avatars, `AvatarGroup` shows a "+ N more" button, which can't sit inside the row's link.
@@ -47,16 +48,21 @@ export function avatarCell(
   };
 }
 
-/** Flexible rows wrap the name (breaking long words), fixed rows clamp it to one line; the avatar never shrinks. */
+/**
+ * Flexible rows wrap the name (breaking long words), fixed rows clamp it to one line; the avatar never shrinks.
+ *
+ * Renders the name itself rather than using `Avatar`'s `showName`, which sets it in semibold `sm` text and doesn't
+ * wrap or clamp it. This way it matches the cell's typography, like a `textCell`.
+ */
 function SingleAvatar({ src, name }: AvatarCellAvatar) {
   const { wrap } = usePresentationContext();
   const fixed = wrap === false;
   return (
     <span css={Css.df.gap1.mw0.maxw100.$}>
-      <FirstLineSlot>
+      <CenterOnFirstLine>
         {/* The name is shown next to it, so the avatar doesn't need a tooltip. */}
         <Avatar src={src} name={name} size="sm" preventTooltip />
-      </FirstLineSlot>
+      </CenterOnFirstLine>
       <span
         css={Css.mw0.if(fixed).lineClamp1.wbba.else.add("overflowWrap", "anywhere").$}
         title={fixed ? name : undefined}

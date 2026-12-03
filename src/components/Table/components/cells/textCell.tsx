@@ -2,7 +2,7 @@ import { Icon, type IconKey } from "src/components/Icon";
 import { usePresentationContext } from "src/components/PresentationContext";
 import { cardStatusSlot } from "src/components/Table/cardSlots";
 import type { GridCellContent } from "src/components/Table/components/cell";
-import { FirstLineSlot } from "src/components/Table/components/cells/FirstLineSlot";
+import { CenterOnFirstLine } from "src/components/Table/components/cells/CenterOnFirstLine";
 import { Css, Palette, Tokens } from "src/Css";
 import { getButtonOrLink } from "src/utils/getInteractiveElement";
 
@@ -69,9 +69,9 @@ function TextCellContent(props: TextCellContentProps) {
   return (
     <span css={Css.df.gap1.mw0.maxw100.$}>
       {status && (
-        <FirstLineSlot>
+        <CenterOnFirstLine>
           <span aria-hidden css={Css.sqPx(8).br100.bgColor(statusColors[status]).$} />
-        </FirstLineSlot>
+        </CenterOnFirstLine>
       )}
       {onClick ? (
         getButtonOrLink(
@@ -85,9 +85,9 @@ function TextCellContent(props: TextCellContentProps) {
         <span css={Css.mw0.$}>{textEl}</span>
       )}
       {endIcon && (
-        <FirstLineSlot>
+        <CenterOnFirstLine>
           <Icon icon={endIcon.icon} tooltip={endIcon.tooltip} inc={2} color={Tokens.OnSurfaceMuted} />
-        </FirstLineSlot>
+        </CenterOnFirstLine>
       )}
     </span>
   );
