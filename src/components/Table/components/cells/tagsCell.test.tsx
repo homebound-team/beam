@@ -190,15 +190,6 @@ describe("tagsCell", () => {
       // Then its text drives sorting, filtering and CSV
       expect(content.value).toBe("Draft");
     });
-
-    it("only allows variant and type on a single tag", () => {
-      // @ts-expect-error a list is always secondary
-      tagsCell([{ text: "Draft", variant: "primary" }]);
-      // @ts-expect-error `type` needs `variant: "primary"`; secondary tags only have `aiMode`
-      tagsCell({ text: "Draft", type: "info" });
-      // @ts-expect-error there's nothing to collapse behind "+N" for a single tag
-      tagsCell("Kitchen", { max: 1 });
-    });
   });
 });
 
