@@ -33,7 +33,7 @@ export type MenuMultiSelectFieldProps<O, V extends Value> = MenuSelectFieldBaseP
         selectionView: "selectionList";
         /** Required with `mixedValues`. Lists each one as a pill, captioned with how many records hold it. */
         mixedValueCounts: MixedValueCounts<V>;
-        /** Adds an X to each mixed value's pill. Drop `value` from `mixedValues` to remove its pill and dot. */
+        /** Adds an X to each mixed value's pill, the only way to remove a mixed value from every record. Drop `value` from `mixedValues` to clear its pill and dot. */
         onRemoveMixedValue?: (value: V) => void;
       }
   );
