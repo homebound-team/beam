@@ -91,7 +91,7 @@ export type MenuSelectControllerProps<O, V extends Value> = MenuSelectFieldBaseP
   tree?: MenuSelectTreeConfig<O>;
 };
 
-/** Captions each mixed value's pill in a `selectionList` with "Applied to X of Y <subject>." */
+/** Groups a `selectionList` under "Applied to all <subject>." and one "Applied to X of Y <subject>." caption per count. */
 export type MixedValueCounts<V extends Value> = {
   /** How many records the field edits. */
   total: number;

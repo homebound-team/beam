@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { SelectedOptionPillList } from "src/components/Pills/SelectedOptionPill/SelectedOptionPillList";
-import { Css } from "src/Css";
+import { Css, Tokens } from "src/Css";
 import { useBreakpoint } from "src/hooks/useBreakpoint";
 import { AnchoredOverlay } from "src/inputs/MenuSelectField/internal/AnchoredOverlay";
 import { BottomSheet } from "src/inputs/MenuSelectField/internal/BottomSheet";
@@ -76,7 +76,16 @@ export function BaseMenuSelectField<O, V extends Value>(props: MenuSelectControl
       {selectionView === "selectionList" ? (
         <div css={Css.df.fdc.gap1.w100.$}>
           {fieldTrigger}
-          <SelectedOptionPillList options={selectionList} />
+          {selectionList.length > 0 && (
+            <div css={Css.df.fdc.gap2.$}>
+              {selectionList.map(({ key, caption, options }) => (
+                <div key={key} css={Css.df.fdc.gap1.$} {...tid.selectionGroup}>
+                  {caption && <div css={Css.xs.color(Tokens.TextHelper).$}>{caption}</div>}
+                  <SelectedOptionPillList options={options} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         fieldTrigger
