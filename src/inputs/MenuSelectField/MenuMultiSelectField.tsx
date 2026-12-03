@@ -22,12 +22,19 @@ export type MenuMultiSelectFieldProps<O, V extends Value> = MenuSelectFieldBaseP
         selectionView?: SelectionView;
         mixedValues?: never;
         mixedValueCounts?: never;
+        onRemoveMixedValue?: never;
       }
-    | { selectionView?: Exclude<SelectionView, "selectionList">; mixedValueCounts?: never }
+    | {
+        selectionView?: Exclude<SelectionView, "selectionList">;
+        mixedValueCounts?: never;
+        onRemoveMixedValue?: never;
+      }
     | {
         selectionView: "selectionList";
-        /** Required with `mixedValues`. Lists each one as a read-only pill, captioned with how many records hold it. */
+        /** Required with `mixedValues`. Lists each one as a pill, grouped by how many records hold it. */
         mixedValueCounts: MixedValueCounts<V>;
+        /** Adds an X to each mixed value's pill, the only way to remove a mixed value from every record. Drop `value` from `mixedValues` to clear its pill and dot. */
+        onRemoveMixedValue?: (value: V) => void;
       }
   );
 

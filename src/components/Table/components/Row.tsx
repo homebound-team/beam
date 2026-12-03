@@ -453,6 +453,11 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
           //
           // In practice we've not seen any performance issues with this from our "large but
           // not Google spreadsheets" tables.
+
+          // Head cells divide at their right edge, except at a layout gutter, which should read as part of its neighbor.
+          const nextColumn = columns[columnIndex + currentColspan];
+          const hasRightDivider = !!nextColumn && !column.isLayoutGutter && !nextColumn.isLayoutGutter;
+
           const cellCss = {
             // Adding `display: flex` so we can align content within the cells, unless it is displayed as a `table`, then use `table-cell`.
             // For virtual tables (non-table), use `flex: none` to ensure cells stay their defined widths.
@@ -486,9 +491,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
             // Then apply any expandable header specific override
             ...(isExpandableHeader && style.expandableHeaderCss),
             // Add right border on expandable header cells except the last column
-            ...(isExpandableHeader &&
-              columnIndex + currentColspan < columns.length &&
-              style.expandableHeaderNonLastColumnCss),
+            ...(isExpandableHeader && hasRightDivider && style.expandableHeaderNonLastColumnCss),
             ...(isGroupHeader && style.groupHeaderCss),
             ...(columnStripeColor && stripedColumnIds?.has(column.id) && Css.bgColor(maybeCssVar(columnStripeColor)).$),
             // A leaf background is explicit and wins over the stripe.
@@ -496,7 +499,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
             // Conditionally apply the right border styling for the header or totals row when using expandable tables
             // Only apply if not the last column in the table AND when this column is the last column in the group of expandable column or not expanded AND
             ...(hasExpandableHeader &&
-              columnIndex + currentColspan < columns.length &&
+              hasRightDivider &&
               (isHeader || isTotals) &&
               currentExpandedColumnCount === 0 &&
               Css.boxShadow(`inset -1px -1px 0 ${maybeCssVar(Tokens.SurfaceSeparator)}`).$),

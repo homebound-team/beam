@@ -1,9 +1,10 @@
 import { ProgressBar } from "src/components/ProgressBar";
 import { cardProgressSlot } from "src/components/Table/cardSlots";
-import type { GridCellContent } from "src/components/Table/components/cell";
-import { Css } from "src/Css";
+import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
+import { CenterOnFirstLine } from "src/components/Table/components/cells/CenterOnFirstLine";
 
-export type ProgressCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode">;
+/** The card always shows the bar in its progress slot, so there's no `cardSlot`. */
+export type ProgressCellOpts = Omit<CellBuilderOpts, "cardSlot">;
 
 /**
  * Builds a body cell showing a `ProgressBar` with its % label.
@@ -22,10 +23,9 @@ export function progressCell(value: number | null | undefined, opts: ProgressCel
   return {
     ...opts,
     content: () => (
-      // One line tall, so the bar centers on the first line of neighboring text cells.
-      <div css={Css.df.aic.w100.h("1lh").$}>
+      <CenterOnFirstLine fill>
         <ProgressBar value={value} aiMode={opts.aiMode} />
-      </div>
+      </CenterOnFirstLine>
     ),
     value,
     cardSlot: cardProgressSlot(value),

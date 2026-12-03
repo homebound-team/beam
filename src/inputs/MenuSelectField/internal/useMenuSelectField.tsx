@@ -23,7 +23,7 @@ import { bucketTreeSelection, visibleNestedRows } from "src/inputs/MenuSelectFie
 import { type MenuSelectMenu, optionDomId } from "src/inputs/MenuSelectField/internal/OptionList";
 import type { MenuOptionItem, MenuSelectControllerProps } from "src/inputs/MenuSelectField/types";
 import { type Value, valueToKey } from "src/inputs/Value";
-import { maybeCall, noop } from "src/utils/helpers";
+import { maybeCall } from "src/utils/helpers";
 import { defaultOptionLabel, defaultOptionValue } from "src/utils/options";
 import { useDebouncedCallback } from "use-debounce";
 
@@ -36,9 +36,11 @@ type MenuSelectFieldApi<O> = {
   menu: MenuSelectMenu<O>;
   /** Pills for the open menu. A tree lists its `selectionDisplay` bucket. Matches the count badge unless the field is mixed. Empty for a single select. */
   selections: { options: MenuSelectedOption[]; onDeselect: (key: string) => void };
-  /** Pills for the `selectionList` view below the field. Selected options, then dotted mixed values when `mixedValueCounts` is set, then options an AI proposal removes, with an ignore action. */
-  selectionList: SelectedOptionPillListProps["options"];
+  /** Pill groups for the `selectionList` view, captioned by how many records hold them when `mixedValueCounts` is set. */
+  selectionList: SelectionListGroup[];
 };
+
+type SelectionListGroup = { key: string; caption?: string; options: SelectedOptionPillListProps["options"] };
 
 /** Menu select state: options, search, selection, and keyboard behavior. Own hook instead of React Stately's, because the trigger is a button that opens a searchable menu. */
 export function useMenuSelectField<O, V extends Value>(props: MenuSelectControllerProps<O, V>): MenuSelectFieldApi<O> {
@@ -55,6 +57,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     disabledOptions,
     mixedValues,
     mixedValueCounts,
+    onRemoveMixedValue,
     nothingSelectedText = "",
     placeholder,
     disabled,
@@ -597,18 +600,6 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
         .filter(([key]) => badgeKeys.has(key))
         .map(([key, option]) => ({ key, label: getOptionLabel(option) }))
     : selectedLabels;
-  // Read-only, since `values` can't say "remove from every record". Checking the row applies it to all.
-  const mixedSelections = mixedValueCounts
-    ? [...optionsByKey]
-        .filter(([key]) => dottedKeys.has(key))
-        .map(([key, option]) => ({
-          id: key,
-          value: toSelectedLabel(option).node,
-          helperText: `This is applied to ${mixedValueCounts.getCount(getOptionValue(option))} of ${mixedValueCounts.total} ${mixedValueCounts.subject}.`,
-          disabled: true,
-          onRemove: noop,
-        }))
-    : [];
   const partialKeys = useMemo(
     () => (isMultiSelectTree && menuTree ? partiallySelectedKeys(menuTree, selectedKeys) : undefined),
     [isMultiSelectTree, menuTree, selectedKeys],
@@ -641,6 +632,33 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     return isMultiSelectTree && getChildren && tree?.display
       ? bucketTreeSelection(removed, getChildren)[tree.display]
       : removed;
+  }
+
+  /** Dotted mixed values in menu order, grouped by how many records hold them. */
+  function getMixedGroups(): SelectionListGroup[] {
+    if (!mixedValueCounts) return [];
+    const { total, subject, getCount } = mixedValueCounts;
+    const mixed = [...optionsByKey]
+      .filter(([key]) => dottedKeys.has(key))
+      .map(([key, option]) => {
+        const mixedValue = getOptionValue(option);
+        return {
+          count: getCount(mixedValue),
+          pill: {
+            id: key,
+            value: toSelectedLabel(option).node,
+            // `values` can't say "remove from every record", so the X only reports it, and stays hidden without `onRemoveMixedValue`.
+            disabled: !onRemoveMixedValue || isDisabled || isReadOnly || disabledKeys.includes(key),
+            onRemove: () => onRemoveMixedValue?.(mixedValue),
+          },
+        };
+      });
+    const counts = [...new Set(mixed.map(({ count }) => count))].sort((a, b) => b - a);
+    return counts.map((count) => ({
+      key: `mixed-${count}`,
+      caption: `Applied to ${count} of ${total} ${subject}.`,
+      options: mixed.filter((m) => m.count === count).map(({ pill }) => pill),
+    }));
   }
 
   /** Keeps a value the proposal removes, as selecting it in the menu would. */
@@ -771,24 +789,30 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
       onDeselect: deselect,
     },
     selectionList: [
-      ...selectedLabels.map(({ key, node }) => ({
-        id: key,
-        value: node,
-        aiMode: isAiMode,
-        disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
-        onRemove: () => deselect(key),
-      })),
-      ...mixedSelections,
-      ...getRemovedOptions().map((option) => {
-        const { key, node } = toSelectedLabel(option);
-        return {
-          id: key,
-          value: node,
-          disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
-          onIgnore: () => ignoreRemoved(option),
-        };
-      }),
-    ],
+      {
+        key: "all",
+        caption: mixedValueCounts && `Applied to all ${mixedValueCounts.subject}.`,
+        options: [
+          ...selectedLabels.map(({ key, node }) => ({
+            id: key,
+            value: node,
+            aiMode: isAiMode,
+            disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
+            onRemove: () => deselect(key),
+          })),
+          ...getRemovedOptions().map((option) => {
+            const { key, node } = toSelectedLabel(option);
+            return {
+              id: key,
+              value: node,
+              disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
+              onIgnore: () => ignoreRemoved(option),
+            };
+          }),
+        ],
+      },
+      ...getMixedGroups(),
+    ].filter(({ options }) => options.length > 0),
   };
 }
 

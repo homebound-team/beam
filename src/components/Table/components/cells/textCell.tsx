@@ -1,18 +1,15 @@
-import type { ReactNode } from "react";
 import { Icon, type IconKey } from "src/components/Icon";
 import { usePresentationContext } from "src/components/PresentationContext";
 import { cardStatusSlot } from "src/components/Table/cardSlots";
-import type { GridCellContent } from "src/components/Table/components/cell";
+import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
+import { CenterOnFirstLine } from "src/components/Table/components/cells/CenterOnFirstLine";
 import { Css, Palette, Tokens } from "src/Css";
 import { getButtonOrLink } from "src/utils/getInteractiveElement";
 
 /** Colors for the status dot. A subset of `TagType`, so a status maps onto a card's status tag. */
 export type StatusType = "success" | "warning" | "error" | "info" | "neutral";
 
-/** Options every cell builder passes straight through to `GridCellContent`. */
-type CommonCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot">;
-
-export type TextCellOpts = CommonCellOpts & {
+export type TextCellOpts = CellBuilderOpts & {
   /** A string renders a link, a function renders a button styled as a link. Either way, it wraps only the text. */
   onClick?: string | VoidFunction;
   /** When `onClick` is a string, opens the link in a new tab. */
@@ -69,9 +66,9 @@ function TextCellContent(props: TextCellContentProps) {
   return (
     <span css={Css.df.gap1.mw0.maxw100.$}>
       {status && (
-        <Slot>
+        <CenterOnFirstLine>
           <span aria-hidden css={Css.sqPx(8).br100.bgColor(statusColors[status]).$} />
-        </Slot>
+        </CenterOnFirstLine>
       )}
       {onClick ? (
         getButtonOrLink(
@@ -85,17 +82,12 @@ function TextCellContent(props: TextCellContentProps) {
         <span css={Css.mw0.$}>{textEl}</span>
       )}
       {endIcon && (
-        <Slot>
+        <CenterOnFirstLine>
           <Icon icon={endIcon.icon} tooltip={endIcon.tooltip} inc={2} color={Tokens.OnSurfaceMuted} />
-        </Slot>
+        </CenterOnFirstLine>
       )}
     </span>
   );
-}
-
-/** One line tall (`1lh`) at whatever typography the cell uses, so its content centers on the first line of text. */
-function Slot({ children }: { children: ReactNode }) {
-  return <span css={Css.df.aic.fs0.h("1lh").$}>{children}</span>;
 }
 
 const statusColors: Record<StatusType, Palette> = {

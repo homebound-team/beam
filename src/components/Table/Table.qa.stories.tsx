@@ -6,6 +6,8 @@ import { Button } from "src";
 import { Chips } from "src/components/Chips";
 import { Icon } from "src/components/Icon";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
+import { avatarCell } from "src/components/Table/components/cells/avatarCell";
+import { dateCell } from "src/components/Table/components/cells/dateCell";
 import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import { progressCell } from "src/components/Table/components/cells/progressCell";
 import { tagsCell } from "src/components/Table/components/cells/tagsCell";
@@ -44,6 +46,7 @@ import { TextField } from "src/inputs/TextField";
 import type { HasIdAndName } from "src/types";
 import { noop } from "src/utils/helpers";
 import { withRouter, zeroTo } from "src/utils/sb";
+import { Temporal } from "temporal-polyfill";
 
 type TableStoryProps = {
   nestingDepth?: number;
@@ -988,6 +991,9 @@ const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
     header: "priceCell (delta)",
     data: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
   }),
+  column<CellAlignmentRows>({ header: "avatarCell", data: () => avatarCell(carol) }),
+  column<CellAlignmentRows>({ header: "avatarCell (group)", data: () => avatarCell(avengers.slice(0, 3)) }),
+  column<CellAlignmentRows>({ header: "dateCell", data: () => dateCell(jan2) }),
   column<CellAlignmentRows>({ header: "tagsCell", data: () => tagsCell(roomTags.slice(0, 2)) }),
   column<CellAlignmentRows>({
     header: "tagsCell (primary)",
@@ -1074,6 +1080,40 @@ const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Delta", cell: () => percentCell(12, { delta: { previousValue: 17, increaseIsGood: true } }) },
 ];
 
+const carol = { name: "Carol Danvers", src: "captain-marvel.jpg" };
+const avengers = [
+  carol,
+  { name: "Tony Stark", src: "tony-stark.jpg" },
+  { name: "Steve Rogers", src: "captain-america.jpg" },
+  { name: "Thor Odinson", src: "thor.jpg" },
+  { name: "Natasha Romanoff", src: "/black-widow.jpg" },
+  { name: "Bruce Banner" },
+  { name: "Clint Barton" },
+  { name: "Wanda Maximoff" },
+  { name: "Sam Wilson" },
+  { name: "Peter Parker" },
+];
+const avatarCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "One", cell: () => avatarCell(carol) },
+  { variant: "One (no image, initials)", cell: () => avatarCell({ name: "Bruce Banner" }) },
+  { variant: "One (long name)", cell: () => avatarCell({ name: longText, src: carol.src }) },
+  { variant: "Several", cell: () => avatarCell(avengers.slice(0, 4)) },
+  { variant: "More than 8 (+ N more)", cell: () => avatarCell(avengers) },
+  { variant: "Empty", cell: () => avatarCell([]) },
+  { variant: "AI mode", cell: () => avatarCell(carol, { aiMode: true }) },
+];
+
+const dateCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "PlainDate", cell: () => dateCell(jan2) },
+  { variant: "Date", cell: () => dateCell(new Date(2020, 0, 2, 15, 30)) },
+  {
+    variant: "ZonedDateTime (own zone's day)",
+    cell: () => dateCell(Temporal.ZonedDateTime.from("2020-01-02T23:30[America/New_York]")),
+  },
+  { variant: "Empty", cell: () => dateCell(null) },
+  { variant: "AI mode", cell: () => dateCell(jan2, { aiMode: true }) },
+];
+
 const roomTags = ["Kitchen", "Primary bath", "Garage", "Laundry room"];
 const manyRoomTags = [...roomTags, "Mudroom", "Pantry", "Office", { text: "Wine cellar", aiMode: true }];
 const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
@@ -1095,6 +1135,8 @@ const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
     numberCell: numberCellVariants,
     priceCell: priceCellVariants,
     percentCell: percentCellVariants,
+    avatarCell: avatarCellVariants,
+    dateCell: dateCellVariants,
     tagsCell: tagsCellVariants,
   })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))

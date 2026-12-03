@@ -19,6 +19,7 @@ import {
 } from "src/components/Table/cardSlots";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { columnWidthKeyVersion } from "src/components/Table/hooks/useSetupColumnSizes";
+import type { GridColumn } from "src/components/Table/types";
 import {
   collapseColumn,
   column,
@@ -28,7 +29,7 @@ import {
   selectColumn,
 } from "src/components/Table/utils/columns";
 import type { SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
-import { simpleGroupHeader, simpleHeader } from "src/components/Table/utils/simpleHelpers";
+import { simpleExpandableHeader, simpleGroupHeader, simpleHeader } from "src/components/Table/utils/simpleHelpers";
 import { emptyCell } from "src/components/Table/utils/utils";
 import { Css, Palette } from "src/Css";
 import { AiTableIllustration } from "src/illustrations/AiTableIllustration";
@@ -688,6 +689,18 @@ export function GroupedColumns() {
           style: { columnStriping: Palette.Gray100 },
         }}
       />
+    </TestProjectLayout>
+  );
+}
+
+/** An expandable header row over the columns. Expanding a header reveals its `expandColumns` beside it. */
+export function ExpandableColumns() {
+  const columns = useMemo(() => getExpandableColumns(), []);
+  const rows = useMemo(() => [simpleExpandableHeader, simpleHeader, ...getExpandableRows()], []);
+
+  return (
+    <TestProjectLayout pageTitle="Expandable columns">
+      <GridTableLayoutComponent tableProps={{ columns, rows }} />
     </TestProjectLayout>
   );
 }
@@ -1760,6 +1773,112 @@ function getGroupedRows(): GridDataRow<GroupedPlanRow>[] {
         magnoliaAverage: "$25,200",
         magnoliaCost: "$22,640",
       },
+    },
+  ];
+}
+
+type BudgetData = { name: string; original: string; revised: string; committed: string; actuals: string };
+type BudgetRow =
+  | { kind: "expandableHeader"; id: string; data: undefined }
+  | { kind: "header"; id: string; data: undefined }
+  | { kind: "data"; id: string; data: BudgetData };
+
+function getExpandableColumns(): GridColumn<BudgetRow>[] {
+  return [
+    collapseColumn<BudgetRow>({ expandableHeader: emptyCell }),
+    selectColumn<BudgetRow>({ expandableHeader: emptyCell }),
+    column<BudgetRow>({
+      id: "name",
+      name: "Cost Code",
+      expandableHeader: emptyCell,
+      header: "Cost Code",
+      data: ({ name }) => name,
+      w: "220px",
+    }),
+    numericColumn<BudgetRow>({
+      id: "original",
+      name: "Original Budget",
+      expandableHeader: () => "Original Budget",
+      header: (_, { expanded }) => (expanded ? "Baseline" : emptyCell),
+      data: ({ original }) => original,
+      w: "150px",
+      expandColumns: [
+        numericColumn<BudgetRow>({
+          id: "original-v2",
+          name: "Original Budget Version 2",
+          expandableHeader: emptyCell,
+          header: "Version 2",
+          data: ({ original }) => original,
+          w: "150px",
+        }),
+        numericColumn<BudgetRow>({
+          id: "original-v3",
+          name: "Original Budget Version 3",
+          expandableHeader: emptyCell,
+          header: "Version 3",
+          data: ({ original }) => original,
+          w: "150px",
+        }),
+      ],
+    }),
+    numericColumn<BudgetRow>({
+      id: "revised",
+      name: "Revised",
+      expandableHeader: () => "Revised",
+      header: (_, { expanded }) => (expanded ? "Current" : emptyCell),
+      data: ({ revised }) => revised,
+      w: "150px",
+      expandColumns: [
+        numericColumn<BudgetRow>({
+          id: "revised-change-orders",
+          name: "Revised Change Orders",
+          expandableHeader: emptyCell,
+          header: "Change Orders",
+          data: ({ revised }) => revised,
+          w: "150px",
+        }),
+      ],
+    }),
+    numericColumn<BudgetRow>({
+      id: "committed",
+      name: "Committed",
+      expandableHeader: () => "Committed",
+      header: "Committed",
+      data: ({ committed }) => committed,
+      w: "150px",
+    }),
+    numericColumn<BudgetRow>({
+      id: "actuals",
+      name: "Actuals",
+      expandableHeader: () => "Actuals",
+      header: "Actuals",
+      data: ({ actuals }) => actuals,
+      mw: "150px",
+    }),
+  ];
+}
+
+function getExpandableRows(): GridDataRow<BudgetRow>[] {
+  return [
+    {
+      kind: "data",
+      id: "framing",
+      data: { name: "Framing", original: "$24,203", revised: "$26,100", committed: "$25,400", actuals: "$18,950" },
+    },
+    {
+      kind: "data",
+      id: "roofing",
+      data: { name: "Roofing", original: "$18,500", revised: "$18,500", committed: "$17,900", actuals: "$17,900" },
+    },
+    {
+      kind: "data",
+      id: "plumbing",
+      data: { name: "Plumbing", original: "$11,260", revised: "$12,050", committed: "$11,800", actuals: "$6,400" },
+    },
+    {
+      kind: "data",
+      id: "electrical",
+      data: { name: "Electrical", original: "$9,480", revised: "$9,480", committed: "$9,480", actuals: "$2,100" },
     },
   ];
 }
