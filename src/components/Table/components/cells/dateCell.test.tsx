@@ -10,15 +10,6 @@ import { jan2 } from "src/utils/testDates";
 import { Temporal } from "temporal-polyfill";
 
 describe("dateCell", () => {
-  it("formats a PlainDate the same way as DateField", async () => {
-    // Given a row with a date
-    const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { date: jan2 } }];
-    // When rendered
-    const r = await render(<GridTable columns={columns} rows={rows} />);
-    // Then the cell shows DateField's short format
-    expect(cell(r, 1, 0)).toHaveTextContent(/^01\/02\/20$/);
-  });
-
   it("formats a JS Date by its local calendar day", () => {
     // When building a cell from a Date late in the local day
     const content = dateCell(new Date(2020, 0, 2, 23, 30));
@@ -37,9 +28,10 @@ describe("dateCell", () => {
     expect(content.sortValue).toBe(zoned);
   });
 
-  it("formats with the named styles", () => {
-    // When building cells with each format
-    // Then each shows its style
+  it("formats in the expected standard format", () => {
+    // When building cells with no format and with each format
+    // Then each shows its style, defaulting to short
+    expect(dateCell(jan2).content).toBe("01/02/20");
     expect(dateCell(jan2, { format: "short" }).content).toBe("01/02/20");
     expect(dateCell(jan2, { format: "medium" }).content).toBe("Jan 2, 2020");
     expect(dateCell(jan2, { format: "long" }).content).toBe("January 2, 2020");
@@ -81,13 +73,13 @@ describe("dateCell", () => {
 
   it("has no value for null, undefined or an invalid Date", () => {
     // When building date cells with no usable date
-    const cells = [dateCell(null), dateCell(undefined), dateCell(new Date("not a date"))];
-    // Then none has a value to filter or sort on
-    for (const c of cells) {
-      expect(c.content).toBe("");
-      expect(c.value).toBeUndefined();
-      expect(c.sortValue).toBeUndefined();
-    }
+    const fromNull = dateCell(null);
+    const fromUndefined = dateCell(undefined);
+    const fromInvalid = dateCell(new Date("not a date"));
+    // Then none has content, or a value to filter or sort on
+    expect(fromNull).toEqual({ content: "" });
+    expect(fromUndefined).toEqual({ content: "" });
+    expect(fromInvalid).toEqual({ content: "" });
   });
 
   it("passes the common options through to the cell", () => {

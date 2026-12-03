@@ -1,6 +1,7 @@
 import type { GridCellContent } from "src/components/Table/components/cell";
 import { dateFormats } from "src/inputs/DateFields/utils";
 import type { PlainDate } from "src/types";
+import { isDefined } from "src/utils/helpers";
 import { formatPlainDate, isPlainDate, jsDateToPlainDate } from "src/utils/plainDate";
 import { Temporal } from "temporal-polyfill";
 
@@ -31,7 +32,7 @@ export function dateCell(
 ): GridCellContent {
   const { format = "short", ...common } = opts;
 
-  if (value === null || value === undefined || (value instanceof Date && Number.isNaN(value.getTime()))) {
+  if (!isDefined(value) || (value instanceof Date && Number.isNaN(value.getTime()))) {
     return { ...common, content: "" };
   }
 
