@@ -80,7 +80,7 @@ export function BaseMenuSelectField<O, V extends Value>(props: MenuSelectControl
             <div css={Css.df.fdc.gap2.$}>
               {selectionList.map(({ key, caption, options }) => (
                 <div key={key} css={Css.df.fdc.gap1.$} {...tid.selectionGroup}>
-                  {caption && <div css={Css.xs.color(Tokens.TextHelper).$}>{caption}</div>}
+                  {caption && <div css={Css.xs.tdu.color(Tokens.TextHelper).$}>{caption}</div>}
                   <SelectedOptionPillList options={options} />
                 </div>
               ))}
