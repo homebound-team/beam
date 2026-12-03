@@ -55,6 +55,9 @@ export type GridCellContent = {
   aiMode?: boolean;
 };
 
+/** The options every cell builder (`textCell`, `numberCell`, etc.) passes straight through to its `GridCellContent`. */
+export type CellBuilderOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot">;
+
 /** Marks a cell as hosting a field. Flexible rows use 4px vertical padding so the field lines up with text cells. */
 export function fieldCell(cell: ReactNode | Omit<GridCellContent, "field">): GridCellContent {
   if (typeof cell === "object" && cell !== null && "content" in cell) {

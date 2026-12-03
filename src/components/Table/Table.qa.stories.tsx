@@ -7,6 +7,7 @@ import { Chips } from "src/components/Chips";
 import { Icon } from "src/components/Icon";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
 import { avatarCell } from "src/components/Table/components/cells/avatarCell";
+import { dateCell } from "src/components/Table/components/cells/dateCell";
 import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import { progressCell } from "src/components/Table/components/cells/progressCell";
 import { textCell } from "src/components/Table/components/cells/textCell";
@@ -44,6 +45,7 @@ import { TextField } from "src/inputs/TextField";
 import type { HasIdAndName } from "src/types";
 import { noop } from "src/utils/helpers";
 import { withRouter, zeroTo } from "src/utils/sb";
+import { Temporal } from "temporal-polyfill";
 
 type TableStoryProps = {
   nestingDepth?: number;
@@ -990,6 +992,7 @@ const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
   }),
   column<CellAlignmentRows>({ header: "avatarCell", data: () => avatarCell(carol) }),
   column<CellAlignmentRows>({ header: "avatarCell (group)", data: () => avatarCell(avengers.slice(0, 3)) }),
+  column<CellAlignmentRows>({ header: "dateCell", data: () => dateCell(jan2) }),
   column<CellAlignmentRows>({
     header: "fieldCell",
     data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
@@ -1094,6 +1097,17 @@ const avatarCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "AI mode", cell: () => avatarCell(carol, { aiMode: true }) },
 ];
 
+const dateCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "PlainDate", cell: () => dateCell(jan2) },
+  { variant: "Date", cell: () => dateCell(new Date(2020, 0, 2, 15, 30)) },
+  {
+    variant: "ZonedDateTime (own zone's day)",
+    cell: () => dateCell(Temporal.ZonedDateTime.from("2020-01-02T23:30[America/New_York]")),
+  },
+  { variant: "Empty", cell: () => dateCell(null) },
+  { variant: "AI mode", cell: () => dateCell(jan2, { aiMode: true }) },
+];
+
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
   simpleHeader,
   ...Object.entries({
@@ -1103,6 +1117,7 @@ const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
     priceCell: priceCellVariants,
     percentCell: percentCellVariants,
     avatarCell: avatarCellVariants,
+    dateCell: dateCellVariants,
   })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),

@@ -1,14 +1,12 @@
 import { Avatar } from "src/components/Avatar/Avatar";
 import { AvatarGroup } from "src/components/Avatar/AvatarGroup";
 import { usePresentationContext } from "src/components/PresentationContext";
-import type { GridCellContent } from "src/components/Table/components/cell";
+import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
 import { CenterOnFirstLine } from "src/components/Table/components/cells/CenterOnFirstLine";
 import { Css } from "src/Css";
 import { isDefined } from "src/utils/helpers";
 
 export type AvatarCellAvatar = { src?: string; name: string };
-
-export type AvatarCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot">;
 
 /**
  * Builds a body cell for one person or several.
@@ -20,7 +18,7 @@ export type AvatarCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colsp
  */
 export function avatarCell(
   avatars: AvatarCellAvatar | AvatarCellAvatar[] | null | undefined,
-  opts: AvatarCellOpts = {},
+  opts: CellBuilderOpts = {},
 ): GridCellContent {
   const list = !isDefined(avatars) ? [] : Array.isArray(avatars) ? avatars : [avatars];
 
