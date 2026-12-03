@@ -9,6 +9,9 @@ export type TagXss = Margin | "backgroundColor" | "color";
 export type TagType = "info" | "update" | "warning" | "error" | "success" | "neutral" | "ai" | "strikethrough";
 export type TagVariant = "primary" | "secondary" | "bold";
 
+/** Every tag variant's height, borders included, so primary and secondary tags line up. */
+export const tagHeightPx = 20;
+
 type TagPropsBase<X> = {
   /** Required even if using `iconOnly + preventTooltip`. In those cases an accessibility friendly message is expected */
   text: ReactNode;
@@ -53,9 +56,9 @@ export function Tag<X extends Only<Xss<TagXss>, X>>(props: TagProps<X>) {
       <span
         {...tid}
         css={{
-          ...Css.relative.dif.aic.gapPx(4).pyPx(2).gray900.br4.$,
+          ...Css.relative.dif.aic.gapPx(4).hPx(tagHeightPx).gray900.br4.$,
           ...typography,
-          ...(isIconOnly ? Css.pxPx(2).$ : padding),
+          ...(isIconOnly ? Css.wPx(tagHeightPx).jcc.$ : padding),
           ...background,
           ...(isStrikethrough ? Css.o50.$ : {}),
           ...xss,

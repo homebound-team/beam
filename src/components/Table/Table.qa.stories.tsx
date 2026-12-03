@@ -10,6 +10,7 @@ import { avatarCell } from "src/components/Table/components/cells/avatarCell";
 import { dateCell } from "src/components/Table/components/cells/dateCell";
 import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import { progressCell } from "src/components/Table/components/cells/progressCell";
+import { tagsCell } from "src/components/Table/components/cells/tagsCell";
 import { textCell } from "src/components/Table/components/cells/textCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { type GridSortConfig, GridTable, type GridTableProps } from "src/components/Table/GridTable";
@@ -993,6 +994,11 @@ const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
   column<CellAlignmentRows>({ header: "avatarCell", data: () => avatarCell(carol) }),
   column<CellAlignmentRows>({ header: "avatarCell (group)", data: () => avatarCell(avengers.slice(0, 3)) }),
   column<CellAlignmentRows>({ header: "dateCell", data: () => dateCell(jan2) }),
+  column<CellAlignmentRows>({ header: "tagsCell", data: () => tagsCell(roomTags.slice(0, 2)) }),
+  column<CellAlignmentRows>({
+    header: "tagsCell (primary)",
+    data: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }),
+  }),
   column<CellAlignmentRows>({
     header: "fieldCell",
     data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
@@ -1108,6 +1114,19 @@ const dateCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "AI mode", cell: () => dateCell(jan2, { aiMode: true }) },
 ];
 
+const roomTags = ["Kitchen", "Primary bath", "Garage", "Laundry room"];
+const manyRoomTags = [...roomTags, "Mudroom", "Pantry", "Office", { text: "Wine cellar", aiMode: true }];
+const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "List of one (stays secondary)", cell: () => tagsCell(roomTags.slice(0, 1)) },
+  { variant: "Several (wrap)", cell: () => tagsCell(roomTags) },
+  { variant: "AI suggestion", cell: () => tagsCell([{ text: "Mudroom", aiMode: true }, ...roomTags.slice(0, 2)]) },
+  { variant: "Past 6 (+ N)", cell: () => tagsCell(manyRoomTags) },
+  { variant: "Empty", cell: () => tagsCell([]) },
+  { variant: "Single (secondary default)", cell: () => tagsCell("Kitchen") },
+  { variant: "Single primary", cell: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }) },
+  { variant: "Single primary (neutral)", cell: () => tagsCell({ text: "Archived", variant: "primary" }) },
+];
+
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
   simpleHeader,
   ...Object.entries({
@@ -1118,6 +1137,7 @@ const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
     percentCell: percentCellVariants,
     avatarCell: avatarCellVariants,
     dateCell: dateCellVariants,
+    tagsCell: tagsCellVariants,
   })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),

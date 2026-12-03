@@ -1,0 +1,206 @@
+import { tagsCell, type TagsCellSingleTag, type TagsCellTag } from "src/components/Table/components/cells/tagsCell";
+import type { GridDataRow } from "src/components/Table/components/Row";
+import { GridTable } from "src/components/Table/GridTable";
+import { getTableStyles } from "src/components/Table/TableStyles";
+import type { GridColumn } from "src/components/Table/types";
+import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
+import { Css, Palette } from "src/Css";
+import { cell, click, render } from "src/utils/rtl";
+
+describe("tagsCell", () => {
+  it("keeps a single tag secondary, like the rest of the list", async () => {
+    // Given a row with only one tag
+    const r = await render(<GridTable columns={columns()} rows={rowsWith(["Kitchen"])} />);
+    // Then it renders as a secondary (outlined, not uppercased) tag
+    expect(r.tag).toHaveTextContent("Kitchen");
+    expect(r.tag).toHaveStyle({ borderStyle: "solid" });
+    expect(r.tag).not.toHaveStyle({ textTransform: "uppercase" });
+  });
+
+  it("outlines only the AI tags in purple", async () => {
+    // Given a suggested AI tag next to a regular one
+    const r = await render(
+      <GridTable columns={columns()} rows={rowsWith([{ text: "Suggested", aiMode: true }, "Kitchen"])} />,
+    );
+    // Then only the AI tag gets the purple outline
+    expect(r.tag_0).toHaveStyle({ borderColor: Palette.Purple600 });
+    expect(r.tag_1).toHaveStyle({ borderColor: Palette.Gray300 });
+  });
+
+  it("wraps several secondary tags in flexible rows", async () => {
+    // Given a row with three tags in a flexible table
+    const r = await render(<GridTable columns={columns()} rows={rowsWith(threeTags)} />);
+    // Then each renders as a secondary (outlined, not uppercased) tag
+    expect(r.tag_0).toHaveTextContent("Kitchen");
+    expect(r.tag_1).toHaveTextContent("Bath");
+    expect(r.tag_2).toHaveTextContent("Garage");
+    expect(r.tag_0).toHaveStyle({ borderStyle: "solid" });
+    expect(r.tag_0).not.toHaveStyle({ textTransform: "uppercase" });
+    // And they wrap onto more lines
+    expect(r.tag_0.parentElement).toHaveStyle({ flexWrap: "wrap" });
+  });
+
+  it("collapses tags past 6 into a + N link", async () => {
+    // Given 8 tags
+    const r = await render(<GridTable columns={columns()} rows={rowsWith(roomTags(8))} />);
+    // Then the first 6 show, and the rest collapse into "+ 2"
+    expect(r.queryAllByTestId("tag")).toHaveLength(6);
+    expect(r.tag_5).toHaveTextContent("Room 6");
+    expect(r.getByText("+ 2")).toBeVisible();
+  });
+
+  it("opens the hidden tags from the + N link", async () => {
+    // Given 8 tags, the last one AI
+    const tags = [...roomTags(7), { text: "Suggested", aiMode: true }];
+    const r = await render(<GridTable columns={columns()} rows={rowsWith(tags)} />);
+    // When the "+ 2" link is clicked
+    click(r.getByText("+ 2"));
+    // Then the hidden tags show, the AI one still in purple
+    expect(r.getByText("Room 7")).toBeVisible();
+    expect(r.getByText("Suggested").parentElement).toHaveStyle({ borderColor: Palette.Purple600 });
+  });
+
+  it("does not show + N for 6 tags or fewer", async () => {
+    // Given exactly 6 tags
+    const r = await render(<GridTable columns={columns()} rows={rowsWith(roomTags(6))} />);
+    // Then every tag shows, with no "+ N"
+    expect(r.queryAllByTestId("tag")).toHaveLength(6);
+    expect(r.queryByText(/^\+/)).toBeNull();
+  });
+
+  it("keeps the tags on one line in fixed rows", async () => {
+    // Given a fixed-row table
+    const style = getTableStyles({ rowHeight: "fixed" });
+    // When rendered with several tags
+    const r = await render(<GridTable style={style} columns={columns()} rows={rowsWith(threeTags)} />);
+    // Then the tags don't wrap
+    expect(r.tag_0.parentElement).toHaveStyle({ flexWrap: "nowrap" });
+  });
+
+  it("shows the table's empty cell when there are no tags", async () => {
+    // Given a row with no tags
+    const r = await render(<GridTable columns={columns()} rows={rowsWith([])} />);
+    // Then the cell shows "-"
+    expect(cell(r, 1, 0)).toHaveTextContent(/^-$/);
+    expect(r.query.tag).toBeNull();
+  });
+
+  it("uses every tag's text as the cell's value", () => {
+    // When building a tags cell, one of them AI
+    const content = tagsCell(["Kitchen", { text: "Bath", aiMode: true }, "Garage"]);
+    // Then every tag's text drives sorting, filtering and CSV
+    expect(content.value).toBe("Kitchen, Bath, Garage");
+  });
+
+  it("shows repeated tags once, keeping the first", async () => {
+    // Given a list that repeats "Kitchen", the second time as AI
+    const tags = ["Kitchen", "Bath", { text: "Kitchen", aiMode: true }, "Garage"];
+    const r = await render(<GridTable columns={columns()} rows={rowsWith(tags)} />);
+    // Then "Kitchen" shows once, as the first (non-AI) tag
+    expect(r.queryAllByTestId("tag")).toHaveLength(3);
+    expect(r.tag_0).toHaveTextContent("Kitchen");
+    expect(r.tag_0).toHaveStyle({ borderColor: Palette.Gray300 });
+    // And the value counts it once
+    expect(tagsCell(tags).value).toBe("Kitchen, Bath, Garage");
+  });
+
+  it("has no value for an empty list", () => {
+    // When building a tags cell with no tags
+    const content = tagsCell([]);
+    // Then there's nothing to sort or filter on
+    expect(content.value).toBeUndefined();
+  });
+
+  it("leaves a cell with + N out of the row's link, so they don't nest", () => {
+    // Then a list past 6 tags opts out of the row's link
+    expect(tagsCell(roomTags(7)).wrapAction).toBe(false);
+    // And one without "+ N" keeps it
+    expect(tagsCell(roomTags(6))).not.toHaveProperty("wrapAction");
+  });
+
+  it("passes the common options through to the cell", () => {
+    // Given the common options
+    const opts = { sticky: "left", colspan: 2, tooltip: "Tip", css: Css.bgRed100.$ } as const;
+    // When building a tags cell with them
+    const content = tagsCell(threeTags, opts);
+    // Then the cell keeps them
+    expect(content).toMatchObject(opts);
+  });
+
+  describe("single tag", () => {
+    it("is secondary by default", async () => {
+      // Given a single tag passed on its own
+      const r = await render(<GridTable columns={singleColumns} rows={singleRowWith("Kitchen")} />);
+      // Then it renders as a secondary tag
+      expect(r.tag).toHaveTextContent("Kitchen");
+      expect(r.tag).toHaveStyle({ borderStyle: "solid", borderColor: Palette.Gray300 });
+    });
+
+    it("can be primary, with a type", async () => {
+      // Given a primary info tag, e.g. a status
+      const r = await render(
+        <GridTable columns={singleColumns} rows={singleRowWith({ text: "Draft", variant: "primary", type: "info" })} />,
+      );
+      // Then it renders as a primary (filled, uppercased) tag in the type's color
+      expect(r.tag).toHaveTextContent("Draft");
+      expect(r.tag).toHaveStyle({ backgroundColor: Palette.Blue100, textTransform: "uppercase" });
+    });
+
+    it("can be an AI secondary tag", async () => {
+      // Given a single AI tag
+      const r = await render(
+        <GridTable columns={singleColumns} rows={singleRowWith({ text: "Suggested", aiMode: true })} />,
+      );
+      // Then it gets the purple outline
+      expect(r.tag).toHaveStyle({ borderColor: Palette.Purple600 });
+    });
+
+    it("shows the table's empty cell for null, undefined and empty text", async () => {
+      // Given rows with no tag
+      const rows: GridDataRow<SingleRow>[] = [
+        simpleHeader,
+        { kind: "data", id: "1", data: { tag: null } },
+        { kind: "data", id: "2", data: { tag: undefined } },
+        { kind: "data", id: "3", data: { tag: "" } },
+      ];
+      // When rendered
+      const r = await render(<GridTable columns={singleColumns} rows={rows} />);
+      // Then each shows "-" with no value
+      expect(cell(r, 1, 0)).toHaveTextContent(/^-$/);
+      expect(cell(r, 2, 0)).toHaveTextContent(/^-$/);
+      expect(cell(r, 3, 0)).toHaveTextContent(/^-$/);
+      expect(tagsCell(null).value).toBeUndefined();
+    });
+
+    it("uses the tag's text as the cell's value", () => {
+      // When building a primary single-tag cell
+      const content = tagsCell({ text: "Draft", variant: "primary", type: "info" });
+      // Then its text drives sorting, filtering and CSV
+      expect(content.value).toBe("Draft");
+    });
+  });
+});
+
+type SingleRow = SimpleHeaderAndData<{ tag: TagsCellSingleTag | null | undefined }>;
+const singleColumns: GridColumn<SingleRow>[] = [{ header: "Tag", data: ({ tag }) => tagsCell(tag) }];
+
+function singleRowWith(tag: TagsCellSingleTag): GridDataRow<SingleRow>[] {
+  return [simpleHeader, { kind: "data", id: "1", data: { tag } }];
+}
+
+type Data = { tags: TagsCellTag[] };
+type Row = SimpleHeaderAndData<Data>;
+
+const threeTags = ["Kitchen", "Bath", "Garage"];
+
+function columns(): GridColumn<Row>[] {
+  return [{ header: "Tags", data: ({ tags }) => tagsCell(tags) }];
+}
+
+function roomTags(count: number): string[] {
+  return Array.from({ length: count }, (_, i) => `Room ${i + 1}`);
+}
+
+function rowsWith(tags: TagsCellTag[]): GridDataRow<Row>[] {
+  return [simpleHeader, { kind: "data", id: "1", data: { tags } }];
+}
