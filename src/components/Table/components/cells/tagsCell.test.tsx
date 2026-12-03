@@ -1,16 +1,11 @@
-import {
-  tagsCell,
-  type TagsCellOpts,
-  type TagsCellSingleTag,
-  type TagsCellTag,
-} from "src/components/Table/components/cells/tagsCell";
+import { tagsCell, type TagsCellSingleTag, type TagsCellTag } from "src/components/Table/components/cells/tagsCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
 import { getTableStyles } from "src/components/Table/TableStyles";
 import type { GridColumn } from "src/components/Table/types";
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { Css, Palette } from "src/Css";
-import { cell, render } from "src/utils/rtl";
+import { cell, click, render } from "src/utils/rtl";
 
 describe("tagsCell", () => {
   it("keeps a single tag secondary, like the rest of the list", async () => {
@@ -32,22 +27,7 @@ describe("tagsCell", () => {
     expect(r.tag_1).toHaveStyle({ borderColor: Palette.Gray300 });
   });
 
-  it("outlines +N in purple when it hides an AI tag", async () => {
-    // Given an AI tag past max
-    const tags = ["Kitchen", "Bath", { text: "Suggested", aiMode: true }];
-    const r = await render(<GridTable columns={columns({ max: 2 })} rows={rowsWith(tags)} />);
-    // Then the "+N" is purple, so the hidden suggestion isn't lost
-    expect(r.tag_2).toHaveStyle({ borderColor: Palette.Purple600 });
-  });
-
-  it("keeps +N gray when it hides no AI tags", async () => {
-    // Given only regular tags past max
-    const r = await render(<GridTable columns={columns({ max: 2 })} rows={rowsWith(threeTags)} />);
-    // Then the "+N" keeps the gray outline
-    expect(r.tag_2).toHaveStyle({ borderColor: Palette.Gray300 });
-  });
-
-  it("renders several tags as secondary tags that wrap in flexible rows", async () => {
+  it("wraps several secondary tags in flexible rows", async () => {
     // Given a row with three tags in a flexible table
     const r = await render(<GridTable columns={columns()} rows={rowsWith(threeTags)} />);
     // Then each renders as a secondary (outlined, not uppercased) tag
@@ -60,6 +40,34 @@ describe("tagsCell", () => {
     expect(r.tag_0.parentElement).toHaveStyle({ flexWrap: "wrap" });
   });
 
+  it("collapses tags past 6 into a + N link", async () => {
+    // Given 8 tags
+    const r = await render(<GridTable columns={columns()} rows={rowsWith(roomTags(8))} />);
+    // Then the first 6 show, and the rest collapse into "+ 2"
+    expect(r.queryAllByTestId("tag")).toHaveLength(6);
+    expect(r.tag_5).toHaveTextContent("Room 6");
+    expect(r.getByText("+ 2")).toBeVisible();
+  });
+
+  it("opens the hidden tags from the + N link", async () => {
+    // Given 8 tags, the last one AI
+    const tags = [...roomTags(7), { text: "Suggested", aiMode: true }];
+    const r = await render(<GridTable columns={columns()} rows={rowsWith(tags)} />);
+    // When the "+ 2" link is clicked
+    click(r.getByText("+ 2"));
+    // Then the hidden tags show, the AI one still in purple
+    expect(r.getByText("Room 7")).toBeVisible();
+    expect(r.getByText("Suggested").parentElement).toHaveStyle({ borderColor: Palette.Purple600 });
+  });
+
+  it("does not show + N for 6 tags or fewer", async () => {
+    // Given exactly 6 tags
+    const r = await render(<GridTable columns={columns()} rows={rowsWith(roomTags(6))} />);
+    // Then every tag shows, with no "+ N"
+    expect(r.queryAllByTestId("tag")).toHaveLength(6);
+    expect(r.queryByText(/^\+/)).toBeNull();
+  });
+
   it("keeps the tags on one line in fixed rows", async () => {
     // Given a fixed-row table
     const style = getTableStyles({ rowHeight: "fixed" });
@@ -67,32 +75,6 @@ describe("tagsCell", () => {
     const r = await render(<GridTable style={style} columns={columns()} rows={rowsWith(threeTags)} />);
     // Then the tags don't wrap
     expect(r.tag_0.parentElement).toHaveStyle({ flexWrap: "nowrap" });
-  });
-
-  it("collapses tags past max into a +N tag", async () => {
-    // Given a column showing at most two tags
-    const r = await render(<GridTable columns={columns({ max: 2 })} rows={rowsWith(threeTags)} />);
-    // Then the first two show, and the third collapses into "+1"
-    expect(r.tag_0).toHaveTextContent("Kitchen");
-    expect(r.tag_1).toHaveTextContent("Bath");
-    expect(r.queryByText("Garage")).toBeNull();
-    expect(r.tag_2).toHaveTextContent("+1");
-  });
-
-  it("does not show a +N tag when the tags fit within max", async () => {
-    // Given a max larger than the number of tags
-    const r = await render(<GridTable columns={columns({ max: 3 })} rows={rowsWith(threeTags)} />);
-    // Then every tag shows and there's no "+N"
-    expect(r.tag_2).toHaveTextContent("Garage");
-    expect(r.query.tag_3).toBeNull();
-  });
-
-  it("always shows at least one tag when max is below 1", async () => {
-    // Given a max of 0
-    const r = await render(<GridTable columns={columns({ max: 0 })} rows={rowsWith(threeTags)} />);
-    // Then the first tag still shows, with the rest as "+2"
-    expect(r.tag_0).toHaveTextContent("Kitchen");
-    expect(r.tag_1).toHaveTextContent("+2");
   });
 
   it("shows the table's empty cell when there are no tags", async () => {
@@ -103,9 +85,9 @@ describe("tagsCell", () => {
     expect(r.query.tag).toBeNull();
   });
 
-  it("uses the joined tag text as the cell's value, including tags hidden by max", () => {
-    // When building a tags cell that hides some tags, one of them AI
-    const content = tagsCell(["Kitchen", { text: "Bath", aiMode: true }, "Garage"], { max: 1 });
+  it("uses every tag's text as the cell's value", () => {
+    // When building a tags cell, one of them AI
+    const content = tagsCell(["Kitchen", { text: "Bath", aiMode: true }, "Garage"]);
     // Then every tag's text drives sorting, filtering and CSV
     expect(content.value).toBe("Kitchen, Bath, Garage");
   });
@@ -113,12 +95,12 @@ describe("tagsCell", () => {
   it("shows repeated tags once, keeping the first", async () => {
     // Given a list that repeats "Kitchen", the second time as AI
     const tags = ["Kitchen", "Bath", { text: "Kitchen", aiMode: true }, "Garage"];
-    const r = await render(<GridTable columns={columns({ max: 2 })} rows={rowsWith(tags)} />);
+    const r = await render(<GridTable columns={columns()} rows={rowsWith(tags)} />);
     // Then "Kitchen" shows once, as the first (non-AI) tag
+    expect(r.queryAllByTestId("tag")).toHaveLength(3);
     expect(r.tag_0).toHaveTextContent("Kitchen");
     expect(r.tag_0).toHaveStyle({ borderColor: Palette.Gray300 });
-    // And "+N" and the value count it once
-    expect(r.tag_2).toHaveTextContent("+1");
+    // And the value counts it once
     expect(tagsCell(tags).value).toBe("Kitchen, Bath, Garage");
   });
 
@@ -129,14 +111,20 @@ describe("tagsCell", () => {
     expect(content.value).toBeUndefined();
   });
 
+  it("leaves a cell with + N out of the row's link, so they don't nest", () => {
+    // Then a list past 6 tags opts out of the row's link
+    expect(tagsCell(roomTags(7)).wrapAction).toBe(false);
+    // And one without "+ N" keeps it
+    expect(tagsCell(roomTags(6))).not.toHaveProperty("wrapAction");
+  });
+
   it("passes the common options through to the cell", () => {
     // Given the common options
     const opts = { sticky: "left", colspan: 2, tooltip: "Tip", css: Css.bgRed100.$ } as const;
     // When building a tags cell with them
-    const content = tagsCell(threeTags, { ...opts, max: 1 });
-    // Then the cell keeps them, without leaking `max`
+    const content = tagsCell(threeTags, opts);
+    // Then the cell keeps them
     expect(content).toMatchObject(opts);
-    expect(content).not.toHaveProperty("max");
   });
 
   describe("single tag", () => {
@@ -205,8 +193,12 @@ type Row = SimpleHeaderAndData<Data>;
 
 const threeTags = ["Kitchen", "Bath", "Garage"];
 
-function columns(opts: TagsCellOpts = {}): GridColumn<Row>[] {
-  return [{ header: "Tags", data: ({ tags }) => tagsCell(tags, opts) }];
+function columns(): GridColumn<Row>[] {
+  return [{ header: "Tags", data: ({ tags }) => tagsCell(tags) }];
+}
+
+function roomTags(count: number): string[] {
+  return Array.from({ length: count }, (_, i) => `Room ${i + 1}`);
 }
 
 function rowsWith(tags: TagsCellTag[]): GridDataRow<Row>[] {

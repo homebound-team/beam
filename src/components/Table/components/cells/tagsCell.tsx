@@ -1,7 +1,7 @@
+import { ButtonModal } from "src/components/ButtonModal";
 import { usePresentationContext } from "src/components/PresentationContext";
 import type { GridCellContent } from "src/components/Table/components/cell";
 import { Tag, tagHeightPx, type TagType } from "src/components/Tag";
-import { Tooltip } from "src/components/Tooltip";
 import { Css } from "src/Css";
 import { isDefined } from "src/utils/helpers";
 
@@ -26,21 +26,17 @@ export type TagsCellSingleTag =
       aiMode?: never;
     };
 
-type CommonOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "cardSlot">;
-
-export type TagsCellOpts = CommonOpts & {
-  /** Shows at most this many tags, then collapses the rest into a "+N" tag whose tooltip lists them. */
-  max?: number;
-};
+export type TagsCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "cardSlot">;
 
 /**
  * Builds a body cell for a list of secondary tags, like `TagGroup`, e.g. a project's rooms or trades.
  *
+ * - Shows up to 6 tags. The rest collapse into a "+ N" link, which opens them.
  * - Flexible rows wrap the tags onto more lines; fixed rows keep them on one line, shrinking and truncating them.
- * - A tag with `aiMode` gets a purple outline. So does "+N" when it hides one, so a suggestion isn't lost.
+ * - A tag with `aiMode` gets a purple outline.
  * - Repeated tags (same text) show once; the first one wins.
  * - An empty list renders the table's `emptyCell` ("-").
- * - `value` (and so sorting, filtering and CSV) is the tags' text, joined with ", ".
+ * - `value` (and so sorting, filtering and CSV) is every tag's text, joined with ", ".
  */
 export function tagsCell(tags: TagsCellTag[], opts?: TagsCellOpts): GridCellContent;
 /**
@@ -50,12 +46,11 @@ export function tagsCell(tags: TagsCellTag[], opts?: TagsCellOpts): GridCellCont
  * - `null`, `undefined` and `""` render the table's `emptyCell` ("-").
  * - `value` (and so sorting, filtering and CSV) is the tag's text.
  */
-export function tagsCell(tag: TagsCellSingleTag | null | undefined, opts?: CommonOpts): GridCellContent;
+export function tagsCell(tag: TagsCellSingleTag | null | undefined, opts?: TagsCellOpts): GridCellContent;
 export function tagsCell(
   tagOrTags: TagsCellTag[] | TagsCellSingleTag | null | undefined,
   opts: TagsCellOpts = {},
 ): GridCellContent {
-  const { max, ...common } = opts;
   const tags = Array.isArray(tagOrTags)
     ? uniqueByText(tagOrTags.map(normalizeTag))
     : isDefined(tagOrTags)
@@ -63,15 +58,20 @@ export function tagsCell(
       : [];
 
   if (tags.length === 0 || (tags.length === 1 && tags[0].text === "")) {
-    return { ...common, content: "" };
+    return { ...opts, content: "" };
   }
 
   return {
-    ...common,
-    content: () => <TagsCellContent tags={tags} max={max} />,
+    ...opts,
+    content: () => <TagsCellContent tags={tags} />,
     value: tags.map((t) => t.text).join(", "),
+    // "+ N" is a button, which can't sit inside the row's link.
+    ...(tags.length > maxTags && { wrapAction: false }),
   };
 }
+
+/** Lists show at most this many tags, then "+ N". */
+const maxTags = 6;
 
 type NormalizedTag = { text: string; variant: "primary" | "secondary"; type?: TagType };
 
@@ -90,22 +90,11 @@ function uniqueByText(tags: NormalizedTag[]): NormalizedTag[] {
   return [...byText.values()];
 }
 
-type TagsCellContentProps = { tags: NormalizedTag[]; max: number | undefined };
-
-function TagsCellContent({ tags, max }: TagsCellContentProps) {
+function TagsCellContent({ tags }: { tags: NormalizedTag[] }) {
   const { wrap } = usePresentationContext();
   const fixed = wrap === false;
-  // A `max` below 1 would hide every tag behind "+N", so always show at least one.
-  const shown = max === undefined ? tags : tags.slice(0, Math.max(1, max));
-  const hidden = tags.slice(shown.length);
-  const more: NormalizedTag | undefined =
-    hidden.length > 0
-      ? {
-          text: `+${hidden.length}`,
-          variant: "secondary",
-          type: hidden.some((t) => t.type === "ai") ? "ai" : undefined,
-        }
-      : undefined;
+  const shown = tags.slice(0, maxTags);
+  const hidden = tags.slice(maxTags);
 
   return (
     <div
@@ -119,20 +108,20 @@ function TagsCellContent({ tags, max }: TagsCellContentProps) {
       {shown.map(({ text, variant, type }) => (
         <Tag key={text} text={text} type={type} variant={variant} />
       ))}
-      {more && (
-        <Tooltip
-          title={
-            <div css={Css.df.fdc.gapPx(2).$}>
-              {hidden.map(({ text }) => (
-                <span key={text}>{text}</span>
-              ))}
-            </div>
-          }
-        >
-          <span css={Css.df.fs0.$}>
-            <Tag text={more.text} type={more.type} variant="secondary" preventTooltip />
-          </span>
-        </Tooltip>
+      {hidden.length > 0 && (
+        <span css={Css.df.fs0.xsSb.$}>
+          <ButtonModal
+            trigger={{ label: `+ ${hidden.length}`, variant: "text" }}
+            hideEndAdornment
+            content={
+              <div css={Css.df.fdc.aifs.gap1.$}>
+                {hidden.map(({ text, variant, type }) => (
+                  <Tag key={text} text={text} type={type} variant={variant} />
+                ))}
+              </div>
+            }
+          />
+        </span>
       )}
     </div>
   );

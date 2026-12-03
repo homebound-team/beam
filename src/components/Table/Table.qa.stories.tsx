@@ -1075,15 +1075,12 @@ const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
 ];
 
 const roomTags = ["Kitchen", "Primary bath", "Garage", "Laundry room"];
+const manyRoomTags = [...roomTags, "Mudroom", "Pantry", "Office", { text: "Wine cellar", aiMode: true }];
 const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "List of one (stays secondary)", cell: () => tagsCell(roomTags.slice(0, 1)) },
   { variant: "Several (wrap)", cell: () => tagsCell(roomTags) },
-  { variant: "Max 2 (+N tooltip)", cell: () => tagsCell(roomTags, { max: 2 }) },
   { variant: "AI suggestion", cell: () => tagsCell([{ text: "Mudroom", aiMode: true }, ...roomTags.slice(0, 2)]) },
-  {
-    variant: "AI hidden (+N purple)",
-    cell: () => tagsCell([...roomTags, { text: "Mudroom", aiMode: true }], { max: 2 }),
-  },
+  { variant: "Past 6 (+ N)", cell: () => tagsCell(manyRoomTags) },
   { variant: "Empty", cell: () => tagsCell([]) },
   { variant: "Single (secondary default)", cell: () => tagsCell("Kitchen") },
   { variant: "Single primary", cell: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }) },
