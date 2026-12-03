@@ -233,6 +233,8 @@ export type {
 } from "./components/Table/components/cells/numberCell";
 export { avatarCell } from "./components/Table/components/cells/avatarCell";
 export type { AvatarCellAvatar, AvatarCellOpts } from "./components/Table/components/cells/avatarCell";
+export { dateCell } from "./components/Table/components/cells/dateCell";
+export type { DateCellFormat, DateCellOpts } from "./components/Table/components/cells/dateCell";
 export type {
   CompanionConfig,
   CompanionContent,
