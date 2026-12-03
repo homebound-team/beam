@@ -37,14 +37,14 @@ describe("tagsCell", () => {
     const tags = ["Kitchen", "Bath", { text: "Suggested", aiMode: true }];
     const r = await render(<GridTable columns={columns({ max: 2 })} rows={rowsWith(tags)} />);
     // Then the "+N" is purple, so the hidden suggestion isn't lost
-    expect(r.tagsCell_more).toHaveStyle({ borderColor: Palette.Purple600 });
+    expect(r.tag_2).toHaveStyle({ borderColor: Palette.Purple600 });
   });
 
   it("keeps +N gray when it hides no AI tags", async () => {
     // Given only regular tags past max
     const r = await render(<GridTable columns={columns({ max: 2 })} rows={rowsWith(threeTags)} />);
     // Then the "+N" keeps the gray outline
-    expect(r.tagsCell_more).toHaveStyle({ borderColor: Palette.Gray300 });
+    expect(r.tag_2).toHaveStyle({ borderColor: Palette.Gray300 });
   });
 
   it("renders several tags as secondary tags that wrap in flexible rows", async () => {
@@ -57,7 +57,7 @@ describe("tagsCell", () => {
     expect(r.tag_0).toHaveStyle({ borderStyle: "solid" });
     expect(r.tag_0).not.toHaveStyle({ textTransform: "uppercase" });
     // And they wrap onto more lines
-    expect(r.tagsCell).toHaveStyle({ flexWrap: "wrap" });
+    expect(r.tag_0.parentElement).toHaveStyle({ flexWrap: "wrap" });
   });
 
   it("keeps the tags on one line in fixed rows", async () => {
@@ -66,7 +66,7 @@ describe("tagsCell", () => {
     // When rendered with several tags
     const r = await render(<GridTable style={style} columns={columns()} rows={rowsWith(threeTags)} />);
     // Then the tags don't wrap
-    expect(r.tagsCell).toHaveStyle({ flexWrap: "nowrap" });
+    expect(r.tag_0.parentElement).toHaveStyle({ flexWrap: "nowrap" });
   });
 
   it("collapses tags past max into a +N tag", async () => {
@@ -76,7 +76,7 @@ describe("tagsCell", () => {
     expect(r.tag_0).toHaveTextContent("Kitchen");
     expect(r.tag_1).toHaveTextContent("Bath");
     expect(r.queryByText("Garage")).toBeNull();
-    expect(r.tagsCell_more).toHaveTextContent("+1");
+    expect(r.tag_2).toHaveTextContent("+1");
   });
 
   it("does not show a +N tag when the tags fit within max", async () => {
@@ -84,7 +84,7 @@ describe("tagsCell", () => {
     const r = await render(<GridTable columns={columns({ max: 3 })} rows={rowsWith(threeTags)} />);
     // Then every tag shows and there's no "+N"
     expect(r.tag_2).toHaveTextContent("Garage");
-    expect(r.query.tagsCell_more).toBeNull();
+    expect(r.query.tag_3).toBeNull();
   });
 
   it("always shows at least one tag when max is below 1", async () => {
@@ -92,7 +92,7 @@ describe("tagsCell", () => {
     const r = await render(<GridTable columns={columns({ max: 0 })} rows={rowsWith(threeTags)} />);
     // Then the first tag still shows, with the rest as "+2"
     expect(r.tag_0).toHaveTextContent("Kitchen");
-    expect(r.tagsCell_more).toHaveTextContent("+2");
+    expect(r.tag_1).toHaveTextContent("+2");
   });
 
   it("shows the table's empty cell when there are no tags", async () => {
@@ -100,7 +100,7 @@ describe("tagsCell", () => {
     const r = await render(<GridTable columns={columns()} rows={rowsWith([])} />);
     // Then the cell shows "-"
     expect(cell(r, 1, 0)).toHaveTextContent(/^-$/);
-    expect(r.query.tagsCell).toBeNull();
+    expect(r.query.tag).toBeNull();
   });
 
   it("uses the joined tag text as the cell's value, including tags hidden by max", () => {
@@ -118,7 +118,7 @@ describe("tagsCell", () => {
     expect(r.tag_0).toHaveTextContent("Kitchen");
     expect(r.tag_0).toHaveStyle({ borderColor: Palette.Gray300 });
     // And "+N" and the value count it once
-    expect(r.tagsCell_more).toHaveTextContent("+1");
+    expect(r.tag_2).toHaveTextContent("+1");
     expect(tagsCell(tags).value).toBe("Kitchen, Bath, Garage");
   });
 
