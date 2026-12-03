@@ -1,6 +1,6 @@
 import { usePresentationContext } from "src/components/PresentationContext";
 import type { GridCellContent } from "src/components/Table/components/cell";
-import { Tag } from "src/components/Tag";
+import { Tag, type TagType } from "src/components/Tag";
 import { Tooltip } from "src/components/Tooltip";
 import { Css } from "src/Css";
 import { useTestIds } from "src/utils/useTestIds";
@@ -14,7 +14,21 @@ export type TagsCellTag =
       aiMode?: boolean;
     };
 
-export type TagsCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "cardSlot"> & {
+/** A tag passed on its own, rather than in a list, can also be primary, e.g. a status. */
+export type TagsCellSingleTag =
+  | string
+  | { text: string; variant?: "secondary"; aiMode?: boolean; type?: never }
+  | {
+      text: string;
+      variant: "primary";
+      /** Defaults to "neutral". */
+      type?: TagType;
+      aiMode?: never;
+    };
+
+type CommonOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "cardSlot">;
+
+export type TagsCellOpts = CommonOpts & {
   /** Shows at most this many tags, then collapses the rest into a "+N" tag whose tooltip lists them. */
   max?: number;
 };
@@ -28,29 +42,55 @@ export type TagsCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan
  * - An empty list renders the table's `emptyCell` ("-").
  * - `value` (and so sorting, filtering and CSV) is the tags' text, joined with ", ".
  */
-export function tagsCell(tags: TagsCellTag[], opts: TagsCellOpts = {}): GridCellContent {
+export function tagsCell(tags: TagsCellTag[], opts?: TagsCellOpts): GridCellContent;
+/**
+ * Builds a body cell for one tag. It's secondary by default, so it matches list columns, or pass
+ * `{ variant: "primary", type }` for e.g. a status.
+ *
+ * - `null`, `undefined` and `""` render the table's `emptyCell` ("-").
+ * - `value` (and so sorting, filtering and CSV) is the tag's text.
+ */
+export function tagsCell(tag: TagsCellSingleTag | null | undefined, opts?: CommonOpts): GridCellContent;
+export function tagsCell(
+  tagOrTags: TagsCellTag[] | TagsCellSingleTag | null | undefined,
+  opts: TagsCellOpts = {},
+): GridCellContent {
   const { max, ...common } = opts;
+  const tags = Array.isArray(tagOrTags)
+    ? uniqueByText(tagOrTags.map(toRenderedTag))
+    : tagOrTags === null || tagOrTags === undefined
+      ? []
+      : [toRenderedTag(tagOrTags)];
 
-  if (tags.length === 0) {
+  if (tags.length === 0 || (tags.length === 1 && tags[0].text === "")) {
     return { ...common, content: "" };
   }
 
-  // Tags are keyed by their text, so drop repeats; the first one wins.
-  const byText = new Map<string, NormalizedTag>();
-  for (const tag of tags) {
-    const normalized = typeof tag === "string" ? { text: tag } : tag;
-    if (!byText.has(normalized.text)) byText.set(normalized.text, normalized);
-  }
-  const normalized = [...byText.values()];
   return {
     ...common,
-    content: () => <TagsCellContent tags={normalized} max={max} />,
-    value: normalized.map((t) => t.text).join(", "),
+    content: () => <TagsCellContent tags={tags} max={max} />,
+    value: tags.map((t) => t.text).join(", "),
   };
 }
 
-type NormalizedTag = { text: string; aiMode?: boolean };
-type TagsCellContentProps = { tags: NormalizedTag[]; max: number | undefined };
+type RenderedTag = { text: string; variant: "primary" | "secondary"; type?: TagType };
+
+function toRenderedTag(tag: TagsCellSingleTag): RenderedTag {
+  if (typeof tag === "string") return { text: tag, variant: "secondary" };
+  if (tag.variant === "primary") return { text: tag.text, variant: "primary", type: tag.type };
+  return { text: tag.text, variant: "secondary", type: tag.aiMode ? "ai" : undefined };
+}
+
+/** Tags are keyed by their text, so drop repeats; the first one wins. */
+function uniqueByText(tags: RenderedTag[]): RenderedTag[] {
+  const byText = new Map<string, RenderedTag>();
+  for (const tag of tags) {
+    if (!byText.has(tag.text)) byText.set(tag.text, tag);
+  }
+  return [...byText.values()];
+}
+
+type TagsCellContentProps = { tags: RenderedTag[]; max: number | undefined };
 
 function TagsCellContent({ tags, max }: TagsCellContentProps) {
   const { wrap } = usePresentationContext();
@@ -59,9 +99,16 @@ function TagsCellContent({ tags, max }: TagsCellContentProps) {
   // A `max` below 1 would hide every tag behind "+N", so always show at least one.
   const shown = max === undefined ? tags : tags.slice(0, Math.max(1, max));
   const hidden = tags.slice(shown.length);
-  const hidesAi = hidden.some((t) => t.aiMode);
-  // AI tags have a thicker border, so the tallest tag on the line sets how far to pull into the padding.
-  const hasAi = shown.some((t) => t.aiMode) || hidesAi;
+  const more: RenderedTag | undefined =
+    hidden.length > 0
+      ? {
+          text: `+${hidden.length}`,
+          variant: "secondary",
+          type: hidden.some((t) => t.type === "ai") ? "ai" : undefined,
+        }
+      : undefined;
+  // The tallest tag on the line sets how far to pull into the padding.
+  const height = Math.max(...[...shown, ...(more ? [more] : [])].map(tagHeight));
 
   return (
     <div
@@ -70,13 +117,13 @@ function TagsCellContent({ tags, max }: TagsCellContentProps) {
         ...Css.df.aic.gap1.mw0.maxw100.if(fixed).fwnw.else.fww.$,
         // Tags are taller than a line of text, so pull them into the cell's padding. The first line of tags then
         // centers on neighboring cells' first line of text, and a row of tags is as tall as a row of text.
-        ...Css.my(`calc((1lh - ${tagHeight(hasAi)}px) / 2)`).$,
+        ...Css.my(`calc((1lh - ${height}px) / 2)`).$,
       }}
     >
-      {shown.map(({ text, aiMode }) => (
-        <Tag key={text} text={text} type={aiMode ? "ai" : undefined} variant="secondary" />
+      {shown.map(({ text, variant, type }) => (
+        <Tag key={text} text={text} type={type} variant={variant} />
       ))}
-      {hidden.length > 0 && (
+      {more && (
         <Tooltip
           title={
             <div css={Css.df.fdc.gapPx(2).$}>
@@ -87,13 +134,7 @@ function TagsCellContent({ tags, max }: TagsCellContentProps) {
           }
         >
           <span css={Css.df.fs0.$}>
-            <Tag
-              text={`+${hidden.length}`}
-              type={hidesAi ? "ai" : undefined}
-              variant="secondary"
-              preventTooltip
-              {...tid.more}
-            />
+            <Tag text={more.text} type={more.type} variant="secondary" preventTooltip {...tid.more} />
           </span>
         </Tooltip>
       )}
@@ -101,8 +142,9 @@ function TagsCellContent({ tags, max }: TagsCellContentProps) {
   );
 }
 
-/** A secondary tag's rendered height: its 16px line height, plus 2px padding and its border, top and bottom. */
-function tagHeight(ai: boolean): number {
-  // The AI tag's border is 2px rather than 1px.
-  return 16 + 2 * 2 + (ai ? 2 : 1) * 2;
+/** A tag's rendered height: its line height, plus 2px padding and any border, top and bottom. */
+function tagHeight({ variant, type }: RenderedTag): number {
+  // Primary is 14px text with no border. Secondary is 16px text with a 1px border, or 2px for AI.
+  if (variant === "primary") return 14 + 2 * 2;
+  return 16 + 2 * 2 + (type === "ai" ? 2 : 1) * 2;
 }

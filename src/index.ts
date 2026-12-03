@@ -226,7 +226,7 @@ export { progressCell } from "./components/Table/components/cells/progressCell";
 export type { ProgressCellOpts } from "./components/Table/components/cells/progressCell";
 export { numberCell, percentCell, priceCell } from "./components/Table/components/cells/numberCell";
 export { tagsCell } from "./components/Table/components/cells/tagsCell";
-export type { TagsCellOpts, TagsCellTag } from "./components/Table/components/cells/tagsCell";
+export type { TagsCellOpts, TagsCellSingleTag, TagsCellTag } from "./components/Table/components/cells/tagsCell";
 export type {
   CellDelta,
   NumberCellOpts,

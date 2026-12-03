@@ -990,6 +990,10 @@ const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
   }),
   column<CellAlignmentRows>({ header: "tagsCell", data: () => tagsCell(roomTags.slice(0, 2)) }),
   column<CellAlignmentRows>({
+    header: "tagsCell (primary)",
+    data: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }),
+  }),
+  column<CellAlignmentRows>({
     header: "fieldCell",
     data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
   }),
@@ -1072,7 +1076,7 @@ const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
 
 const roomTags = ["Kitchen", "Primary bath", "Garage", "Laundry room"];
 const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
-  { variant: "One (stays secondary)", cell: () => tagsCell(roomTags.slice(0, 1)) },
+  { variant: "List of one (stays secondary)", cell: () => tagsCell(roomTags.slice(0, 1)) },
   { variant: "Several (wrap)", cell: () => tagsCell(roomTags) },
   { variant: "Max 2 (+N tooltip)", cell: () => tagsCell(roomTags, { max: 2 }) },
   { variant: "AI suggestion", cell: () => tagsCell([{ text: "Mudroom", aiMode: true }, ...roomTags.slice(0, 2)]) },
@@ -1081,6 +1085,9 @@ const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
     cell: () => tagsCell([...roomTags, { text: "Mudroom", aiMode: true }], { max: 2 }),
   },
   { variant: "Empty", cell: () => tagsCell([]) },
+  { variant: "Single (secondary default)", cell: () => tagsCell("Kitchen") },
+  { variant: "Single primary", cell: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }) },
+  { variant: "Single primary (neutral)", cell: () => tagsCell({ text: "Archived", variant: "primary" }) },
 ];
 
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [

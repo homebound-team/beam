@@ -1,4 +1,9 @@
-import { tagsCell, type TagsCellOpts, type TagsCellTag } from "src/components/Table/components/cells/tagsCell";
+import {
+  tagsCell,
+  type TagsCellOpts,
+  type TagsCellSingleTag,
+  type TagsCellTag,
+} from "src/components/Table/components/cells/tagsCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
 import { getTableStyles } from "src/components/Table/TableStyles";
@@ -133,7 +138,76 @@ describe("tagsCell", () => {
     expect(content).toMatchObject(opts);
     expect(content).not.toHaveProperty("max");
   });
+
+  describe("single tag", () => {
+    it("is secondary by default", async () => {
+      // Given a single tag passed on its own
+      const r = await render(<GridTable columns={singleColumns} rows={singleRowWith("Kitchen")} />);
+      // Then it renders as a secondary tag
+      expect(r.tag).toHaveTextContent("Kitchen");
+      expect(r.tag).toHaveStyle({ borderStyle: "solid", borderColor: Palette.Gray300 });
+    });
+
+    it("can be primary, with a type", async () => {
+      // Given a primary info tag, e.g. a status
+      const r = await render(
+        <GridTable columns={singleColumns} rows={singleRowWith({ text: "Draft", variant: "primary", type: "info" })} />,
+      );
+      // Then it renders as a primary (filled, uppercased) tag in the type's color
+      expect(r.tag).toHaveTextContent("Draft");
+      expect(r.tag).toHaveStyle({ backgroundColor: Palette.Blue100, textTransform: "uppercase" });
+    });
+
+    it("can be an AI secondary tag", async () => {
+      // Given a single AI tag
+      const r = await render(
+        <GridTable columns={singleColumns} rows={singleRowWith({ text: "Suggested", aiMode: true })} />,
+      );
+      // Then it gets the purple outline
+      expect(r.tag).toHaveStyle({ borderColor: Palette.Purple600 });
+    });
+
+    it("shows the table's empty cell for null, undefined and empty text", async () => {
+      // Given rows with no tag
+      const rows: GridDataRow<SingleRow>[] = [
+        simpleHeader,
+        { kind: "data", id: "1", data: { tag: null } },
+        { kind: "data", id: "2", data: { tag: undefined } },
+        { kind: "data", id: "3", data: { tag: "" } },
+      ];
+      // When rendered
+      const r = await render(<GridTable columns={singleColumns} rows={rows} />);
+      // Then each shows "-" with no value
+      expect(cell(r, 1, 0)).toHaveTextContent(/^-$/);
+      expect(cell(r, 2, 0)).toHaveTextContent(/^-$/);
+      expect(cell(r, 3, 0)).toHaveTextContent(/^-$/);
+      expect(tagsCell(null).value).toBeUndefined();
+    });
+
+    it("uses the tag's text as the cell's value", () => {
+      // When building a primary single-tag cell
+      const content = tagsCell({ text: "Draft", variant: "primary", type: "info" });
+      // Then its text drives sorting, filtering and CSV
+      expect(content.value).toBe("Draft");
+    });
+
+    it("only allows variant and type on a single tag", () => {
+      // @ts-expect-error a list is always secondary
+      tagsCell([{ text: "Draft", variant: "primary" }]);
+      // @ts-expect-error `type` needs `variant: "primary"`; secondary tags only have `aiMode`
+      tagsCell({ text: "Draft", type: "info" });
+      // @ts-expect-error there's nothing to collapse behind "+N" for a single tag
+      tagsCell("Kitchen", { max: 1 });
+    });
+  });
 });
+
+type SingleRow = SimpleHeaderAndData<{ tag: TagsCellSingleTag | null | undefined }>;
+const singleColumns: GridColumn<SingleRow>[] = [{ header: "Tag", data: ({ tag }) => tagsCell(tag) }];
+
+function singleRowWith(tag: TagsCellSingleTag): GridDataRow<SingleRow>[] {
+  return [simpleHeader, { kind: "data", id: "1", data: { tag } }];
+}
 
 type Data = { tags: TagsCellTag[] };
 type Row = SimpleHeaderAndData<Data>;
