@@ -1,6 +1,6 @@
 import { usePresentationContext } from "src/components/PresentationContext";
 import type { GridCellContent } from "src/components/Table/components/cell";
-import { Tag, type TagType } from "src/components/Tag";
+import { Tag, tagHeightPx, type TagType } from "src/components/Tag";
 import { Tooltip } from "src/components/Tooltip";
 import { Css } from "src/Css";
 import { useTestIds } from "src/utils/useTestIds";
@@ -107,8 +107,6 @@ function TagsCellContent({ tags, max }: TagsCellContentProps) {
           type: hidden.some((t) => t.type === "ai") ? "ai" : undefined,
         }
       : undefined;
-  // The tallest tag on the line sets how far to pull into the padding.
-  const height = Math.max(...[...shown, ...(more ? [more] : [])].map(tagHeight));
 
   return (
     <div
@@ -117,7 +115,7 @@ function TagsCellContent({ tags, max }: TagsCellContentProps) {
         ...Css.df.aic.gap1.mw0.maxw100.if(fixed).fwnw.else.fww.$,
         // Tags are taller than a line of text, so pull them into the cell's padding. The first line of tags then
         // centers on neighboring cells' first line of text, and a row of tags is as tall as a row of text.
-        ...Css.my(`calc((1lh - ${height}px) / 2)`).$,
+        ...Css.my(`calc((1lh - ${tagHeightPx}px) / 2)`).$,
       }}
     >
       {shown.map(({ text, variant, type }) => (
@@ -140,11 +138,4 @@ function TagsCellContent({ tags, max }: TagsCellContentProps) {
       )}
     </div>
   );
-}
-
-/** A tag's rendered height: its line height, plus 2px padding and any border, top and bottom. */
-function tagHeight({ variant, type }: RenderedTag): number {
-  // Primary is 14px text with no border. Secondary is 16px text with a 1px border, or 2px for AI.
-  if (variant === "primary") return 14 + 2 * 2;
-  return 16 + 2 * 2 + (type === "ai" ? 2 : 1) * 2;
 }

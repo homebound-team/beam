@@ -117,7 +117,8 @@ export * from "./components/Table/utils/columns";
 export * from "./components/Table/utils/sortRows";
 export * from "./components/Table/utils/utils";
 export * from "./components/Table/utils/visitor";
-export * from "./components/Tag";
+// Named, so `tagHeightPx` stays internal.
+export { Tag, type TagProps, type TagType, type TagVariant, type TagXss } from "./components/Tag";
 export * from "./components/TagGroup";
 export * from "./components/StackBarGraph";
 export * from "./components/TableSummary/TableSummary";
