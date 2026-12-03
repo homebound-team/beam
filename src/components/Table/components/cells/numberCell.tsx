@@ -1,6 +1,6 @@
 import { Icon } from "src/components/Icon";
 import { usePresentationContext } from "src/components/PresentationContext";
-import type { GridCellContent } from "src/components/Table/components/cell";
+import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
 import { Css, Palette } from "src/Css";
 import type { NumberFieldType } from "src/inputs/NumberField";
 import { getNumberFactor, getNumberFormatOptions } from "src/utils/numberFormat";
@@ -13,10 +13,8 @@ export type CellDelta = {
   increaseIsGood: boolean;
 };
 
-export type NumberCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot">;
-
-/** `numberCell`'s options, plus a delta. */
-type DeltaCellOpts = NumberCellOpts & {
+/** The common cell builder options, plus a delta. */
+type DeltaCellOpts = CellBuilderOpts & {
   /** Shows an arrow and the signed change from `previousValue` after the value, in the same format. Hidden when it's `0`. */
   delta?: CellDelta;
 };
@@ -31,7 +29,7 @@ export type PercentCellOpts = DeltaCellOpts;
  * - `null`, `undefined` and `NaN` render the table's `emptyCell` ("-").
  * - `value` (filtering and CSV) is the formatted text, and `sortValue` is the number, so sorting is numeric.
  */
-export function numberCell(value: number | null | undefined, opts: NumberCellOpts = {}): GridCellContent {
+export function numberCell(value: number | null | undefined, opts: CellBuilderOpts = {}): GridCellContent {
   return buildNumberCell(value, opts, numberFormatters, "left");
 }
 

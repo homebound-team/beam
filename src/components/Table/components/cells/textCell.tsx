@@ -1,7 +1,7 @@
 import { Icon, type IconKey } from "src/components/Icon";
 import { usePresentationContext } from "src/components/PresentationContext";
 import { cardStatusSlot } from "src/components/Table/cardSlots";
-import type { GridCellContent } from "src/components/Table/components/cell";
+import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
 import { CenterOnFirstLine } from "src/components/Table/components/cells/CenterOnFirstLine";
 import { Css, Palette, Tokens } from "src/Css";
 import { getButtonOrLink } from "src/utils/getInteractiveElement";
@@ -9,10 +9,7 @@ import { getButtonOrLink } from "src/utils/getInteractiveElement";
 /** Colors for the status dot. A subset of `TagType`, so a status maps onto a card's status tag. */
 export type StatusType = "success" | "warning" | "error" | "info" | "neutral";
 
-/** Options every cell builder passes straight through to `GridCellContent`. */
-type CommonCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot">;
-
-export type TextCellOpts = CommonCellOpts & {
+export type TextCellOpts = CellBuilderOpts & {
   /** A string renders a link, a function renders a button styled as a link. Either way, it wraps only the text. */
   onClick?: string | VoidFunction;
   /** When `onClick` is a string, opens the link in a new tab. */

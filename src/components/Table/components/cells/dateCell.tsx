@@ -1,11 +1,9 @@
-import type { GridCellContent } from "src/components/Table/components/cell";
+import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
 import { dateFormats } from "src/inputs/DateFields/utils";
 import type { PlainDate } from "src/types";
 import { isDefined } from "src/utils/helpers";
 import { formatPlainDate, isPlainDate, jsDateToPlainDate } from "src/utils/plainDate";
 import { Temporal } from "temporal-polyfill";
-
-export type DateCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot">;
 
 /**
  * Builds a body cell for a date, formatted the same way as `DateField` (i.e. `01/02/20`).
@@ -17,7 +15,7 @@ export type DateCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan
  */
 export function dateCell(
   value: Date | PlainDate | Temporal.ZonedDateTime | null | undefined,
-  opts: DateCellOpts = {},
+  opts: CellBuilderOpts = {},
 ): GridCellContent {
   if (!isDefined(value) || (value instanceof Date && Number.isNaN(value.getTime()))) {
     return { ...opts, content: "" };
