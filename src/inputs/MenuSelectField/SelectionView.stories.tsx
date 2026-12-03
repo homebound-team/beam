@@ -117,10 +117,10 @@ function Example(props: ExampleProps) {
   return <MenuMultiSelectField label="Options" options={options} values={values} onSelect={setValues} {...rest} />;
 }
 
-/** Drops a mixed value from `mixedValues` when its pill's X is clicked, as a bulk edit would. */
+/** Drops a mixed value from `mixedValues` when its pill's X is clicked, as a bulk edit would. Two values are on 5 of 7 lines, and three on 2. */
 function MixedExample() {
-  const [values, setValues] = useState(["o1"]);
-  const [mixedValues, setMixedValues] = useState(["o4", "o7"]);
+  const [values, setValues] = useState(["o1", "o3"]);
+  const [mixedValues, setMixedValues] = useState(["o2", "o4", "o5", "o7", "o9"]);
   return (
     <MenuMultiSelectField
       label="Options"
@@ -128,7 +128,11 @@ function MixedExample() {
       values={values}
       onSelect={setValues}
       mixedValues={mixedValues}
-      mixedValueCounts={{ total: 3, subject: "lines", getCount: (value) => (value === "o4" ? 2 : 1) }}
+      mixedValueCounts={{
+        total: 7,
+        subject: "lines",
+        getCount: (value) => (value === "o4" || value === "o5" ? 5 : 2),
+      }}
       onRemoveMixedValue={(value) => setMixedValues((prev) => prev.filter((mixed) => mixed !== value))}
       getOptionMenuLabel={optionTreeLabel}
       selectionView="selectionList"
