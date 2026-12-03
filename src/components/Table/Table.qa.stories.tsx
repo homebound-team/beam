@@ -1104,8 +1104,6 @@ const dateCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
     variant: "ZonedDateTime (own zone's day)",
     cell: () => dateCell(Temporal.ZonedDateTime.from("2020-01-02T23:30[America/New_York]")),
   },
-  { variant: "Medium", cell: () => dateCell(jan2, { format: "medium" }) },
-  { variant: "Long", cell: () => dateCell(jan2, { format: "long" }) },
   { variant: "Empty", cell: () => dateCell(null) },
   { variant: "AI mode", cell: () => dateCell(jan2, { aiMode: true }) },
 ];

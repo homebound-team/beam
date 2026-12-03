@@ -29,12 +29,9 @@ describe("dateCell", () => {
   });
 
   it("formats in the expected standard format", () => {
-    // When building cells with no format and with each format
-    // Then each shows its style, defaulting to short
+    // When building a cell from a PlainDate
+    // Then it shows the same format as DateField
     expect(dateCell(jan2).content).toBe("01/02/20");
-    expect(dateCell(jan2, { format: "short" }).content).toBe("01/02/20");
-    expect(dateCell(jan2, { format: "medium" }).content).toBe("Jan 2, 2020");
-    expect(dateCell(jan2, { format: "long" }).content).toBe("January 2, 2020");
   });
 
   it("uses the text as the value and the date as the sort value", () => {
