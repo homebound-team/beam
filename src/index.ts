@@ -231,6 +231,8 @@ export type {
   PercentCellOpts,
   PriceCellOpts,
 } from "./components/Table/components/cells/numberCell";
+export { avatarCell } from "./components/Table/components/cells/avatarCell";
+export type { AvatarCellAvatar, AvatarCellOpts } from "./components/Table/components/cells/avatarCell";
 export type {
   CompanionConfig,
   CompanionContent,
