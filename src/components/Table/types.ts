@@ -139,13 +139,29 @@ export type GridRowAction = {
   overflowOnly?: boolean;
 };
 
+/**
+ * An icon in a `rowActionsColumn` that opens its own menu of actions, i.e. a "+" that adds one of several kinds of item.
+ *
+ * It's always an icon, never moved into the "overflow" menu, and takes one of the column's button slots, so fewer
+ * regular actions show as icons next to it. Phone-sized screens have room for only 2 buttons, so a row with this,
+ * the pin, and an "overflow" menu draws one more than fits; design is expected to avoid that.
+ */
+export type GridRowMenuAction = {
+  icon: IconProps["icon"];
+  /** The icon's aria label and tooltip. */
+  label: string;
+  /** The menu's items. */
+  actions: Omit<GridRowAction, "overflowOnly">[];
+};
+
 /** What a `rowActionsColumn` draws for a row. */
 export type GridRowActionsConfig = {
   /**
    * Up to 3 buttons show (the pin and the "overflow" menu included); only the pin and menu on phone-sized screens.
    * The menu never holds just one action: a lone leftover action shows as an icon in the menu's place.
+   * A `GridRowMenuAction` always shows as an icon, in its listed order.
    */
-  actions?: GridRowAction[];
+  actions?: (GridRowAction | GridRowMenuAction)[];
 };
 
 /**
