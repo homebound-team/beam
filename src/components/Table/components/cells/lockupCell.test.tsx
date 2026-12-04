@@ -1,3 +1,4 @@
+import { fireEvent } from "@testing-library/react";
 import { lockupCell, type LockupCellLockup } from "src/components/Table/components/cells/lockupCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
@@ -24,6 +25,27 @@ describe("lockupCell", () => {
     const r = await render(<GridTable columns={columns} rows={rows} />);
     // Then the cell shows only the title
     expect(cell(r, 1, 0)).toHaveTextContent(/^The Kendall$/);
+  });
+
+  it("shows a placeholder when there's no image", async () => {
+    // Given a row with no image
+    const rows = rowsWith({ title: "The Kendall" });
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={rows} />);
+    // Then the cell shows the placeholder instead of a photo
+    expect(cell(r, 1, 0).querySelector("[data-icon=image]")).toBeInTheDocument();
+    expect(cell(r, 1, 0).querySelector("img")).toBeNull();
+  });
+
+  it("shows a placeholder when the image fails to load", async () => {
+    // Given a row whose image is broken
+    const rows = rowsWith({ imgSrc: "/missing.png", title: "The Kendall" });
+    const r = await render(<GridTable columns={columns} rows={rows} />);
+    // When the image fails to load
+    fireEvent.error(cell(r, 1, 0).querySelector("img")!);
+    // Then the cell swaps it for the placeholder
+    expect(cell(r, 1, 0).querySelector("[data-icon=image]")).toBeInTheDocument();
+    expect(cell(r, 1, 0).querySelector("img")).toBeNull();
   });
 
   it("uses the title as the cell's value", () => {

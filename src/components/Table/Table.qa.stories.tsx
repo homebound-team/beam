@@ -1135,6 +1135,8 @@ const lockupCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Title and description", cell: () => lockupCell(kendall) },
   { variant: "Title only", cell: () => lockupCell({ imgSrc: kendall.imgSrc, title: kendall.title }) },
   { variant: "Long text", cell: () => lockupCell({ ...kendall, title: longText, description: longText }) },
+  { variant: "No image", cell: () => lockupCell({ title: kendall.title, description: kendall.description }) },
+  { variant: "Broken image", cell: () => lockupCell({ ...kendall, imgSrc: "missing.png" }) },
   { variant: "Empty", cell: () => lockupCell(null) },
   { variant: "AI mode", cell: () => lockupCell(kendall, { aiMode: true }) },
 ];
