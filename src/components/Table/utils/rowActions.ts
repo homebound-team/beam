@@ -18,23 +18,34 @@ export function rowActionsSlotsFor(breakpoints: { sm: boolean }): number {
   return breakpoints.sm ? 2 : 3;
 }
 
+/** Whether `action` opens its own menu (a `GridRowMenuAction`) instead of running on click. */
+export function isRowMenuAction<A extends object>(action: A): action is Extract<A, { actions: unknown[] }> {
+  return "actions" in action;
+}
+
 /**
  * How a row's actions split: `icons` before the pin (always an icon, never in the menu), then the "overflow" menu if
  * any actions are left over. The icons, pin included, fit in `visibleCount`. `overflowOnly` actions skip the icons
  * and go straight to the menu; the rest fill the icons in order.
  *
+ * Menu actions (`GridRowMenuAction`s) are like the pin: always icons, in their listed order, taking icon slots first,
+ * even past `visibleCount`.
+ *
  * The menu never holds just one action: a lone leftover action (`overflowOnly` or not) takes the menu's slot as an
  * icon instead. So without the pin on phone-sized screens, a single action is an icon, and two or more all go in the menu.
  */
-export function splitRowActions<A extends Pick<GridRowAction, "overflowOnly">>(
+export function splitRowActions<A extends Pick<GridRowAction, "overflowOnly"> | { actions: unknown[] }>(
   actions: A[],
   pinnable: boolean,
   visibleCount: number,
-): { icons: A[]; menu: A[] } {
-  const fits = Math.max(0, visibleCount - (pinnable ? 1 : 0));
-  const icons = actions.filter((a) => !a.overflowOnly).slice(0, fits);
-  const menu = actions.filter((a) => !icons.includes(a));
-  return menu.length === 1 ? { icons: actions, menu: [] } : { icons, menu };
+): { icons: A[]; menu: Exclude<A, { actions: unknown[] }>[] } {
+  const regular = actions.filter((a): a is Exclude<A, { actions: unknown[] }> => !isRowMenuAction(a));
+  const menuActionCount = actions.length - regular.length;
+  const fits = Math.max(0, visibleCount - (pinnable ? 1 : 0) - menuActionCount);
+  const regularIcons: A[] = regular.filter((a) => !a.overflowOnly).slice(0, fits);
+  const menu = regular.filter((a) => !regularIcons.includes(a));
+  if (menu.length === 1) return { icons: actions, menu: [] };
+  return { icons: actions.filter((a) => isRowMenuAction(a) || regularIcons.includes(a)), menu };
 }
 
 /** Width of the actions column for `slots` icon buttons. */
