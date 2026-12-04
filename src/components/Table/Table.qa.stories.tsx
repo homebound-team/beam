@@ -29,7 +29,7 @@ import {
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { emptyCell } from "src/components/Table/utils/utils";
 import { Tag } from "src/components/Tag";
-import { Css, Palette } from "src/Css";
+import { Css, Palette, Tokens } from "src/Css";
 import { BoundDateField } from "src/forms/BoundDateField";
 import { BoundMenuMultiSelectField } from "src/forms/BoundMenuMultiSelectField";
 import { BoundMenuSelectField } from "src/forms/BoundMenuSelectField";
@@ -985,6 +985,10 @@ const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
         endIcon: { icon: "error", tooltip: "Needs review" },
       }),
   }),
+  column<CellAlignmentRows>({
+    header: "textCell (subText)",
+    data: ({ text }) => textCell(text, { subText: "Updated 2 days ago" }),
+  }),
   column<CellAlignmentRows>({ header: "progressCell", data: () => progressCell(40) }),
   column<CellAlignmentRows>({ header: "numberCell", data: () => numberCell(1234) }),
   column<CellAlignmentRows>({
@@ -1127,6 +1131,34 @@ const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Single primary (neutral)", cell: () => tagsCell({ text: "Archived", variant: "primary" }) },
 ];
 
+// `subText` is cell-level, but each builder lays out its first line differently, so it gets one row per builder.
+const subTextVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "textCell", cell: () => textCell(kitchen, { subText: "Updated 2 days ago" }) },
+  { variant: "textCell (long)", cell: () => textCell(kitchen, { subText: longText }) },
+  {
+    variant: "textCell (status, link, icon)",
+    cell: () =>
+      textCell(kitchen, {
+        status: "success",
+        onClick: "/projects/1",
+        endIcon: { icon: "error", tooltip: "Needs review" },
+        subText: "Updated 2 days ago",
+      }),
+  },
+  { variant: "textCell (empty, hidden)", cell: () => textCell(null, { subText: "Updated 2 days ago" }) },
+  { variant: "textCell (AI mode)", cell: () => textCell(kitchen, { aiMode: true, subText: "Suggested by AI" }) },
+  { variant: "progressCell", cell: () => progressCell(60, { subText: "3 of 5 tasks" }) },
+  { variant: "priceCell (right aligned)", cell: () => priceCell(1234_56, { subText: "Incl. tax" }) },
+  { variant: "avatarCell", cell: () => avatarCell(carol, { subText: "Project manager" }) },
+  { variant: "avatarCell (group)", cell: () => avatarCell(avengers.slice(0, 3), { subText: "3 assignees" }) },
+  { variant: "dateCell", cell: () => dateCell(jan2, { subText: "Due in 3 days" }) },
+  { variant: "tagsCell", cell: () => tagsCell(roomTags.slice(0, 2), { subText: "2 rooms" }) },
+  {
+    variant: "Custom content",
+    cell: () => ({ content: kitchen, subText: <span css={Css.color(Tokens.TextLinkDefault).$}>2 open RFIs</span> }),
+  },
+];
+
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
   simpleHeader,
   ...Object.entries({
@@ -1138,6 +1170,7 @@ const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
     avatarCell: avatarCellVariants,
     dateCell: dateCellVariants,
     tagsCell: tagsCellVariants,
+    subText: subTextVariants,
   })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),

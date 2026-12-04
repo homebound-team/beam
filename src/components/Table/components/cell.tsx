@@ -49,6 +49,8 @@ export type GridCellContent = {
   css?: Properties;
   /** Tooltip to add to a cell */
   tooltip?: ReactNode;
+  /** A second line of smaller, muted text under the cell's content. Hidden when the content is empty. */
+  subText?: ReactNode;
   /** Set by `fieldCell`. Flexible body rows use 4px vertical padding. */
   field?: true;
   /** Styles the cell's text with the AI treatment (`Tokens.AiFieldFg`, semibold), e.g. for text cells in a `GridDataRow.aiMode` row. */
@@ -56,7 +58,10 @@ export type GridCellContent = {
 };
 
 /** The options every cell builder (`textCell`, `numberCell`, etc.) passes straight through to its `GridCellContent`. */
-export type CellBuilderOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot">;
+export type CellBuilderOpts = Pick<
+  GridCellContent,
+  "tooltip" | "subText" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot"
+>;
 
 /** Marks a cell as hosting a field. Flexible rows use 4px vertical padding so the field lines up with text cells. */
 export function fieldCell(cell: ReactNode | Omit<GridCellContent, "field">): GridCellContent {
