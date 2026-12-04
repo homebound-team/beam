@@ -46,19 +46,56 @@ describe("useRevealOnScrollUp", () => {
     scrollWindowWithAnchor(r.reserveEl, 300);
     expect(r.state).toHaveTextContent("hidden");
 
-    // When scrolling back up while the reserve element is still off screen
+    // When scrolling back up past the reveal distance while the reserve element is still off screen
     scrollWindowWithAnchor(r.reserveEl, 250);
+    scrollWindowWithAnchor(r.reserveEl, 190);
 
     // Then the chrome reveals
     expect(r.state).toHaveTextContent("revealed");
+  });
+
+  it("stays hidden until the user has scrolled up the reveal distance", async () => {
+    // Given the chrome is hidden after scrolling down
+    const r = await render(<Harness />);
+    scrollWindowWithAnchor(r.reserveEl, 0);
+    scrollWindowWithAnchor(r.reserveEl, 300);
+    expect(r.state).toHaveTextContent("hidden");
+
+    // When scrolling up less than the reveal distance
+    scrollWindowWithAnchor(r.reserveEl, 250);
+    scrollWindowWithAnchor(r.reserveEl, 211);
+
+    // Then the chrome stays hidden
+    expect(r.state).toHaveTextContent("hidden");
+
+    // When the upward travel reaches the reveal distance
+    scrollWindowWithAnchor(r.reserveEl, 200);
+
+    // Then the chrome reveals
+    expect(r.state).toHaveTextContent("revealed");
+  });
+
+  it("restarts the reveal distance when the user scrolls down again", async () => {
+    // Given the chrome is hidden and the user has scrolled up part of the reveal distance
+    const r = await render(<Harness />);
+    scrollWindowWithAnchor(r.reserveEl, 0);
+    scrollWindowWithAnchor(r.reserveEl, 300);
+    scrollWindowWithAnchor(r.reserveEl, 220);
+
+    // When they scroll down, then up again by less than the reveal distance
+    scrollWindowWithAnchor(r.reserveEl, 230);
+    scrollWindowWithAnchor(r.reserveEl, 150);
+
+    // Then the earlier upward travel does not count and the chrome stays hidden
+    expect(r.state).toHaveTextContent("hidden");
   });
 
   it("stays revealed while the reserve element comes back, then returns to resting at the top", async () => {
     // Given the chrome was hidden, then pinned by scrolling up
     const r = await render(<Harness />);
     scrollWindowWithAnchor(r.reserveEl, 0);
-    scrollWindowWithAnchor(r.reserveEl, 80);
-    scrollWindowWithAnchor(r.reserveEl, 70);
+    scrollWindowWithAnchor(r.reserveEl, 300);
+    scrollWindowWithAnchor(r.reserveEl, 190);
     expect(r.state).toHaveTextContent("revealed");
 
     // When the reserve element is back on screen but the user is still scrolling up
@@ -122,7 +159,7 @@ describe("useRevealOnScrollUp", () => {
 
     // When scrolling down then partway back up without reaching the offset
     scrollWindowWithAnchor(r.reserveEl, 400, { anchorTop });
-    scrollWindowWithAnchor(r.reserveEl, 350, { anchorTop });
+    scrollWindowWithAnchor(r.reserveEl, 290, { anchorTop });
     expect(r.state).toHaveTextContent("revealed");
     scrollWindowWithAnchor(r.reserveEl, 80, { anchorTop });
 
@@ -185,7 +222,7 @@ describe("useRevealOnScrollUp", () => {
       expect(r.state).toHaveTextContent("hidden");
 
       // But the user's own scroll up reveals it as usual
-      scrollWindowWithAnchor(r.reserveEl, 150);
+      scrollWindowWithAnchor(r.reserveEl, 90);
       expect(r.state).toHaveTextContent("revealed");
     });
 
@@ -201,7 +238,7 @@ describe("useRevealOnScrollUp", () => {
       });
 
       // Then the user's next scroll up reveals the chrome
-      scrollWindowWithAnchor(r.reserveEl, 200);
+      scrollWindowWithAnchor(r.reserveEl, 140);
       expect(r.state).toHaveTextContent("revealed");
     });
 
@@ -216,7 +253,7 @@ describe("useRevealOnScrollUp", () => {
       });
 
       // Then their scroll up reveals the chrome as usual
-      scrollWindowWithAnchor(r.reserveEl, 200);
+      scrollWindowWithAnchor(r.reserveEl, 140);
       expect(r.state).toHaveTextContent("revealed");
     });
 

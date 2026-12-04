@@ -40,6 +40,7 @@ export function useRevealOnScrollUp(
   // +Infinity so the first scroll reads as "up" (deep-link / scroll restore can land in `revealed`).
   const lastScrollY = useRef(Number.POSITIVE_INFINITY);
   const lastScrollHeight = useRef(0);
+  const scrolledUp = useRef(0);
 
   // After commit, so the reserve element can be measured and the first `top` is written before paint.
   // The ref is stable, so this runs once; later scrolls come from the listener.
@@ -66,6 +67,7 @@ export function useRevealOnScrollUp(
       // Top of page (or iOS rubber-band overscroll) — stay at the resting top.
       if (window.scrollY <= 0) {
         lastScrollY.current = 0;
+        scrolledUp.current = 0;
         publish(el.getBoundingClientRect(), getPinLineRef.current?.() ?? 0, "resting");
         return;
       }
@@ -74,6 +76,7 @@ export function useRevealOnScrollUp(
       // A programmatic scroll is in flight — keep the chrome still, but track the baseline for when it releases.
       if (cancelActiveHold) {
         lastScrollY.current = currentY;
+        scrolledUp.current = 0;
         return;
       }
 
@@ -83,6 +86,7 @@ export function useRevealOnScrollUp(
       // Document height changed — resync scrollY baseline; apply geometry only (never reveal).
       if (scrollHeightChanged) {
         lastScrollY.current = currentY;
+        scrolledUp.current = 0;
         publish(rect, topOffset, nextRevealStateOnLayoutChange(rect, topOffset, stateRef.current));
         return;
       }
@@ -90,7 +94,17 @@ export function useRevealOnScrollUp(
       const dy = currentY - lastScrollY.current;
       lastScrollY.current = currentY;
       const atBottom = currentY >= doc.scrollHeight - doc.clientHeight;
-      publish(rect, topOffset, nextRevealState(rect, topOffset, dy, atBottom, stateRef.current));
+      // Distance scrolled up since the last downward scroll. Horizontal scroll (dy === 0) leaves it alone.
+      if (dy < 0 && !atBottom) scrolledUp.current += -dy;
+      else if (dy > 0 || atBottom) scrolledUp.current = 0;
+      const next = nextRevealState(
+        rect,
+        topOffset,
+        dy,
+        scrolledUp.current >= REVEAL_SCROLL_UP_DISTANCE,
+        stateRef.current,
+      );
+      publish(rect, topOffset, next);
     }
 
     /** A programmatic scroll finished — resync from geometry only, so the chrome never reveals over its target. */
@@ -98,6 +112,7 @@ export function useRevealOnScrollUp(
       const el = reserveElRef.current;
       if (!el) return;
       lastScrollY.current = window.scrollY;
+      scrolledUp.current = 0;
       lastScrollHeight.current = document.documentElement.scrollHeight;
       const topOffset = getPinLineRef.current?.() ?? 0;
       const rect = el.getBoundingClientRect();
@@ -173,14 +188,14 @@ function visibleHeightFor(state: RevealState, rect: DOMRect, topOffset: number):
 }
 
 /**
- * Follows the reserve element until it leaves, then hides on the way down and pins on the way up.
- * A revealed header stays pinned until it is at rest or the user scrolls it off again.
+ * Follows the reserve element until it leaves, then hides on the way down and pins after scrolling up
+ * `REVEAL_SCROLL_UP_DISTANCE`. A revealed header stays pinned until it is at rest or the user scrolls it off again.
  */
 function nextRevealState(
   rect: DOMRect,
   topOffset: number,
   dy: number,
-  atBottom: boolean,
+  scrolledUpEnough: boolean,
   prev: RevealState,
 ): RevealState {
   const atRest = rect.top >= topOffset - 0.5;
@@ -190,7 +205,7 @@ function nextRevealState(
   if (prev === "revealed") return reserveOut && dy > 0 ? "hidden" : "revealed";
   if (!reserveOut) return "following";
   // Only flip on vertical movement — horizontal scroll fires with dy === 0.
-  if (dy < 0 && !atBottom) return "revealed";
+  if (dy < 0 && scrolledUpEnough) return "revealed";
   if (dy > 0) return "hidden";
   return prev === "following" ? "hidden" : prev;
 }
@@ -232,6 +247,9 @@ function subscribeRevealScroll(el: HTMLElement, onScroll: () => void): () => voi
     if (revealScrollListeners.size === 0) window.removeEventListener("scroll", onRevealScroll);
   };
 }
+
+/** Pixels the user must scroll up, without scrolling down in between, before hidden chrome returns. */
+export const REVEAL_SCROLL_UP_DISTANCE = 100;
 
 /** How long the window must go without scrolling before a hold releases, for browsers without `scrollend`. */
 export const HOLD_QUIET_MS = 150;
