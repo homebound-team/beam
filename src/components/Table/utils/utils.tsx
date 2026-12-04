@@ -124,26 +124,57 @@ export function toContent<R extends Kinded>(
         {tooltipEl}
       </>
     );
-  } else if (!isHeader && content && style?.presentationSettings?.wrap === false && typeof content === "string") {
+  }
+
+  const fixed = style?.presentationSettings?.wrap === false;
+  const subText =
+    isGridCellContent(maybeContent) && !isHeader && !isExpandableHeader && !isGroupHeader && !isContentEmpty(content)
+      ? maybeContent.subText
+      : undefined;
+
+  if (!isHeader && content && fixed && typeof content === "string") {
     // In order to truncate the text properly, then we need to wrap it in another element
     // as our cell element is a flex container, which don't allow for applying truncation styles directly on it.
-    return (
+    return withSubText(
       <>
         <span css={Css.truncate.mw0.$} title={content}>
           {content}
         </span>
         {tooltipEl}
-      </>
+      </>,
+      subText,
+      alignment,
+      fixed,
     );
   } else if (!isHeader && !isExpandableHeader && !isGroupHeader && style.emptyCell && isContentEmpty(content)) {
     // If the content is empty and the user specified an `emptyCell` node, return that.
     return style.emptyCell;
   }
-  return (
+  return withSubText(
     <>
       {content}
       {tooltipEl}
-    </>
+    </>,
+    subText,
+    alignment,
+    fixed,
+  );
+}
+
+/** Stacks `GridCellContent.subText` under the cell's content, following the cell's alignment. */
+function withSubText(content: ReactNode, subText: ReactNode, alignment: GridCellAlignment, fixed: boolean): ReactNode {
+  if (isContentEmpty(subText) || subText === false) return content;
+  // Full width, so content that fills the cell (i.e. a progress bar) still does. The subtext follows the cell's `textAlign`.
+  return (
+    <div css={Css.df.fdc.w100.mw0.$}>
+      <div css={Css.df.w100.mw0.jc(alignmentToJustify[alignment]).$}>{content}</div>
+      <div
+        css={Css.xs.color(Tokens.OnSurfaceMuted).mw0.maxw100.if(fixed).truncate.else.add("overflowWrap", "anywhere").$}
+        title={fixed && typeof subText === "string" ? subText : undefined}
+      >
+        {subText}
+      </div>
+    </div>
   );
 }
 

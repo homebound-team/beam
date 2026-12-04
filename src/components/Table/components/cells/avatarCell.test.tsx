@@ -28,6 +28,18 @@ describe("avatarCell", () => {
     expect(cell(r, 1, 0)).toHaveTextContent(/^BDBrandon Dow$/);
   });
 
+  it("puts subText under the name, beside the avatar", async () => {
+    // Given a column with subText for one person
+    const columns: GridColumn<Row>[] = [
+      { header: "People", data: ({ avatars }) => avatarCell(avatars, { subText: "Project manager" }) },
+    ];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={rowsWith({ name: "Brandon Dow" })} />);
+    // Then the subText shows once, in the same column as the name rather than under the avatar
+    expect(cell(r, 1, 0)).toHaveTextContent(/^BDBrandon DowProject manager$/);
+    expect(r.getByText("Project manager").parentElement).toBe(r.getByText("Brandon Dow").parentElement);
+  });
+
   it("renders a group of avatars for several people", async () => {
     // Given a row with three people
     const rows = rowsWith([{ name: "Brandon Dow" }, { name: "Stephen Haberman" }, { name: "Allen Patterson" }]);
