@@ -5,6 +5,13 @@ import { type ReactNode, useMemo, useState } from "react";
 import { Button } from "src";
 import { Chips } from "src/components/Chips";
 import { Icon } from "src/components/Icon";
+import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
+import { avatarCell } from "src/components/Table/components/cells/avatarCell";
+import { dateCell } from "src/components/Table/components/cells/dateCell";
+import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
+import { progressCell } from "src/components/Table/components/cells/progressCell";
+import { tagsCell } from "src/components/Table/components/cells/tagsCell";
+import { textCell } from "src/components/Table/components/cells/textCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { type GridSortConfig, GridTable, type GridTableProps } from "src/components/Table/GridTable";
 import { useGridTableApi } from "src/components/Table/GridTableApi";
@@ -22,7 +29,7 @@ import {
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { emptyCell } from "src/components/Table/utils/utils";
 import { Tag } from "src/components/Tag";
-import { Css, Palette } from "src/Css";
+import { Css, Palette, Tokens } from "src/Css";
 import { BoundDateField } from "src/forms/BoundDateField";
 import { BoundMenuMultiSelectField } from "src/forms/BoundMenuMultiSelectField";
 import { BoundMenuSelectField } from "src/forms/BoundMenuSelectField";
@@ -38,7 +45,8 @@ import { SelectField } from "src/inputs/SelectField";
 import { TextField } from "src/inputs/TextField";
 import type { HasIdAndName } from "src/types";
 import { noop } from "src/utils/helpers";
-import { zeroTo } from "src/utils/sb";
+import { withRouter, zeroTo } from "src/utils/sb";
+import { Temporal } from "temporal-polyfill";
 
 type TableStoryProps = {
   nestingDepth?: number;
@@ -920,6 +928,257 @@ const flatRows: GridDataRow<BeamRow>[] = [
   })),
 ];
 
+/* Cell Builders Story and data */
+type CellBuilderVariant = {
+  id: string;
+  builder: string;
+  variant: string;
+  cell: () => GridCellContent;
+};
+type CellBuilderRows = SimpleHeaderAndData<CellBuilderVariant>;
+
+/**
+ * Each cell builder's variants, then every builder side by side to check they line up on the first line of text.
+ * Rows link to `/row`, so cells with `onClick` show they stay out of it.
+ */
+export function CellBuilders() {
+  const style = getTableStyles({});
+  const rowStyles = { data: { rowLink: () => "/row" } };
+  return (
+    <>
+      <h2 css={Css.mb1.$}>Variants</h2>
+      <GridTable<CellBuilderRows>
+        style={style}
+        columns={cellBuilderColumns}
+        rows={cellBuilderRows}
+        rowStyles={rowStyles}
+      />
+      <h2 css={Css.mt5.mb1.$}>Alignment</h2>
+      <GridTable<CellAlignmentRows>
+        style={style}
+        columns={cellAlignmentColumns}
+        rows={cellAlignmentRows}
+        rowStyles={rowStyles}
+      />
+    </>
+  );
+}
+CellBuilders.decorators = [withRouter()];
+
+const cellBuilderColumns: GridColumn<CellBuilderRows>[] = [
+  column<CellBuilderRows>({ header: "Builder", data: ({ builder }) => builder, w: "120px" }),
+  column<CellBuilderRows>({ header: "Variant", data: ({ variant }) => variant, w: "200px" }),
+  column<CellBuilderRows>({ header: "Cell", data: ({ cell }) => cell(), w: "240px" }),
+];
+
+const longText = "A longer value that wraps onto more lines in flexible rows";
+const kitchen = "Kitchen remodel";
+
+/** One column per builder. A new builder adds its own column here. */
+type CellAlignmentRows = SimpleHeaderAndData<{ id: string; text: string }>;
+const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
+  column<CellAlignmentRows>({ header: "textCell", data: ({ text }) => textCell(text) }),
+  column<CellAlignmentRows>({
+    header: "textCell (status, link, icon)",
+    data: ({ text }) =>
+      textCell(text, {
+        status: "success",
+        onClick: "/projects/1",
+        endIcon: { icon: "error", tooltip: "Needs review" },
+      }),
+  }),
+  column<CellAlignmentRows>({
+    header: "textCell (subText)",
+    data: ({ text }) => textCell(text, { subText: "Updated 2 days ago" }),
+  }),
+  column<CellAlignmentRows>({ header: "progressCell", data: () => progressCell(40) }),
+  column<CellAlignmentRows>({ header: "numberCell", data: () => numberCell(1234) }),
+  column<CellAlignmentRows>({
+    header: "priceCell (delta)",
+    data: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
+  }),
+  column<CellAlignmentRows>({ header: "avatarCell", data: () => avatarCell(carol) }),
+  column<CellAlignmentRows>({ header: "avatarCell (group)", data: () => avatarCell(avengers.slice(0, 3)) }),
+  column<CellAlignmentRows>({ header: "dateCell", data: () => dateCell(jan2) }),
+  column<CellAlignmentRows>({ header: "tagsCell", data: () => tagsCell(roomTags.slice(0, 2)) }),
+  column<CellAlignmentRows>({
+    header: "tagsCell (primary)",
+    data: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }),
+  }),
+  column<CellAlignmentRows>({
+    header: "fieldCell",
+    data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
+  }),
+];
+// The second row wraps, so every other cell should still sit on its first line.
+const cellAlignmentRows: GridDataRow<CellAlignmentRows>[] = [
+  simpleHeader,
+  { kind: "data", id: "short", data: { id: "short", text: kitchen } },
+  { kind: "data", id: "long", data: { id: "long", text: longText } },
+];
+
+/** Each builder's block of rows. A new builder adds its own block here. */
+const textCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => textCell(kitchen) },
+  { variant: "Long", cell: () => textCell(longText) },
+  {
+    variant: "Long (no break points)",
+    cell: () => textCell("purchase.orders.notifications.homebound.construction@example.com"),
+  },
+  {
+    variant: "Empty (hides decorations)",
+    cell: () => textCell(null, { onClick: "/x", status: "success", endIcon: { icon: "error" } }),
+  },
+  { variant: "Link", cell: () => textCell(kitchen, { onClick: "/projects/1" }) },
+  { variant: "Button", cell: () => textCell(kitchen, { onClick: () => alert("Clicked") }) },
+  { variant: "Download", cell: () => textCell("plans.pdf", { onClick: "/plans.pdf", download: true }) },
+  { variant: "Status", cell: () => textCell("Active", { status: "success" }) },
+  {
+    variant: "End icon",
+    cell: () => textCell("Over budget", { endIcon: { icon: "error", tooltip: "Exceeds by $1,200" } }),
+  },
+];
+
+const progressCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "0%", cell: () => progressCell(0) },
+  { variant: "33.3% (floors)", cell: () => progressCell(33.3) },
+  { variant: "100%", cell: () => progressCell(100) },
+  { variant: "Out of range (clamps)", cell: () => progressCell(140) },
+  { variant: "Empty", cell: () => progressCell(null) },
+  { variant: "AI mode", cell: () => progressCell(60, { aiMode: true }) },
+  // `tooltip` is cell-level, so it looks the same for every builder; one row covers them all.
+  { variant: "Tooltip", cell: () => progressCell(75, { tooltip: "3 of 4 tasks done" }) },
+];
+
+const numberCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => numberCell(1234567) },
+  { variant: "Decimals", cell: () => numberCell(1234.567) },
+  { variant: "Negative", cell: () => numberCell(-9876.5) },
+  { variant: "Zero (a value, not empty)", cell: () => numberCell(0) },
+  { variant: "Empty", cell: () => numberCell(null) },
+];
+
+// percentCell shares priceCell's delta, so the delta rows live here.
+const priceCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => priceCell(1234_56) },
+  { variant: "Negative", cell: () => priceCell(-987_65) },
+  {
+    variant: "Delta: increase, good",
+    cell: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
+  },
+  {
+    variant: "Delta: increase, bad",
+    cell: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: false } }),
+  },
+  {
+    variant: "Delta: decrease, bad",
+    cell: () => priceCell(1234_56, { delta: { previousValue: 1500_00, increaseIsGood: false } }),
+  },
+  {
+    variant: "Delta: wraps below",
+    cell: () => priceCell(1234567890_12, { delta: { previousValue: 1222222222_22, increaseIsGood: true } }),
+  },
+];
+
+const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Plain", cell: () => percentCell(12) },
+  { variant: "Decimals (rounds)", cell: () => percentCell(12.5) },
+  { variant: "Delta", cell: () => percentCell(12, { delta: { previousValue: 17, increaseIsGood: true } }) },
+];
+
+const carol = { name: "Carol Danvers", src: "captain-marvel.jpg" };
+const avengers = [
+  carol,
+  { name: "Tony Stark", src: "tony-stark.jpg" },
+  { name: "Steve Rogers", src: "captain-america.jpg" },
+  { name: "Thor Odinson", src: "thor.jpg" },
+  { name: "Natasha Romanoff", src: "/black-widow.jpg" },
+  { name: "Bruce Banner" },
+  { name: "Clint Barton" },
+  { name: "Wanda Maximoff" },
+  { name: "Sam Wilson" },
+  { name: "Peter Parker" },
+];
+const avatarCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "One", cell: () => avatarCell(carol) },
+  { variant: "One (no image, initials)", cell: () => avatarCell({ name: "Bruce Banner" }) },
+  { variant: "One (long name)", cell: () => avatarCell({ name: longText, src: carol.src }) },
+  { variant: "Several", cell: () => avatarCell(avengers.slice(0, 4)) },
+  { variant: "More than 8 (+ N more)", cell: () => avatarCell(avengers) },
+  { variant: "Empty", cell: () => avatarCell([]) },
+  { variant: "AI mode", cell: () => avatarCell(carol, { aiMode: true }) },
+];
+
+const dateCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "PlainDate", cell: () => dateCell(jan2) },
+  { variant: "Date", cell: () => dateCell(new Date(2020, 0, 2, 15, 30)) },
+  {
+    variant: "ZonedDateTime (own zone's day)",
+    cell: () => dateCell(Temporal.ZonedDateTime.from("2020-01-02T23:30[America/New_York]")),
+  },
+  { variant: "Empty", cell: () => dateCell(null) },
+  { variant: "AI mode", cell: () => dateCell(jan2, { aiMode: true }) },
+];
+
+const roomTags = ["Kitchen", "Primary bath", "Garage", "Laundry room"];
+const manyRoomTags = [...roomTags, "Mudroom", "Pantry", "Office", { text: "Wine cellar", aiMode: true }];
+const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "List of one (stays secondary)", cell: () => tagsCell(roomTags.slice(0, 1)) },
+  { variant: "Several (wrap)", cell: () => tagsCell(roomTags) },
+  { variant: "AI suggestion", cell: () => tagsCell([{ text: "Mudroom", aiMode: true }, ...roomTags.slice(0, 2)]) },
+  { variant: "Past 6 (+ N)", cell: () => tagsCell(manyRoomTags) },
+  { variant: "Empty", cell: () => tagsCell([]) },
+  { variant: "Single (secondary default)", cell: () => tagsCell("Kitchen") },
+  { variant: "Single primary", cell: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }) },
+  { variant: "Single primary (neutral)", cell: () => tagsCell({ text: "Archived", variant: "primary" }) },
+];
+
+// `subText` is cell-level, but each builder lays out its first line differently, so it gets one row per builder.
+const subTextVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "textCell", cell: () => textCell(kitchen, { subText: "Updated 2 days ago" }) },
+  { variant: "textCell (long)", cell: () => textCell(kitchen, { subText: longText }) },
+  {
+    variant: "textCell (status, link, icon)",
+    cell: () =>
+      textCell(kitchen, {
+        status: "success",
+        onClick: "/projects/1",
+        endIcon: { icon: "error", tooltip: "Needs review" },
+        subText: "Updated 2 days ago",
+      }),
+  },
+  { variant: "textCell (empty, hidden)", cell: () => textCell(null, { subText: "Updated 2 days ago" }) },
+  { variant: "textCell (AI mode)", cell: () => textCell(kitchen, { aiMode: true, subText: "Suggested by AI" }) },
+  { variant: "progressCell", cell: () => progressCell(60, { subText: "3 of 5 tasks" }) },
+  { variant: "priceCell (right aligned)", cell: () => priceCell(1234_56, { subText: "Incl. tax" }) },
+  { variant: "avatarCell", cell: () => avatarCell(carol, { subText: "Project manager" }) },
+  { variant: "avatarCell (group)", cell: () => avatarCell(avengers.slice(0, 3), { subText: "3 assignees" }) },
+  { variant: "dateCell", cell: () => dateCell(jan2, { subText: "Due in 3 days" }) },
+  { variant: "tagsCell", cell: () => tagsCell(roomTags.slice(0, 2), { subText: "2 rooms" }) },
+  {
+    variant: "Custom content",
+    cell: () => ({ content: kitchen, subText: <span css={Css.color(Tokens.TextLinkDefault).$}>2 open RFIs</span> }),
+  },
+];
+
+const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
+  simpleHeader,
+  ...Object.entries({
+    textCell: textCellVariants,
+    progressCell: progressCellVariants,
+    numberCell: numberCellVariants,
+    priceCell: priceCellVariants,
+    percentCell: percentCellVariants,
+    avatarCell: avatarCellVariants,
+    dateCell: dateCellVariants,
+    tagsCell: tagsCellVariants,
+    subText: subTextVariants,
+  })
+    .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
+    .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),
+];
+
+/* Input Field Story and data */
 type InputFieldRows = SimpleHeaderAndData<AuthorInput>;
 
 export function InputFieldStates() {

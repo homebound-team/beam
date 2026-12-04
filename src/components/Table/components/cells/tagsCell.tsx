@@ -26,7 +26,7 @@ export type TagsCellSingleTag =
       aiMode?: never;
     };
 
-export type TagsCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "cardSlot">;
+export type TagsCellOpts = Pick<GridCellContent, "tooltip" | "subText" | "sticky" | "colspan" | "css" | "cardSlot">;
 
 /**
  * Builds a body cell for a list of secondary tags, like `TagGroup`, e.g. a project's rooms or trades.
