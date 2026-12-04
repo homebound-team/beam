@@ -191,6 +191,8 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
   // Option object for each value the proposal removes, so its pill survives a search replacing `options`.
   const rememberedRemovedRef = useRef(new Map<string, O>());
   syncRememberedOptions(rememberedRemovedRef.current, removedValues ?? [], optionsByKey);
+  // Removed values the user ignored. Deselecting one later is the user's own edit, so it is not offered as an AI removal again.
+  const [ignoredKeys, setIgnoredKeys] = useState<ReadonlySet<string>>(new Set());
   const selectedOptions = useMemo(
     () =>
       resolveSelectedOptions(
@@ -624,7 +626,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     const removed = removedValues.flatMap((value) => {
       const key = valueToKey(value);
       // A dotted mixed value already has its own pill, so it is not listed twice.
-      if (selectedKeys.has(key) || dottedKeys.has(key)) return [];
+      if (selectedKeys.has(key) || dottedKeys.has(key) || ignoredKeys.has(key)) return [];
       const option = optionsByKey.get(key) ?? (menuTree ? undefined : rememberedRemovedRef.current.get(key));
       if (!option) return [];
       return [option];
@@ -664,6 +666,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
   /** Keeps a value the proposal removes, as selecting it in the menu would. */
   function ignoreRemoved(option: O) {
     proposalProps.onUserEdit?.();
+    setIgnoredKeys((prev) => new Set(prev).add(valueToKey(getOptionValue(option))));
     if (isMultiSelectTree && menuTree) {
       commitTree(toggleTreeSelection(menuTree, selectedKeys, valueToKey(getOptionValue(option)), true, disabledKeySet));
       return;
