@@ -232,6 +232,8 @@ export type { AvatarCellAvatar } from "./components/Table/components/cells/avata
 export { dateCell } from "./components/Table/components/cells/dateCell";
 export { tagsCell } from "./components/Table/components/cells/tagsCell";
 export type { TagsCellOpts, TagsCellSingleTag, TagsCellTag } from "./components/Table/components/cells/tagsCell";
+export { lockupCell } from "./components/Table/components/cells/lockupCell";
+export type { LockupCellLockup } from "./components/Table/components/cells/lockupCell";
 export type {
   CompanionConfig,
   CompanionContent,

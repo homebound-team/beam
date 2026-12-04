@@ -8,6 +8,7 @@ import { Icon } from "src/components/Icon";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
 import { avatarCell } from "src/components/Table/components/cells/avatarCell";
 import { dateCell } from "src/components/Table/components/cells/dateCell";
+import { lockupCell } from "src/components/Table/components/cells/lockupCell";
 import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import { progressCell } from "src/components/Table/components/cells/progressCell";
 import { tagsCell } from "src/components/Table/components/cells/tagsCell";
@@ -975,6 +976,8 @@ const kitchen = "Kitchen remodel";
 /** One column per builder. A new builder adds its own column here. */
 type CellAlignmentRows = SimpleHeaderAndData<{ id: string; text: string }>;
 const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
+  // First, since a lockup usually identifies the row.
+  column<CellAlignmentRows>({ header: "lockupCell", data: () => lockupCell(kendall) }),
   column<CellAlignmentRows>({ header: "textCell", data: ({ text }) => textCell(text) }),
   column<CellAlignmentRows>({
     header: "textCell (status, link, icon)",
@@ -1127,6 +1130,15 @@ const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Single primary (neutral)", cell: () => tagsCell({ text: "Archived", variant: "primary" }) },
 ];
 
+const kendall = { imgSrc: "plan-exterior.png", title: "The Kendall", description: "Single Family" };
+const lockupCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Title and description", cell: () => lockupCell(kendall) },
+  { variant: "Title only", cell: () => lockupCell({ imgSrc: kendall.imgSrc, title: kendall.title }) },
+  { variant: "Long text", cell: () => lockupCell({ ...kendall, title: longText, description: longText }) },
+  { variant: "Empty", cell: () => lockupCell(null) },
+  { variant: "AI mode", cell: () => lockupCell(kendall, { aiMode: true }) },
+];
+
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
   simpleHeader,
   ...Object.entries({
@@ -1138,6 +1150,7 @@ const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
     avatarCell: avatarCellVariants,
     dateCell: dateCellVariants,
     tagsCell: tagsCellVariants,
+    lockupCell: lockupCellVariants,
   })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),
