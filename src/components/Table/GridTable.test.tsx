@@ -1671,6 +1671,35 @@ describe("GridTable", () => {
       expect(within(cell(r, 1, 2)).getByTestId("rowActions")).toBeInTheDocument();
     });
 
+    it("shows a menu action as an icon that opens its own menu", async () => {
+      // Given an "Add" menu action and two regular actions on desktop
+      const onAddLabor = vi.fn();
+      const add = {
+        icon: "plus" as const,
+        label: "Add",
+        actions: [
+          { icon: "wrench" as const, label: "Add Labor", onClick: onAddLabor },
+          { icon: "cube" as const, label: "Add Material", onClick: noop },
+        ],
+      };
+      const r = await render(
+        <GridTable<Row>
+          columns={[nameColumn, valueColumn, rowActionsColumn<Row>({ data: { actions: [edit, remove, add] } })]}
+          rows={actionRows}
+        />,
+        withRouter(),
+      );
+      // Then the first action and the menu action are icons, and the last action takes the "overflow" menu's slot
+      expect(within(cell(r, 1, 2)).getByTestId("edit")).toBeInTheDocument();
+      expect(within(cell(r, 1, 2)).getByTestId("delete")).toBeInTheDocument();
+      expect(within(cell(r, 1, 2)).queryByTestId("rowActions")).toBeNull();
+      // When opening the menu action and picking an item
+      click(within(cell(r, 1, 2)).getByTestId("add"));
+      click(r.add_addLabor);
+      // Then that item's action runs
+      expect(onAddLabor).toHaveBeenCalled();
+    });
+
     it("gives each kind its own config, and leaves unlisted kinds empty", async () => {
       // Given parents that can be edited, children that can be deleted, and grandchildren that aren't listed
       const nestedNameColumn: GridColumn<NestedRow> = {

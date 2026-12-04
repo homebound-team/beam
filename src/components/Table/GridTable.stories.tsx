@@ -706,6 +706,8 @@ export function InteractiveGroupRowPinning() {
  * A `rowActionsColumn` with different actions per row kind, and the pin just before the "overflow" menu.
  * Up to 3 buttons (the pin and the "overflow" menu included), or just the pin and menu on phone-sized screens.
  * A lone leftover action shows as an icon in the menu's place, so the menu never holds just one action.
+ * Grandchildren have an "Add" menu action: always an icon, opening its own menu, never moved into the "overflow" menu.
+ * They aren't pinnable, so "Add" and "Delete" fit the 2 buttons phone-sized screens have room for.
  * `add` rows aren't listed, so their cell is empty.
  */
 export const RowActions = newStory(
@@ -736,7 +738,7 @@ export const RowActions = newStory(
       })),
     ];
     const actionsColumn = rowActionsColumn<NestedRow>({
-      pinnable: ["parent", "child", "grandChild"],
+      pinnable: ["parent", "child"],
       parent: (_data, { row }) => ({
         actions: [
           { icon: "plus", label: "Add child", onClick: () => action("add child")(row.id), overflowOnly: true },
@@ -752,7 +754,17 @@ export const RowActions = newStory(
         ],
       }),
       grandChild: (_data, { row }) => ({
-        actions: [{ icon: "trash", label: "Delete", onClick: () => action("delete")(row.id), destructive: true }],
+        actions: [
+          {
+            icon: "plus",
+            label: "Add",
+            actions: [
+              { icon: "wrench", label: "Add Labor", onClick: () => action("add labor")(row.id) },
+              { icon: "cube", label: "Add Material", onClick: () => action("add material")(row.id) },
+            ],
+          },
+          { icon: "trash", label: "Delete", onClick: () => action("delete")(row.id), destructive: true },
+        ],
       }),
     });
     return <GridTable columns={[collapseColumn<NestedRow>(), nameColumn, actionsColumn]} rows={rows} />;
