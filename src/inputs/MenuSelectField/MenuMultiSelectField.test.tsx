@@ -543,6 +543,22 @@ describe("MenuMultiSelectField", () => {
       expect(r.query.color_originalValue).toBeNull();
     });
 
+    it("drops an ignored value from the list when the user removes it", async () => {
+      // Given Red, Blue, and Green on record and a proposal that removes Blue
+      const r = await render(
+        <MultiHarness initial={["r", "b", "g"]} proposedValues={["r", "g"]} selectionView="selectionList" />,
+      );
+      // When ignoring the removal of Blue, then removing Blue as a normal pill
+      click(r.selectedOptionPillList_pill_ignore);
+      click(r.selectedOptionPillList_pill_remove_2);
+      // Then Blue is gone rather than listed again as an AI removal
+      expect(r.query.selectedOptionPillList_pill_ignore).toBeNull();
+      expect(r.getAllByTestId("selectedOptionPillList_pill_remove")).toHaveLength(2);
+      expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("Red");
+      expect(r.selectedOptionPillList_pill_value_1).toHaveTextContent("Green");
+      expect(r.query.selectedOptionPillList_pill_value_2).toBeNull();
+    });
+
     it("lists no removed pills when the proposal removes nothing", async () => {
       // Given a proposal that only adds a value
       const r = await render(
