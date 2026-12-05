@@ -32,6 +32,34 @@ export default defineConfig({
       files: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx", "src/**/*.d.ts"],
       rules: { "no-restricted-imports": "off" },
     },
+    {
+      // The negated entries are the only src modules the Storybook config may import.
+      files: [".storybook/**/*"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                group: [
+                  "src",
+                  "src/**",
+                  "../src",
+                  "../src/**",
+                  "!../src/Css",
+                  "!../src/css",
+                  "!../src/css/CssReset",
+                  "!../src/components",
+                  "!../src/components/ContrastScope",
+                ],
+                message:
+                  "Chromatic re-captures every story when a module imported by the Storybook config changes, which is slow and costs money. Import the symbol from the module that declares it, never from the src barrel. If that module is not allowed in oxlint.config.ts, add it there only if every story should re-capture when it changes.",
+              },
+            ],
+          },
+        ],
+      },
+    },
   ],
   rules: {
     // Under `verbatimModuleSyntax`, `import { type A } from "x"` still emits `import "x"`, which breaks

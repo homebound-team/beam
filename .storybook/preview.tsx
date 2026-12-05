@@ -3,8 +3,9 @@ import { Preview } from "@storybook/react-vite";
 import { configure } from "mobx";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import "virtual:truss.css";
-import { CssReset, Tokens } from "../src";
 import { contrastDataTheme } from "../src/components/ContrastScope";
+import { Tokens } from "../src/Css";
+import { CssReset } from "../src/css/CssReset";
 import beamTheme from "./beamTheme";
 import "./docs.css";
 
