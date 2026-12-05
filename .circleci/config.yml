@@ -80,7 +80,7 @@ commands:
 
 jobs:
   build:
-    resource_class: "xlarge"
+    resource_class: arm.large.gen2
     docker:
       - <<: *node-image
     steps:
@@ -96,6 +96,7 @@ jobs:
       - run: yarn test
 
   validate-code:
+    resource_class: arm.medium.gen2
     docker:
       - <<: *node-image
     steps:
@@ -105,7 +106,7 @@ jobs:
           command: yarn lint:ci
 
   publish:
-    resource_class: "xlarge"
+    resource_class: arm.large.gen2
     docker:
       - <<: *node-image
     steps:
@@ -120,7 +121,7 @@ jobs:
             yarn semantic-release
 
   chromatic:
-    resource_class: "xlarge"
+    resource_class: arm.large.gen2
     parameters:
       flags:
         type: string
