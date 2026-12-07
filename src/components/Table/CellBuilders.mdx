@@ -1,0 +1,215 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta />
+
+# Cell Builders
+
+<p className="sbdocs-figma">
+  <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=1622-788">
+    <img src="FigmaLogo.png" alt="" />
+    Table Cells
+  </a>
+</p>
+
+Cell builders return a `GridCellContent` for a column's `data`, so the same kind of value looks and behaves the same in every table. Each one handles its own typography, wrapping, empty value, sorting and filtering value, and card view slot. Reach for one before writing custom cell content.
+
+```tsx
+const columns: GridColumn<Row>[] = [
+  column<Row>({
+    header: "Plan",
+    data: ({ name, photoUrl, productType }) => lockupCell({ imgSrc: photoUrl, title: name, description: productType }),
+  }),
+  column<Row>({ header: "Owner", data: ({ owner }) => avatarCell(owner) }),
+  column<Row>({ header: "Rooms", data: ({ rooms }) => tagsCell(rooms) }),
+  numericColumn<Row>({ header: "Budget", data: ({ budgetInCents }) => priceCell(budgetInCents) }),
+];
+```
+
+## Choosing a builder
+
+<table>
+  <thead>
+    <tr>
+      <th>Builder</th>
+      <th>Use it for</th>
+      <th>Figma</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <code>lockupCell</code>
+      </td>
+      <td>
+        Identifying the row with a photo, title and optional description, e.g. a plan's elevation, name and product
+        type. It's always the table's first column. Without a photo, use a <code>textCell</code>.
+      </td>
+      <td>
+        <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=4881-4645">Photo + Text</a>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>textCell</code>
+      </td>
+      <td>
+        Any plain text, e.g. a name or a description. <strong>It's also the status cell:</strong> pass{" "}
+        <code>status</code>, e.g. <code>"success"</code>, for a colored dot before the text, which also becomes the
+        card's status tag. It can also link to another page, or show an icon after the text, like a warning with a
+        tooltip.
+      </td>
+      <td>
+        <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=2400-10477">Text</a>,{" "}
+        <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=2400-10832">Status</a>,{" "}
+        <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=2400-10641">Icon</a>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>numberCell</code>
+      </td>
+      <td>Counts and quantities. Left-aligned, unlike money and percentages.</td>
+      <td rowSpan={3}>
+        <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=2400-10504">Number</a>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>priceCell</code>
+      </td>
+      <td>
+        Money, in cents. Pass <code>delta</code> to show the change from an earlier value, e.g. the last revision.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>percentCell</code>
+      </td>
+      <td>
+        Whole percentages, e.g. <code>12</code> for 12%. Also takes a <code>delta</code>.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>progressCell</code>
+      </td>
+      <td>How complete something is, from 0 to 100, as a progress bar.</td>
+      <td>
+        <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=2401-163">Progress</a>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>dateCell</code>
+      </td>
+      <td>Calendar dates, e.g. a start date. It shows the day only, never a time.</td>
+      <td>
+        <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=2400-10477">Text</a>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>avatarCell</code>
+      </td>
+      <td>
+        The people on a row, e.g. its owner or assignees. One person shows their avatar and name, several show an avatar
+        group.
+      </td>
+      <td>
+        <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=2400-10671">Avatar</a>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>tagsCell</code>
+      </td>
+      <td>
+        A list of labels, e.g. a project's rooms or trades, as secondary tags. A single tag can be primary, e.g. a
+        status.
+      </td>
+      <td>
+        <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=2401-288">Tag</a>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>fieldCell</code>
+      </td>
+      <td>
+        An editable cell. Wrap the field, e.g. a <code>BoundTextField</code>, so it lines up with the text cells beside
+        it.
+      </td>
+      <td>
+        <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=1624-890">Text Input</a>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+## Behaviors
+
+- **Empty values:** `null` and `undefined` (and `""` for text) render the table's `emptyCell` ("-"), and hide any decorations like a link or status dot.
+- **Wrapping:** flexible rows wrap the text, breaking long words if needed. Fixed rows keep it to one line and show the full text on hover. `tagsCell` wraps its tags onto more lines in flexible rows, and shrinks them to fit one line in fixed rows.
+- **Sorting, filtering and CSV** use the cell's `value`, which is the text shown, e.g. the title of a `lockupCell` or the names in an `avatarCell`. Number and date cells also set a `sortValue`, so they sort numerically and chronologically.
+- **Links:** a `textCell` with `onClick` is left out of the row's `rowLink` / `onClick`, so links don't nest. The rest of the row stays clickable.
+- **Card view:** builders fill the card's slots where they can, e.g. a `textCell` status becomes the card's status tag and a `progressCell` its progress bar.
+
+Every builder's last argument takes the common options, passed straight through to the cell:
+
+<table>
+  <thead>
+    <tr>
+      <th>Option</th>
+      <th>Details</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <code>tooltip</code>
+      </td>
+      <td>A tooltip for the whole cell.</td>
+    </tr>
+    <tr>
+      <td>
+        <code>sticky</code>
+      </td>
+      <td>
+        <code>"left"</code> or <code>"right"</code> keeps the cell in place when the table scrolls horizontally.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>colspan</code>
+      </td>
+      <td>How many columns the cell spans.</td>
+    </tr>
+    <tr>
+      <td>
+        <code>css</code>
+      </td>
+      <td>Styles for this cell only, e.g. a border.</td>
+    </tr>
+    <tr>
+      <td>
+        <code>aiMode</code>
+      </td>
+      <td>
+        Gives the cell's text the AI treatment, e.g. for an AI-suggested value. <code>tagsCell</code> marks individual
+        tags instead.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <code>cardSlot</code>
+      </td>
+      <td>
+        Overrides what the cell shows in card view. <code>progressCell</code> doesn't take it.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+## How to use
+
+The **Table QA → Cell Builders** story shows every builder's variants (empty, long text, AI mode, etc.), then every builder side by side, to check they line up on the first line of text.
