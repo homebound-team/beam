@@ -1,4 +1,6 @@
+import type { GridRowAction, GridRowMenuAction } from "src/components/Table/types";
 import { splitRowActions } from "src/components/Table/utils/rowActions";
+import { noop } from "src/utils/helpers";
 
 describe("splitRowActions", () => {
   // `RowActionsCell` passes 2 icon slots (the pin included) on desktop and tablet, and 0 on phone-sized screens.
@@ -6,17 +8,18 @@ describe("splitRowActions", () => {
   const desktop = 2;
   const phone = 0;
 
-  const action = (label: string, overflowOnly?: boolean) => ({ label, overflowOnly });
+  const action = (label: string, overflowOnly?: boolean): GridRowAction => ({
+    icon: "pencil",
+    label,
+    onClick: noop,
+    overflowOnly,
+  });
   const edit = action("Edit");
   const duplicate = action("Duplicate");
   const remove = action("Delete");
 
   /** The split as labels, so a failure reads as which actions landed where. */
-  function split(
-    actions: (ReturnType<typeof action> | { label: string; actions: unknown[] })[],
-    pinnable: boolean,
-    visibleCount: number,
-  ) {
+  function split(actions: (GridRowAction | GridRowMenuAction)[], pinnable: boolean, visibleCount: number) {
     const { icons, menu } = splitRowActions(actions, pinnable, visibleCount);
     return { icons: icons.map((a) => a.label), menu: menu.map((a) => a.label) };
   }
@@ -79,7 +82,7 @@ describe("splitRowActions", () => {
   });
 
   describe("menu actions", () => {
-    const add = { label: "Add", actions: [] };
+    const add: GridRowMenuAction = { icon: "plus", label: "Add", actions: [] };
 
     it("keeps a menu action as an icon, and gives it one of the icon slots", () => {
       // Given a menu action listed last, two regular actions, and a pin on desktop

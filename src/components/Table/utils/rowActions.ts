@@ -1,6 +1,12 @@
 import type { GridDataRow } from "src/components/Table/components/Row";
 import type { GridTableApi } from "src/components/Table/GridTableApi";
-import type { GridRowAction, GridRowActionsConfig, Kinded, RowActionsColumnDef } from "src/components/Table/types";
+import type {
+  GridRowAction,
+  GridRowActionsConfig,
+  GridRowMenuAction,
+  Kinded,
+  RowActionsColumnDef,
+} from "src/components/Table/types";
 import { reservedRowKinds } from "src/components/Table/utils/utils";
 
 export const beamRowActionsColumnId = "beamRowActionsColumn";
@@ -19,7 +25,7 @@ export function rowActionsSlotsFor(breakpoints: { sm: boolean }): number {
 }
 
 /** Whether `action` opens its own menu (a `GridRowMenuAction`) instead of running on click. */
-export function isRowMenuAction<A extends object>(action: A): action is Extract<A, { actions: unknown[] }> {
+export function isRowMenuAction(action: GridRowAction | GridRowMenuAction): action is GridRowMenuAction {
   return "actions" in action;
 }
 
@@ -38,15 +44,15 @@ export function isRowMenuAction<A extends object>(action: A): action is Extract<
  * The menu never holds just one action: a lone leftover action (`overflowOnly` or not) takes the menu's slot as an
  * icon instead. So without the pin on phone-sized screens, a single action is an icon, and two or more all go in the menu.
  */
-export function splitRowActions<A extends Pick<GridRowAction, "overflowOnly"> | { actions: unknown[] }>(
-  actions: A[],
+export function splitRowActions(
+  actions: (GridRowAction | GridRowMenuAction)[],
   pinnable: boolean,
   visibleCount: number,
-): { icons: A[]; menu: Exclude<A, { actions: unknown[] }>[] } {
-  const regular = actions.filter((a): a is Exclude<A, { actions: unknown[] }> => !isRowMenuAction(a));
+): { icons: (GridRowAction | GridRowMenuAction)[]; menu: GridRowAction[] } {
+  const regular = actions.filter((a): a is GridRowAction => !isRowMenuAction(a));
   const menuActionCount = actions.length - regular.length;
   const fits = Math.max(0, visibleCount - (pinnable ? 1 : 0) - menuActionCount);
-  const regularIcons: A[] = regular.filter((a) => !a.overflowOnly).slice(0, fits);
+  const regularIcons: (GridRowAction | GridRowMenuAction)[] = regular.filter((a) => !a.overflowOnly).slice(0, fits);
   const menu = regular.filter((a) => !regularIcons.includes(a));
   if (menu.length === 1) return { icons: actions, menu: [] };
   return { icons: actions.filter((a) => isRowMenuAction(a) || regularIcons.includes(a)), menu };
