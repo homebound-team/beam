@@ -1,4 +1,6 @@
+import type { GridRowAction, GridRowMenuAction } from "src/components/Table/types";
 import { splitRowActions } from "src/components/Table/utils/rowActions";
+import { noop } from "src/utils/helpers";
 
 describe("splitRowActions", () => {
   // `RowActionsCell` passes 2 icon slots (the pin included) on desktop and tablet, and 0 on phone-sized screens.
@@ -6,13 +8,18 @@ describe("splitRowActions", () => {
   const desktop = 2;
   const phone = 0;
 
-  const action = (label: string, overflowOnly?: boolean) => ({ label, overflowOnly });
+  const action = (label: string, overflowOnly?: boolean): GridRowAction => ({
+    icon: "pencil",
+    label,
+    onClick: noop,
+    overflowOnly,
+  });
   const edit = action("Edit");
   const duplicate = action("Duplicate");
   const remove = action("Delete");
 
   /** The split as labels, so a failure reads as which actions landed where. */
-  function split(actions: ReturnType<typeof action>[], pinnable: boolean, visibleCount: number) {
+  function split(actions: (GridRowAction | GridRowMenuAction)[], pinnable: boolean, visibleCount: number) {
     const { icons, menu } = splitRowActions(actions, pinnable, visibleCount);
     return { icons: icons.map((a) => a.label), menu: menu.map((a) => a.label) };
   }
@@ -72,6 +79,34 @@ describe("splitRowActions", () => {
     // And a single action is an icon instead of a one-item menu, with or without a pin
     expect(split([edit], false, phone)).toEqual({ icons: ["Edit"], menu: [] });
     expect(split([edit], true, phone)).toEqual({ icons: ["Edit"], menu: [] });
+  });
+
+  describe("menu actions", () => {
+    const add: GridRowMenuAction = { icon: "plus", label: "Add", actions: [] };
+
+    it("keeps a menu action as an icon, and gives it one of the icon slots", () => {
+      // Given a menu action listed last, two regular actions, and a pin on desktop
+      // Then the menu action is an icon in its listed order, and both regular actions go in the menu
+      // (the menu action and the pin take both icon slots)
+      expect(split([edit, remove, add], true, desktop)).toEqual({ icons: ["Add"], menu: ["Edit", "Delete"] });
+    });
+
+    it("lets regular actions fill the slots the menu action leaves", () => {
+      // Given a menu action and two regular actions without a pin on desktop
+      // Then the menu action and the first regular action are icons, and the lone leftover takes the menu's slot
+      expect(split([add, edit, remove], false, desktop)).toEqual({ icons: ["Add", "Edit", "Delete"], menu: [] });
+      // And a third regular action puts both leftovers in the menu
+      expect(split([add, edit, duplicate, remove], false, desktop)).toEqual({
+        icons: ["Add", "Edit"],
+        menu: ["Duplicate", "Delete"],
+      });
+    });
+
+    it("keeps a menu action as an icon on phone-sized screens, even past the column's slots", () => {
+      // Given a menu action, two regular actions, and a pin on a phone-sized screen
+      // Then the menu action is still an icon, with the regular actions in the menu
+      expect(split([add, edit, remove], true, phone)).toEqual({ icons: ["Add"], menu: ["Edit", "Delete"] });
+    });
   });
 
   it("has nothing to split without actions", () => {
