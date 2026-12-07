@@ -29,7 +29,7 @@ import {
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { emptyCell } from "src/components/Table/utils/utils";
 import { Tag } from "src/components/Tag";
-import { Css, Palette, Tokens } from "src/Css";
+import { Css, Palette } from "src/Css";
 import { BoundDateField } from "src/forms/BoundDateField";
 import { BoundMenuMultiSelectField } from "src/forms/BoundMenuMultiSelectField";
 import { BoundMenuSelectField } from "src/forms/BoundMenuSelectField";
@@ -1156,8 +1156,16 @@ const subTextVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "dateCell", cell: () => dateCell(jan2, { subText: "Due in 3 days" }) },
   { variant: "tagsCell", cell: () => tagsCell(roomTags.slice(0, 2), { subText: "2 rooms" }) },
   {
-    variant: "Custom content",
-    cell: () => ({ content: kitchen, subText: <span css={Css.color(Tokens.TextLinkDefault).$}>2 open RFIs</span> }),
+    variant: "Custom content (status)",
+    cell: () => ({
+      content: kitchen,
+      subText: (
+        <span css={Css.df.aic.gap1.$}>
+          <span aria-hidden css={Css.sqPx(8).br100.fs0.bgColor(Palette.Orange600).$} />
+          Pending approval
+        </span>
+      ),
+    }),
   },
 ];
 
