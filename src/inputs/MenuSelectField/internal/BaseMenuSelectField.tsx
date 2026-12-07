@@ -70,11 +70,13 @@ export function BaseMenuSelectField<O, V extends Value>(props: MenuSelectControl
       selectionView={selectionView}
     />
   );
+  // A caption heads its own pills, so it sits farther from the field (16px) than from them (8px).
+  const captioned = !!selectionList[0]?.caption;
 
   return (
     <>
       {selectionView === "selectionList" ? (
-        <div css={Css.df.fdc.gap1.w100.$}>
+        <div css={Css.df.fdc.gap1.w100.if(captioned).gap2.$}>
           {fieldTrigger}
           {selectionList.length > 0 && (
             <div css={Css.df.fdc.gap2.$}>
