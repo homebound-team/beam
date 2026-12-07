@@ -172,7 +172,7 @@ export const ResponsiveDisplay = newStory(
       [filterCount],
     );
     const layoutState = useGridTableLayoutState<ResponsiveFilter>({
-      persistedFilter: filterCount
+      filter: filterCount
         ? { filterDefs: responsiveFilterDefs, storageKey: `table-actions-responsive-${filterCount}` }
         : undefined,
       search: hasSearch ? "client" : undefined,

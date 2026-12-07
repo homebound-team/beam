@@ -25,8 +25,8 @@ import type { GridColumn } from "src/components/Table/types";
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { Css } from "src/Css";
 import { jan1, jan19 } from "src/forms/formStateDomain";
+import { useFilter } from "src/hooks/useFilter";
 import { useGroupBy } from "src/hooks/useGroupBy";
-import { usePersistedFilter } from "src/hooks/usePersistedFilter";
 import type { NestedOption } from "src/inputs/TreeSelectField/utils";
 import type { HasIdAndName } from "src/types";
 import { safeEntries } from "src/utils/helpers";
@@ -74,7 +74,7 @@ export function GroupBy(args: { vertical: boolean | undefined; numberOfInlineFil
       }),
     };
   }, []);
-  const { setFilter, filter } = usePersistedFilter<ProjectFilter>({
+  const { setFilter, filter } = useFilter<ProjectFilter>({
     storageKey: "GroupBy",
     filterDefs,
   });
@@ -194,7 +194,7 @@ function TestFilterPage({ vertical = false, numberOfInlineFilters = 4 }) {
     };
   }, []);
 
-  const { setFilter, filter } = usePersistedFilter<ProjectFilter>({
+  const { setFilter, filter } = useFilter<ProjectFilter>({
     storageKey: "storybookFilter",
     filterDefs,
   });

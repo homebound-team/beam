@@ -209,7 +209,7 @@ export function GridTableLayoutExample({
   const { openRightPane } = useRightPaneActions();
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: {
+    filter: {
       filterDefs,
       storageKey,
     },

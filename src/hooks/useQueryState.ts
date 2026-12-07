@@ -7,7 +7,7 @@ export type UseQueryState<V> = [V, (value: V) => void];
  * Very similar to `useState` but persists in the query string.
  *
  * It currently doesn't fallback on session storage, which maybe it should if
- * this is used for group bys, b/c that is what usePersistedFilter does.
+ * this is used for group bys, b/c that is what useFilter does.
  *
  * Also only supports string values right now.
  */

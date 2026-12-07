@@ -73,7 +73,7 @@ describe("CheckboxFilter", () => {
     const r = await render(
       <TestFilter
         checkboxFilter={{}}
-        // That has a persisted value coming in from usePersistedFilter
+        // That has a persisted value coming in from useFilter
         persistedValue={true}
       />,
     );

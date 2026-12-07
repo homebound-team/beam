@@ -33,7 +33,7 @@ export type Filter<V> = {
 
   hideLabelInModal?: boolean;
 
-  /** The default value to use in `usePersistedFilter` for creating the initial filter. */
+  /** The default value to use in `useFilter` for creating the initial filter. */
   defaultValue: V | undefined;
 
   /**

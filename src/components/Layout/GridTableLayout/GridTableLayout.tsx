@@ -1,6 +1,7 @@
 import React, { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "src/components/Button";
 import type { ButtonGroupButton } from "src/components/ButtonGroup";
+import type { FilterDefs } from "src/components/Filters/types";
 import { getActiveFilterCount } from "src/components/Filters/utils";
 import type { HeaderAction } from "src/components/Headers/HeaderActions";
 import {
@@ -26,8 +27,8 @@ import { type GridStyle, type GridStyleDef, isGridStyleDef } from "src/component
 import type { GridTableXss, Kinded } from "src/components/Table/types";
 import type { Only } from "src/Css";
 import { useComputed } from "src/hooks/useComputed";
+import { useFilter, type UseFilterProps } from "src/hooks/useFilter";
 import { useGroupBy } from "src/hooks/useGroupBy";
-import { usePersistedFilter, type UsePersistedFilterProps } from "src/hooks/usePersistedFilter";
 import { useSessionStorage } from "src/hooks/useSessionStorage";
 import { useContentInsetHandled } from "src/layouts/ContentInsetContext";
 import { useTestIds } from "src/utils/useTestIds";
@@ -83,6 +84,8 @@ export type GridTableLayoutProps<
    * card outside the table calling `layoutState.setFilter`). Waits for a query table to finish loading the new rows.
    */
   scrollToTopOnFilterChange?: boolean;
+  /** Opens the filter panel on first render, e.g. when the table needs a filter before it shows rows. Has no effect while the filters sit inline in the toolbar. */
+  defaultFiltersExpanded?: boolean;
 };
 
 /**
@@ -131,6 +134,7 @@ function GridTableLayoutComponent<
     emptyFallback: layoutEmptyFallback,
     withRightPane,
     scrollToTopOnFilterChange = false,
+    defaultFiltersExpanded = false,
   } = props;
 
   const tid = useTestIds(props);
@@ -223,6 +227,7 @@ function GridTableLayoutComponent<
       viewModeToggle={viewModeToggle}
       selectionSummary={selectionSummary}
       bulkCta={bulkCta}
+      defaultFiltersExpanded={defaultFiltersExpanded}
     />
   );
 
@@ -324,19 +329,21 @@ function validateColumns(columns: readonly { id?: string; name?: string }[]): vo
  * * `server` search will return `searchString` as a debounced search string to query the server.
  */
 export function useGridTableLayoutState<F extends Record<string, unknown>>({
-  persistedFilter,
+  filter: filterProps,
   persistedColumns,
   search,
   groupBy: maybeGroupBy,
 }: {
-  persistedFilter?: UsePersistedFilterProps<F>;
+  /** Filter definitions. Add a `storageKey` to persist them in session storage and the query string. */
+  filter?: UseFilterProps<F>;
   persistedColumns?: { storageKey: string };
   search?: "client" | "server";
   groupBy?: Record<string, string>;
 }) {
-  // Because we can't conditionally render a hook, we still call it with a fallback value.
-  const filterFallback = { filterDefs: {}, storageKey: "unset-filter" } as UsePersistedFilterProps<F>;
-  const { filter, setFilter } = usePersistedFilter<F>(persistedFilter ?? filterFallback);
+  const { filter, setFilter } = useFilter<F>({
+    filterDefs: filterProps?.filterDefs ?? ({} as FilterDefs<F>),
+    storageKey: filterProps?.storageKey,
+  });
   const groupBy = useGroupBy(maybeGroupBy ?? { none: "none" });
 
   const { inModal } = useModalContext();
@@ -361,7 +368,7 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
   return {
     filter,
     setFilter,
-    filterDefs: persistedFilter?.filterDefs,
+    filterDefs: filterProps?.filterDefs,
     searchString,
     setSearchString,
     search,

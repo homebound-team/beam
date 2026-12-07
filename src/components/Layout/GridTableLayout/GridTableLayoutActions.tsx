@@ -75,6 +75,8 @@ type GridTableLayoutActionsProps<
   selectionSummary?: boolean;
   /** Shows the bulk action button while any rows are selected, in place of the selection summary pill. */
   bulkCta?: GridTableBulkCta<R>;
+  /** Opens the filter panel on first render. */
+  defaultFiltersExpanded?: boolean;
 };
 
 function GridTableLayoutActionsComponent<
@@ -101,6 +103,7 @@ function GridTableLayoutActionsComponent<
     viewModeToggle,
     selectionSummary = false,
     bulkCta,
+    defaultFiltersExpanded = false,
   } = props;
   const testId = useTestIds(props, "gridTableLayoutActions");
   // Separate prefix so inline filter controls match FilterPanel's `filter_*` test ids.
@@ -124,7 +127,7 @@ function GridTableLayoutActionsComponent<
   // An inset ancestor (e.g. CenteredLayout) already pads us in from the viewport edge.
   const withPagePadding = inDocumentScrollLayout && !insetHandled;
   const [showSearch, setShowSearch] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(defaultFiltersExpanded);
 
   const [{ search: initialValue }, setQueryParams] = useQueryParams({ search: StringParam });
   // A modal table must not read or write the page's `search` query param.

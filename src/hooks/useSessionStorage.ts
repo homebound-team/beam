@@ -2,16 +2,18 @@ import { useCallback, useState } from "react";
 
 type UseSessionStorage<T> = [T, (value: T) => void];
 
-export function useSessionStorage<T>(key: string, defaultValue: T): UseSessionStorage<T> {
+/** Keeps state in session storage under `key`. An `undefined` key keeps the state in memory only. */
+export function useSessionStorage<T>(key: string | undefined, defaultValue: T): UseSessionStorage<T> {
   let hasSessionStorage = false;
   try {
     hasSessionStorage = !!window.sessionStorage;
-  } catch (e) {
+  } catch {
     // Catch errors if browser storage access is denied
   }
+  const persist = hasSessionStorage && key !== undefined;
 
   const [state, setState] = useState(() => {
-    if (!hasSessionStorage) {
+    if (!persist) {
       return defaultValue;
     }
     const parsed = getParsedStorage(key);
@@ -24,12 +26,12 @@ export function useSessionStorage<T>(key: string, defaultValue: T): UseSessionSt
 
   const setAndSave = useCallback(
     (value: T) => {
-      if (hasSessionStorage && value) {
+      if (persist && value) {
         sessionStorage.setItem(key, JSON.stringify(value));
       }
       setState(value);
     },
-    [hasSessionStorage, key],
+    [persist, key],
   );
 
   return [state, setAndSave];
@@ -39,7 +41,7 @@ function getParsedStorage(key: string) {
   try {
     const storedString = sessionStorage.getItem(key);
     return storedString && JSON.parse(storedString);
-  } catch (e) {
+  } catch {
     sessionStorage.removeItem(key);
   }
 }
