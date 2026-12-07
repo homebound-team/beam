@@ -142,9 +142,10 @@ export type GridRowAction = {
 /**
  * An icon in a `rowActionsColumn` that opens its own menu of actions, i.e. a "+" that adds one of several kinds of item.
  *
- * It's always an icon, never moved into the "overflow" menu, and takes one of the column's button slots, so fewer
- * regular actions show as icons next to it. Phone-sized screens have room for only 2 buttons, so a row with this,
- * the pin, and an "overflow" menu draws one more than fits; design is expected to avoid that.
+ * It's always an icon, never moved into the "overflow" menu (which doesn't support submenus yet), and takes one of
+ * the column's button slots, so fewer regular actions show as icons next to it. So a row can draw more buttons than
+ * the column fits (i.e. this, the pin, and the "overflow" menu on phone-sized screens, which have room for only 2),
+ * and the extra buttons overflow the cell. Design is expected to avoid that for now.
  */
 export type GridRowMenuAction = {
   icon: IconProps["icon"];

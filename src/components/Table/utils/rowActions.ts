@@ -29,7 +29,11 @@ export function isRowMenuAction<A extends object>(action: A): action is Extract<
  * and go straight to the menu; the rest fill the icons in order.
  *
  * Menu actions (`GridRowMenuAction`s) are like the pin: always icons, in their listed order, taking icon slots first,
- * even past `visibleCount`.
+ * even past `visibleCount`. They never move into the "overflow" menu, because it doesn't support submenus yet.
+ *
+ * So a row can draw more buttons than the column is sized for (`rowActionsSlotsFor`), i.e. a menu action, the pin,
+ * and the "overflow" menu on phone-sized screens, or several menu actions on any screen, and the extra buttons
+ * overflow the cell. For now we leave it to design to avoid those combinations rather than handling them here.
  *
  * The menu never holds just one action: a lone leftover action (`overflowOnly` or not) takes the menu's slot as an
  * icon instead. So without the pin on phone-sized screens, a single action is an icon, and two or more all go in the menu.
