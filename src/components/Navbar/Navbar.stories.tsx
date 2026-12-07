@@ -15,9 +15,9 @@ import {
   withRouter,
 } from "src/utils/sb";
 import { action } from "storybook/actions";
-import { userEvent, within } from "storybook/test";
 
 export default {
+  title: "Components/Navbar/Navbar",
   component: Navbar,
 } as Meta;
 
@@ -43,26 +43,6 @@ export const Example = newStory(
   navbarStoryOpts,
 );
 
-export const WithOpenNav = newStory(
-  () => (
-    <Navbar
-      brand={createBrand()}
-      items={createGlobalNavItems({ activeLabel: "Product Offerings", librariesMenuOpen: true })}
-      rightSlot={createDefaultRightSlot()}
-      user={createDefaultUser()}
-    />
-  ),
-  {
-    ...navbarStoryOpts,
-    play: async ({ canvasElement }) => {
-      const mobileMenu = within(canvasElement).queryByTestId("navbar_mobileMenu");
-      if (mobileMenu) {
-        await userEvent.click(mobileMenu);
-      }
-    },
-  },
-);
-
 function createBrand() {
   return (
     <Link to="/">
@@ -71,13 +51,13 @@ function createBrand() {
   );
 }
 
-function createGlobalNavItems(opts?: { activeLabel?: string; librariesMenuOpen?: boolean }): AppNavItem[] {
+function createGlobalNavItems(opts?: { activeLabel?: string }): AppNavItem[] {
   const activeLabel = opts?.activeLabel;
   return [
     { label: "Dashboard", onClick: "/", active: activeLabel === "Dashboard" },
     { label: "Projects", onClick: "/projects", active: activeLabel === "Projects" },
     { label: "Finances", onClick: "/finances", active: activeLabel === "Finances" },
-    createLibrariesLinkGroup({ menuOpen: opts?.librariesMenuOpen }, activeLabel),
+    createLibrariesLinkGroup(activeLabel),
     { label: "Trades", onClick: "/trades", active: activeLabel === "Trades" },
     { label: "Group Commitments", onClick: "/group-commitments", active: activeLabel === "Group Commitments" },
     { label: "Change Log", onClick: "/change-log", active: activeLabel === "Change Log" },
@@ -85,10 +65,9 @@ function createGlobalNavItems(opts?: { activeLabel?: string; librariesMenuOpen?:
   ];
 }
 
-function createLibrariesLinkGroup(opts?: { menuOpen?: boolean }, activeLabel?: string): AppNavGroup {
+function createLibrariesLinkGroup(activeLabel?: string): AppNavGroup {
   return {
     label: "Libraries",
-    defaultExpanded: opts?.menuOpen,
     items: [
       {
         section: true,

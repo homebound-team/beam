@@ -5,12 +5,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "src/components/Button";
 import { type RouteTabWithContent, TabContent, Tabs, TabsWithContent, type TabWithContent } from "src/components/Tabs";
 import { Css } from "src/Css";
-import { withBeamDecorator, withRouter } from "src/utils/sb";
+import { LabeledExamples, withBeamDecorator, withRouter } from "src/utils/sb";
 import { Icon } from "./Icon";
 import { getTabStyles } from "./Tabs";
 import { type TabValue, TestTabContent, testTabs } from "./testData";
 
 export default {
+  title: "Components/Tabs",
   component: TabsWithContent,
 
   parameters: {
@@ -57,25 +58,9 @@ export function TabBaseStates() {
   );
 }
 
-export function TabsWithJustNames() {
+export function TabsVariants() {
   const [tab, setTab] = useState<TabValue>("tab1");
-  return <TabsWithContent tabs={testTabs} onChange={setTab} selected={tab} ariaLabel="Sample Tabs" />;
-}
-
-export function TabsWithIconAndMargin() {
-  const [tab, setTab] = useState<TabValue>("tab1");
-  return (
-    <TabsWithContent
-      tabs={tabsWithIconsAndContent}
-      onChange={setTab}
-      selected={tab}
-      contentXss={Css.m3.$}
-      omitTopSpacing
-    />
-  );
-}
-
-export function TabsWithEndAdornment() {
+  const tabsWithIconsAndContent = createTabsWithIconsAndContent();
   const redCircle = <div css={Css.br8.bgRed400.sqPx(16).$} />;
   const greenCircle = <div css={Css.br8.bgGreen400.sqPx(16).$} />;
   const tabsWithAdornment: TabWithContent<TabValue>[] = [
@@ -87,9 +72,60 @@ export function TabsWithEndAdornment() {
       render: () => <TestTabContent content="Tab 2 Content" />,
     },
   ];
-  const [tab, setTab] = useState<TabValue>("tab1");
   return (
-    <TabsWithContent tabs={tabsWithAdornment} onChange={setTab} selected={tab} contentXss={Css.m3.$} omitTopSpacing />
+    <LabeledExamples
+      direction="column"
+      gap={5}
+      examples={[
+        {
+          label: "Just names",
+          children: <TabsWithContent tabs={testTabs} onChange={setTab} selected={tab} ariaLabel="Sample Tabs" />,
+        },
+        {
+          label: "Icons and content margin",
+          children: (
+            <TabsWithContent
+              tabs={tabsWithIconsAndContent}
+              onChange={setTab}
+              selected={tab}
+              contentXss={Css.m3.$}
+              omitTopSpacing
+            />
+          ),
+        },
+        {
+          label: "End adornment",
+          children: (
+            <TabsWithContent
+              tabs={tabsWithAdornment}
+              onChange={setTab}
+              selected={tab}
+              contentXss={Css.m3.$}
+              omitTopSpacing
+            />
+          ),
+        },
+        {
+          label: "Bottom border",
+          children: (
+            <div>
+              <Tabs tabs={tabsWithIconsAndContent} onChange={setTab} selected={tab} includeBottomBorder />
+              <TabContent tabs={testTabs} selected={tab} />
+            </div>
+          ),
+        },
+        {
+          label: "Separate from content",
+          children: (
+            <div>
+              <Tabs tabs={testTabs} onChange={setTab} selected={tab} />
+              <hr />
+              <TabContent tabs={testTabs} selected={tab} />
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -114,29 +150,64 @@ export function TabsWithAiMode() {
   return <TabsWithContent tabs={tabsWithAi} onChange={setTab} selected={tab} includeBottomBorder />;
 }
 
-export function TabsSeparateFromContent() {
-  const [tab, setTab] = useState<TabValue>("tab1");
-  return (
-    <div>
-      <Tabs tabs={testTabs} onChange={setTab} selected={tab} />
-      <hr />
-      <TabContent tabs={testTabs} selected={tab} />
-    </div>
-  );
-}
-
-export function TabsWithBottomBorder() {
-  const [tab, setTab] = useState<TabValue>("tab1");
-  return (
-    <div>
-      <Tabs tabs={tabsWithIconsAndContent} onChange={setTab} selected={tab} includeBottomBorder />
-      <TabContent tabs={testTabs} selected={tab} />
-    </div>
-  );
-}
-
 export function TabsAsLinks() {
   return <TestComponent />;
+}
+
+export function EdgeCases() {
+  const [selectedTab, setSelectedTab] = useState("tab1");
+  const hiddenTabs: TabWithContent<TabValue>[] = [
+    { name: "Tab 1", value: "tab1", render: () => <TestTabContent content="Tab 1 Content" /> },
+    { name: "Tab 2", value: "tab2", disabled: true, render: () => <TestTabContent content="Tab 2 Content" /> },
+    { name: "Tab 3", value: "tab3", disabled: true, render: () => <TestTabContent content="Tab 3 Content" /> },
+    { name: "Tab 4", value: "tab4", disabled: true, render: () => <TestTabContent content="Tab 4 Content" /> },
+  ];
+  const rightContentTabs: TabWithContent<TabValue>[] = [
+    {
+      name: "Tab 1",
+      value: "tab1",
+      render: () => <div css={Css.bgGray100.bt.bcGray800.p2.$}>Tab 1 Content</div>,
+    },
+    {
+      name: "Tab 2",
+      value: "tab2",
+      render: () => <div css={Css.bgGray100.bt.bcGray800.p2.$}>Tab 2 Content</div>,
+    },
+  ];
+  const right = (
+    <>
+      <Button variant="secondary" label="Add New" onClick={() => {}} />
+      <Button variant="secondary" label="Edit" onClick={() => {}} />
+    </>
+  );
+  return (
+    <LabeledExamples
+      direction="column"
+      gap={5}
+      examples={[
+        {
+          label: "Tab list hidden when only one tab is active",
+          children: <TabsWithContent tabs={hiddenTabs} onChange={() => {}} selected="tab1" ariaLabel="Sample Tabs" />,
+        },
+        {
+          label: "Right content",
+          children: (
+            <>
+              <Tabs
+                includeBottomBorder
+                tabs={rightContentTabs}
+                onChange={setSelectedTab}
+                selected={selectedTab}
+                ariaLabel="Sample Tabs"
+                right={right}
+              />
+              <TabContent tabs={rightContentTabs} selected={selectedTab} />
+            </>
+          ),
+        },
+      ]}
+    />
+  );
 }
 
 function TestComponent() {
@@ -182,57 +253,14 @@ function TestComponent() {
   );
 }
 
-export const TabsHiddenIfOnlyOneActive = () => {
-  const testTabs: TabWithContent<TabValue>[] = [
-    { name: "Tab 1", value: "tab1", render: () => <TestTabContent content="Tab 1 Content" /> },
-    { name: "Tab 2", value: "tab2", disabled: true, render: () => <TestTabContent content="Tab 2 Content" /> },
-    { name: "Tab 3", value: "tab3", disabled: true, render: () => <TestTabContent content="Tab 3 Content" /> },
-    { name: "Tab 4", value: "tab4", disabled: true, render: () => <TestTabContent content="Tab 4 Content" /> },
+function createTabsWithIconsAndContent(): TabWithContent<TabValue>[] {
+  return [
+    { name: "Tab 1", value: "tab1", icon: "camera", render: () => <TestTabContent content="Tab 1 Content" /> },
+    { name: "Tab 2", value: "tab2", icon: "dollar", render: () => <TestTabContent content="Tab 2 Content" /> },
+    { name: "Tab 3", value: "tab3", icon: "check", render: () => <TestTabContent content="Tab 3 Content" /> },
+    { name: "Tab 4", value: "tab4", icon: "plus", render: () => <TestTabContent content="Tab 4 Content" /> },
   ];
-  return <TabsWithContent tabs={testTabs} onChange={() => {}} selected={"tab1"} ariaLabel="Sample Tabs" />;
-};
-
-export const TabWithRightContent = () => {
-  const [selectedTab, setSelectedTab] = useState("tab1");
-  const testTabs: TabWithContent<TabValue>[] = [
-    {
-      name: "Tab 1",
-      value: "tab1",
-      render: () => <div css={Css.bgGray100.bt.bcGray800.p2.$}>Tab 1 Content</div>,
-    },
-    {
-      name: "Tab 2",
-      value: "tab2",
-      render: () => <div css={Css.bgGray100.bt.bcGray800.p2.$}>Tab 2 Content</div>,
-    },
-  ];
-  const right = (
-    <>
-      <Button variant="secondary" label="Add New" onClick={() => {}} />
-      <Button variant="secondary" label="Edit" onClick={() => {}} />
-    </>
-  );
-  return (
-    <>
-      <Tabs
-        includeBottomBorder
-        tabs={testTabs}
-        onChange={setSelectedTab}
-        selected={selectedTab}
-        ariaLabel="Sample Tabs"
-        right={right}
-      />
-      <TabContent tabs={testTabs} selected={selectedTab} />
-    </>
-  );
-};
-
-const tabsWithIconsAndContent: TabWithContent<TabValue>[] = [
-  { name: "Tab 1", value: "tab1", icon: "camera", render: () => <TestTabContent content="Tab 1 Content" /> },
-  { name: "Tab 2", value: "tab2", icon: "dollar", render: () => <TestTabContent content="Tab 2 Content" /> },
-  { name: "Tab 3", value: "tab3", icon: "check", render: () => <TestTabContent content="Tab 3 Content" /> },
-  { name: "Tab 4", value: "tab4", icon: "plus", render: () => <TestTabContent content="Tab 4 Content" /> },
-];
+}
 
 function getChildren(label: string) {
   return (

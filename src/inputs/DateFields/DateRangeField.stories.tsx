@@ -8,6 +8,7 @@ import { withDimensions } from "src/utils/sb";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Inputs/DateFields/DateRangeField",
   component: DateRangeField,
   parameters: {
     design: {

@@ -3,6 +3,7 @@ import { Icon as IconComponent, type IconProps } from "src";
 import { Css, Palette } from "src/Css";
 
 export default {
+  title: "Components/Icon",
   component: IconComponent,
   args: { color: "currentColor" },
   argTypes: {

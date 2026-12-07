@@ -11,6 +11,7 @@ import { noop } from "src/utils/helpers";
 import { LabeledExamples, viewportModes, type LabeledExample } from "src/utils/sb";
 
 export default {
+  title: "Components/StatusBanner/StatusBanner",
   component: StatusBanner,
   parameters: {
     chromatic: { modes: viewportModes("desktop", "mobile1") },

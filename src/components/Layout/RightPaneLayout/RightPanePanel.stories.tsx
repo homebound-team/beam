@@ -7,6 +7,7 @@ import { action } from "storybook/actions";
 import { RightPaneBanner, RightPanePanel, type RightPanePanelProps } from "./RightPanePanel";
 
 export default {
+  title: "Components/Layout/RightPaneLayout/RightPanePanel",
   component: RightPanePanel,
   decorators: [withBeamDecorator],
 } satisfies Meta;

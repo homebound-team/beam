@@ -2,10 +2,12 @@ import type { Meta } from "@storybook/react-vite";
 import { useState } from "react";
 import { Css } from "src/Css";
 import { noop } from "src/utils/helpers";
+import { LabeledExamples } from "src/utils/sb";
 import { action } from "storybook/actions";
 import { RichTextField as RichTextFieldComponent } from "./RichTextField";
 
 export default {
+  title: "Inputs/RichTextField",
   component: RichTextFieldComponent,
   parameters: {
     design: {
@@ -37,70 +39,56 @@ export function Editable() {
       />
       <div>value: {value === undefined ? "undefined" : value}</div>
       <div>tags: {tags.join(", ")}</div>
+      <div css={Css.df.fdc.gap2.mt4.$}>
+        <h1 css={Css.lg.$}>Label tooltip</h1>
+        <LabelTooltip />
+      </div>
     </>
   );
 }
 
-export function ReadOnly() {
+export function ReadOnlyStates() {
   const value =
     "<div><!--block-->This is some content<br><br></div><ul><li><!--block-->this is a bullet</li><li><!--block--><em>another bullet here</em></li></ul><div><!--block--><br><strong>some really important content</strong></div>";
 
   return (
-    <RichTextFieldComponent
-      label="Comment"
-      value={value}
-      onChange={noop}
-      readOnly={true}
-      placeholder="Enter Text"
-      onBlur={noop}
-      onFocus={noop}
-    />
-  );
-}
-
-export function ToggleReadOnly() {
-  const [readOnly, setReadOnly] = useState<boolean>(false);
-  const [value, setValue] = useState<string | undefined>();
-
-  return (
-    <>
-      <RichTextFieldComponent
-        label="Comment"
-        value={value}
-        onChange={(html, _text, tags) => {
-          setValue(html);
-        }}
-        readOnly={readOnly}
-        placeholder="Enter Text"
-        onBlur={noop}
-        onFocus={noop}
-      />
-      <button css={Css.mt2.p1.bgBlue700.white.$} onClick={() => setReadOnly(!readOnly)}>
-        Toggle ReadOnly
-      </button>
-    </>
-  );
-}
-
-export function FullWidth() {
-  const value =
-    "<div><!--block-->This is some content<br><br></div><ul><li><!--block-->this is a bullet</li><li><!--block--><em>another bullet here</em></li></ul><div><!--block--><br><strong>some really important content</strong></div>";
-
-  return (
-    <RichTextFieldComponent
-      label="Comment"
-      value={value}
-      onChange={noop}
-      fullWidth
-      placeholder="Enter Text"
-      onBlur={noop}
-      onFocus={noop}
+    <LabeledExamples
+      direction="column"
+      examples={[
+        {
+          label: "Read only",
+          children: (
+            <RichTextFieldComponent
+              label="Comment"
+              value={value}
+              onChange={noop}
+              readOnly={true}
+              placeholder="Enter Text"
+              onBlur={noop}
+              onFocus={noop}
+            />
+          ),
+        },
+        {
+          label: "Editable",
+          children: (
+            <RichTextFieldComponent
+              label="Comment"
+              value={value}
+              onChange={noop}
+              placeholder="Enter Text"
+              onBlur={noop}
+              onFocus={noop}
+            />
+          ),
+        },
+      ]}
     />
   );
 }
 
 /** `tooltip` renders an info icon beside the field's label. */
-export function LabelTooltip() {
+function LabelTooltip() {
   return (
     <div css={Css.df.fdc.gap2.$}>
       <RichTextFieldComponent label="Notes" tooltip="What this field is for" value="<div>Hello</div>" onChange={noop} />

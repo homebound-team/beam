@@ -1,4 +1,5 @@
 import type { Meta } from "@storybook/react-vite";
+import type { ComponentProps } from "react";
 import { FieldGroup, FormDivider, FormLines } from "src/forms/FormLines";
 import { DateField } from "src/inputs/DateFields/DateField";
 import { MultiSelectField } from "src/inputs/MultiSelectField";
@@ -11,302 +12,48 @@ import { TextField } from "src/inputs/TextField";
 import { ToggleChipGroup } from "src/inputs/ToggleChipGroup";
 import { TreeSelectField } from "src/inputs/TreeSelectField/TreeSelectField";
 import { noop } from "src/utils/helpers";
+import { LabeledExamples } from "src/utils/sb";
 import { jan21 } from "src/utils/testDates";
 
 export default {
+  title: "Components/FormLines",
   component: FormLines,
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "**Deprecated.** Use `FieldLayout` and `FieldRow` instead. Usage is on the `Layouts/Forms/Docs` page.",
+      },
+    },
+  },
 } as Meta;
 
-export function FlatList() {
+/** The same flat list at the default, `sm`, and `full` widths. */
+export function FlatListWidths() {
   return (
-    <FormLines>
-      <TextField label="Text Field" value="first" onChange={noop} />
-      <NumberField label="Number Field" value={1} onChange={noop} />
-      <DateField label="Date FIeld" value={undefined} onChange={noop} />
-      <SelectField<Options, number>
-        label="Single Select Field"
-        value={1}
-        options={[
-          { id: 1, name: "Green" },
-          { id: 2, name: "Red" },
-        ]}
-        onSelect={noop}
-      />
-      <MultiSelectField<Options, number>
-        label="Multiselect Field"
-        values={[1]}
-        options={[
-          { id: 1, name: "Soccer" },
-          { id: 2, name: "Basketball" },
-          { id: 3, name: "Football" },
-        ]}
-        onSelect={noop}
-      />
-      <TreeSelectField
-        values={[]}
-        onSelect={noop}
-        options={[{ id: "1", name: "One" }]}
-        label="Tree Select Field"
-        getOptionValue={(o) => o.id}
-        getOptionLabel={(o) => o.name}
-      />
-      <TextAreaField label="Text Area Field" value="" onChange={noop} />
-      <RichTextField label="Rich Text Field" value="" onChange={noop} />
-    </FormLines>
+    <LabeledExamples
+      direction="column"
+      examples={[
+        { label: "Default", children: <FlatListFields /> },
+        { label: "sm", children: <FlatListFields width="sm" /> },
+        { label: "full", children: <FlatListFields width="full" /> },
+      ]}
+    />
   );
 }
 
-export function SmallFlatList() {
+/** Side-by-side `FieldGroup` rows at the `full`, default, `md`, and `sm` widths. The default width adds a divider and address rows. */
+export function SideBySideWidths() {
   return (
-    <FormLines width="sm">
-      <TextField label="Text Field" value="first" onChange={noop} />
-      <NumberField label="Number Field" value={1} onChange={noop} />
-      <DateField label="Date FIeld" value={undefined} onChange={noop} />
-      <SelectField<Options, number>
-        label="Single Select Field"
-        value={1}
-        options={[
-          { id: 1, name: "Green" },
-          { id: 2, name: "Red" },
-        ]}
-        onSelect={noop}
-      />
-      <MultiSelectField<Options, number>
-        label="Multiselect Field"
-        values={[1]}
-        options={[
-          { id: 1, name: "Soccer" },
-          { id: 2, name: "Basketball" },
-          { id: 3, name: "Football" },
-        ]}
-        onSelect={noop}
-      />
-      <TreeSelectField
-        values={[]}
-        onSelect={noop}
-        options={[{ id: "1", name: "One" }]}
-        label="Tree Select Field"
-        getOptionValue={(o) => o.id}
-        getOptionLabel={(o) => o.name}
-      />
-      <TextAreaField label="Text Area Field" value="" onChange={noop} />
-      <RichTextField label="Rich Text Field" value="" onChange={noop} />
-    </FormLines>
-  );
-}
-
-export function FullFlatList() {
-  return (
-    <FormLines width="full">
-      <TextField label="Text Field" value="first" onChange={noop} />
-      <NumberField label="Number Field" value={1} onChange={noop} />
-      <DateField label="Date FIeld" value={undefined} onChange={noop} />
-      <SelectField<Options, number>
-        label="Single Select Field"
-        value={1}
-        options={[
-          { id: 1, name: "Green" },
-          { id: 2, name: "Red" },
-        ]}
-        onSelect={noop}
-      />
-      <MultiSelectField<Options, number>
-        label="Multiselect Field"
-        values={[1]}
-        options={[
-          { id: 1, name: "Soccer" },
-          { id: 2, name: "Basketball" },
-          { id: 3, name: "Football" },
-        ]}
-        onSelect={noop}
-      />
-      <TreeSelectField
-        values={[]}
-        onSelect={noop}
-        options={[{ id: "1", name: "One" }]}
-        label="Tree Select Field"
-        getOptionValue={(o) => o.id}
-        getOptionLabel={(o) => o.name}
-      />
-      <TextAreaField label="Text Area Field" value="" onChange={noop} />
-      <RichTextField label="Rich Text Field" value="" onChange={noop} />
-    </FormLines>
-  );
-}
-
-export function SideBySideFull() {
-  return (
-    <FormLines width="full">
-      <FieldGroup>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="middle" onChange={() => {}} />
-      </FieldGroup>
-      <TextField label="Address" value="123 Main" onChange={() => {}} />
-      <FieldGroup>
-        <Switch label="Primary" labelStyle="form" selected={false} onChange={() => {}} />
-        <Switch label="Signatory" labelStyle="form" selected={true} onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup>
-        <TextField label="Title" value="Engineer" onChange={() => {}} />
-        <span />
-      </FieldGroup>
-      <FieldGroup>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="middle" onChange={() => {}} />
-        <TextField label="Last" value="last" onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup widths={[2, 1, 2]}>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="M" onChange={() => {}} />
-        <TextField label="Last" value="last" onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup>
-        <NumberField label="Qty" value={1} onChange={() => {}} />
-        <SelectField<Options, number>
-          label="Unit of Measure"
-          value={1}
-          options={[
-            { id: 1, name: "Each" },
-            { id: 2, name: "Square Feet" },
-          ]}
-          onSelect={noop}
-        />
-      </FieldGroup>
-    </FormLines>
-  );
-}
-export function SideBySideLarge() {
-  return (
-    <FormLines>
-      <FieldGroup>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="middle" onChange={() => {}} />
-      </FieldGroup>
-      <TextField label="Address" value="123 Main" onChange={() => {}} />
-      <FieldGroup>
-        <Switch label="Primary" labelStyle="form" selected={false} onChange={() => {}} />
-        <Switch label="Signatory" labelStyle="form" selected={true} onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup>
-        <TextField label="Title" value="Engineer" onChange={() => {}} />
-        <span />
-      </FieldGroup>
-      <FieldGroup>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="middle" onChange={() => {}} />
-        <TextField label="Last" value="last" onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup widths={[2, 1, 2]}>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="M" onChange={() => {}} />
-        <TextField label="Last" value="last" onChange={() => {}} />
-      </FieldGroup>
-      <FormDivider />
-      <FieldGroup widths={[3, 1]}>
-        <TextField label="Street" value="" onChange={noop} />
-        <div />
-      </FieldGroup>
-      <FieldGroup widths={[2, 1, 1]}>
-        <TextField label="City" value="" onChange={noop} />
-        <TextField label="State" value="" onChange={noop} />
-        <TextField label="Postal Code" value="" onChange={noop} />
-      </FieldGroup>
-      <FieldGroup>
-        <NumberField label="Qty" value={1} onChange={() => {}} />
-        <SelectField<Options, number>
-          label="Unit of Measure"
-          value={1}
-          options={[
-            { id: 1, name: "Each" },
-            { id: 2, name: "Square Feet" },
-          ]}
-          onSelect={noop}
-        />
-      </FieldGroup>
-    </FormLines>
-  );
-}
-
-export function SideBySideMedium() {
-  return (
-    <FormLines width="md">
-      <FieldGroup>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="middle" onChange={() => {}} />
-      </FieldGroup>
-      <TextField label="Address" value="123 Main" onChange={() => {}} />
-      <FieldGroup>
-        <Switch label="Primary" labelStyle="form" selected={false} onChange={() => {}} />
-        <Switch label="Signatory" labelStyle="form" selected={true} onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup>
-        <TextField label="Title" value="Engineer" onChange={() => {}} />
-        <span />
-      </FieldGroup>
-      <FieldGroup>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="middle" onChange={() => {}} />
-        <TextField label="Last" value="last" onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup widths={[2, 1, 2]}>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="M" onChange={() => {}} />
-        <TextField label="Last" value="last" onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup>
-        <NumberField label="Qty" value={1} onChange={() => {}} />
-        <SelectField<Options, number>
-          label="Unit of Measure"
-          value={1}
-          options={[
-            { id: 1, name: "Each" },
-            { id: 2, name: "Square Feet" },
-          ]}
-          onSelect={noop}
-        />
-      </FieldGroup>
-    </FormLines>
-  );
-}
-export function SideBySideSmall() {
-  return (
-    <FormLines width="sm">
-      <FieldGroup>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="middle" onChange={() => {}} />
-      </FieldGroup>
-      <TextField label="Address" value="123 Main" onChange={() => {}} />
-      <FieldGroup>
-        <Switch label="Primary" labelStyle="form" selected={false} onChange={() => {}} />
-        <Switch label="Signatory" labelStyle="form" selected={true} onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup>
-        <TextField label="Title" value="Engineer" onChange={() => {}} />
-        <span />
-      </FieldGroup>
-      <FieldGroup>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="middle" onChange={() => {}} />
-        <TextField label="Last" value="last" onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup widths={[2, 1, 2]}>
-        <TextField label="First" value="first" onChange={() => {}} />
-        <TextField label="Middle" value="M" onChange={() => {}} />
-        <TextField label="Last" value="last" onChange={() => {}} />
-      </FieldGroup>
-      <FieldGroup>
-        <NumberField label="Qty" value={1} onChange={() => {}} />
-        <SelectField<Options, number>
-          label="Unit of Measure"
-          value={1}
-          options={[
-            { id: 1, name: "Each" },
-            { id: 2, name: "Square Feet" },
-          ]}
-          onSelect={noop}
-        />
-      </FieldGroup>
-    </FormLines>
+    <LabeledExamples
+      direction="column"
+      examples={[
+        { label: "full", children: <SideBySideFields width="full" /> },
+        { label: "Default (with address rows)", children: <SideBySideFields withAddress /> },
+        { label: "md", children: <SideBySideFields width="md" /> },
+        { label: "sm", children: <SideBySideFields width="sm" /> },
+      ]}
+    />
   );
 }
 
@@ -379,6 +126,102 @@ export function WithFragmentChildren() {
         </>
       )}
       <TextField label="Notes" value="" onChange={noop} />
+    </FormLines>
+  );
+}
+
+function FlatListFields({ width }: { width?: ComponentProps<typeof FormLines>["width"] }) {
+  return (
+    <FormLines width={width}>
+      <TextField label="Text Field" value="first" onChange={noop} />
+      <NumberField label="Number Field" value={1} onChange={noop} />
+      <DateField label="Date FIeld" value={undefined} onChange={noop} />
+      <SelectField<Options, number>
+        label="Single Select Field"
+        value={1}
+        options={[
+          { id: 1, name: "Green" },
+          { id: 2, name: "Red" },
+        ]}
+        onSelect={noop}
+      />
+      <MultiSelectField<Options, number>
+        label="Multiselect Field"
+        values={[1]}
+        options={[
+          { id: 1, name: "Soccer" },
+          { id: 2, name: "Basketball" },
+          { id: 3, name: "Football" },
+        ]}
+        onSelect={noop}
+      />
+      <TreeSelectField
+        values={[]}
+        onSelect={noop}
+        options={[{ id: "1", name: "One" }]}
+        label="Tree Select Field"
+        getOptionValue={(o) => o.id}
+        getOptionLabel={(o) => o.name}
+      />
+      <TextAreaField label="Text Area Field" value="" onChange={noop} />
+      <RichTextField label="Rich Text Field" value="" onChange={noop} />
+    </FormLines>
+  );
+}
+
+function SideBySideFields(props: { width?: ComponentProps<typeof FormLines>["width"]; withAddress?: boolean }) {
+  const { width, withAddress } = props;
+  return (
+    <FormLines width={width}>
+      <FieldGroup>
+        <TextField label="First" value="first" onChange={noop} />
+        <TextField label="Middle" value="middle" onChange={noop} />
+      </FieldGroup>
+      <TextField label="Address" value="123 Main" onChange={noop} />
+      <FieldGroup>
+        <Switch label="Primary" labelStyle="form" selected={false} onChange={noop} />
+        <Switch label="Signatory" labelStyle="form" selected={true} onChange={noop} />
+      </FieldGroup>
+      <FieldGroup>
+        <TextField label="Title" value="Engineer" onChange={noop} />
+        <span />
+      </FieldGroup>
+      <FieldGroup>
+        <TextField label="First" value="first" onChange={noop} />
+        <TextField label="Middle" value="middle" onChange={noop} />
+        <TextField label="Last" value="last" onChange={noop} />
+      </FieldGroup>
+      <FieldGroup widths={[2, 1, 2]}>
+        <TextField label="First" value="first" onChange={noop} />
+        <TextField label="Middle" value="M" onChange={noop} />
+        <TextField label="Last" value="last" onChange={noop} />
+      </FieldGroup>
+      {withAddress && (
+        <>
+          <FormDivider />
+          <FieldGroup widths={[3, 1]}>
+            <TextField label="Street" value="" onChange={noop} />
+            <div />
+          </FieldGroup>
+          <FieldGroup widths={[2, 1, 1]}>
+            <TextField label="City" value="" onChange={noop} />
+            <TextField label="State" value="" onChange={noop} />
+            <TextField label="Postal Code" value="" onChange={noop} />
+          </FieldGroup>
+        </>
+      )}
+      <FieldGroup>
+        <NumberField label="Qty" value={1} onChange={noop} />
+        <SelectField<Options, number>
+          label="Unit of Measure"
+          value={1}
+          options={[
+            { id: 1, name: "Each" },
+            { id: 2, name: "Square Feet" },
+          ]}
+          onSelect={noop}
+        />
+      </FieldGroup>
     </FormLines>
   );
 }

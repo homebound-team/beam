@@ -6,6 +6,7 @@ import type { Value } from "src/inputs/Value";
 import { FormLines } from "..";
 
 export default {
+  title: "Inputs/MultiLineSelectField",
   component: MultiLineSelectField,
 } as Meta;
 
@@ -62,12 +63,16 @@ export function MultiLineSelectFields() {
           />
         </FormLines>
       </div>
+      <div css={Css.df.fdc.gap2.$}>
+        <h1 css={Css.lg.$}>Label tooltip</h1>
+        <LabelTooltip />
+      </div>
     </div>
   );
 }
 
 /** `tooltip` renders an info icon beside the field's label. */
-export function LabelTooltip() {
+function LabelTooltip() {
   return (
     <FormLines>
       <MultiLineSelectField

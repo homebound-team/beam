@@ -6,6 +6,7 @@ import { Css } from "src/Css";
 import { withRouter } from "src/utils/sb";
 
 export default {
+  title: "Components/AiLinkCardGroup",
   component: AiLinkCardGroup,
   decorators: [withRouter()],
   parameters: {

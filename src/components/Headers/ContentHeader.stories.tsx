@@ -3,10 +3,11 @@ import { ContentHeader } from "src/components/Headers/ContentHeader";
 import { Css } from "src/Css";
 import { CenteredLayout } from "src/layouts/CenteredLayout/CenteredLayout";
 import { DocumentScrollLayoutProvider } from "src/layouts/DocumentScrollLayoutContext";
-import { newStory, viewportModes, withBeamDecorator, withRouter } from "src/utils/sb";
+import { LabeledExamples, newStory, viewportModes, withBeamDecorator, withRouter } from "src/utils/sb";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Components/Headers/ContentHeader",
   component: ContentHeader,
   decorators: [withBeamDecorator],
   parameters: {
@@ -22,10 +23,6 @@ export function Default() {
       actions={[{ label: "Add", onClick: () => {} }]}
     />
   );
-}
-
-export function TitleOnly() {
-  return <ContentHeader title="Trade Partners" tooltip="Trade partners assigned to this project." />;
 }
 
 /** `tag` sits right after the title: a status `Tag` with `kind: "status"`, otherwise a `ContextTag`. */
@@ -47,86 +44,95 @@ export function WithTag() {
   );
 }
 
-/** Document-scroll page body (no `CenteredLayout`): padding is the default. */
-export function InDocumentScrollLayout() {
+export function TitleAndDescriptionVariants() {
   return (
-    <DocumentScrollLayoutProvider>
-      <ContentHeader
-        title="Trade Partners"
-        description="Assign and manage trade partners for this project."
-        actions={[{ label: "Add", onClick: () => {} }]}
-      />
-    </DocumentScrollLayoutProvider>
-  );
-}
-
-/** `CenteredLayout` already insets children, so the header does not add a second inset. */
-export function InCenteredLayout() {
-  return (
-    <DocumentScrollLayoutProvider>
-      <CenteredLayout size="lg">
-        <ContentHeader
-          title="Trade Partners"
-          description="Assign and manage trade partners for this project."
-          actions={[{ label: "Add", onClick: () => {} }]}
-        />
-      </CenteredLayout>
-    </DocumentScrollLayoutProvider>
-  );
-}
-
-/** `xss` accepts padding-only overrides, i.e. to inset the header from its container. */
-export function WithPadding() {
-  return (
-    <ContentHeader
-      title="Trade Partners"
-      description="Assign and manage trade partners for this project."
-      actions={[{ label: "Add", onClick: () => {} }]}
-      xss={Css.px3.py2.$}
+    <LabeledExamples
+      direction="column"
+      examples={[
+        {
+          label: "Title only",
+          children: <ContentHeader title="Trade Partners" tooltip="Trade partners assigned to this project." />,
+        },
+        {
+          label: "Description and actions",
+          children: (
+            <ContentHeader
+              description="Assign and manage trade partners for this project."
+              actions={[{ label: "Add", onClick: () => {} }]}
+            />
+          ),
+        },
+      ]}
     />
   );
 }
 
-export function DescriptionAndActions() {
+/** Inside a document-scroll page body, inside `CenteredLayout` (which already insets children), and with `xss` padding. */
+export function LayoutContexts() {
+  const actions = [{ label: "Add", onClick: () => {} }];
+  const description = "Assign and manage trade partners for this project.";
   return (
-    <ContentHeader
-      description="Assign and manage trade partners for this project."
-      actions={[{ label: "Add", onClick: () => {} }]}
+    <LabeledExamples
+      direction="column"
+      examples={[
+        {
+          label: "Document-scroll layout: padding is the default",
+          children: (
+            <DocumentScrollLayoutProvider>
+              <ContentHeader title="Trade Partners" description={description} actions={actions} />
+            </DocumentScrollLayoutProvider>
+          ),
+        },
+        {
+          label: "CenteredLayout: the header does not add a second inset",
+          children: (
+            <DocumentScrollLayoutProvider>
+              <CenteredLayout size="lg">
+                <ContentHeader title="Trade Partners" description={description} actions={actions} />
+              </CenteredLayout>
+            </DocumentScrollLayoutProvider>
+          ),
+        },
+        {
+          label: "xss: padding-only overrides",
+          children: (
+            <ContentHeader title="Trade Partners" description={description} actions={actions} xss={Css.px3.py2.$} />
+          ),
+        },
+      ]}
     />
   );
 }
 
-export function WithAutoSave() {
-  return (
-    <ContentHeader
-      title="Trade Partners"
-      description="Assign and manage trade partners for this project."
-      withAutoSave
-      actions={[{ label: "Add", onClick: () => {} }]}
-    />
-  );
-}
-
-/** `level={3}` is the `FormSection` heading — `h3` / `lg`. Default `level={2}` is `h2` / `xl`. */
+/** `level={3}` is the `FormSection` heading (`h3` / `lg`); `level={4}` is the `FormSectionChild` heading (`h4` / `mdSb`). Default `level={2}` is `h2` / `xl`. */
 export function Level3() {
   return (
-    <ContentHeader
-      title="General Contractor"
-      description="The primary contractor responsible for this project."
-      level={3}
-      actions={[{ label: "Add", onClick: () => {} }]}
-    />
-  );
-}
-
-/** `level={4}` is the `FormSectionChild` heading — `h4` / `mdSb`. */
-export function Level4() {
-  return (
-    <ContentHeader
-      title="Electrical"
-      description="Electrical contracts are needed for the construction to continue."
-      level={4}
-      actions={[{ label: "Add", onClick: () => {} }]}
+    <LabeledExamples
+      direction="column"
+      examples={[
+        {
+          label: "level 3",
+          children: (
+            <ContentHeader
+              title="General Contractor"
+              description="The primary contractor responsible for this project."
+              level={3}
+              actions={[{ label: "Add", onClick: () => {} }]}
+            />
+          ),
+        },
+        {
+          label: "level 4",
+          children: (
+            <ContentHeader
+              title="Electrical"
+              description="Electrical contracts are needed for the construction to continue."
+              level={4}
+              actions={[{ label: "Add", onClick: () => {} }]}
+            />
+          ),
+        },
+      ]}
     />
   );
 }

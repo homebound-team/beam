@@ -5,6 +5,7 @@ import { action } from "storybook/actions";
 import { userEvent, waitFor, within } from "storybook/test";
 
 export default {
+  title: "Components/ToggleChip",
   component: ToggleChip,
   parameters: {
     design: {

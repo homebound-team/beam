@@ -7,14 +7,9 @@ import { action } from "storybook/actions";
 import { within } from "storybook/test";
 
 export default {
+  title: "Inputs/Autocomplete",
   component: Autocomplete,
 } as Meta;
-
-export const Example: StoryFn<AutocompleteProps<any>> = Template.bind({});
-Example.parameters = { chromatic: { disableSnapshot: true } };
-
-export const FullWidth: StoryFn<AutocompleteProps<any>> = Template.bind({});
-FullWidth.args = { fullWidth: true };
 
 export const MenuOpen: StoryFn<AutocompleteProps<any>> = Template.bind({});
 MenuOpen.play = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -33,7 +28,6 @@ function Template(props: AutocompleteProps<any>) {
     { label: "Black Widow", imgSrc: "/black-widow.jpg" },
   ];
   const [options, setOptions] = useState(allOptions);
-  console.log("props", props);
   return (
     <Autocomplete<TestOption>
       {...props}

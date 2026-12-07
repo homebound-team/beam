@@ -6,6 +6,7 @@ import { TextField } from "src/inputs/TextField";
 import { ButtonModal, Css } from "..";
 
 export default {
+  title: "Components/StaticField",
   component: StaticFieldComponent,
 } as Meta;
 

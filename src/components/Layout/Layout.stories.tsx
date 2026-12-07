@@ -3,21 +3,13 @@ import { type ReactNode, useState } from "react";
 import { IconButton } from "src/components/IconButton";
 import { TabsWithContent, type TabWithContent } from "src/components/Tabs";
 import { Css, Palette, Tokens } from "src/Css";
-import { FormLines } from "src/forms/FormLines";
-import {
-  Button,
-  FullBleed,
-  PreventBrowserScroll,
-  ScrollableContent,
-  ScrollableFooter,
-  ScrollableParent,
-} from "src/index";
-import { NumberField } from "src/inputs/NumberField";
+import { FullBleed, PreventBrowserScroll, ScrollableContent, ScrollableParent } from "src/index";
 import type { ChildrenOnly } from "src/types";
 import { withBeamDecorator, withDimensions, withRouter, zeroTo } from "src/utils/sb";
 import { TableExample } from "src/utils/sbComponents";
 
 export default {
+  title: "Components/Layout/Layout",
   component: ScrollableParent,
   decorators: [withBeamDecorator, withDimensions(), withRouter()],
   parameters: { layout: "fullscreen" },
@@ -28,100 +20,6 @@ export function BasicLayout() {
     <TestLayout>
       <ExamplePageComponent />
     </TestLayout>
-  );
-}
-
-export function SideNavLayout() {
-  return (
-    <TestProjectLayout>
-      <ExamplePageComponent />
-    </TestProjectLayout>
-  );
-}
-
-export function EditableTableSize() {
-  const [rows, setRows] = useState<number>(100);
-  const [cols, setCols] = useState<number>(30);
-
-  return (
-    <TestProjectLayout>
-      <TestHeader title="Change Event - Mud Room" />
-      <div css={Css.py1.$}>
-        <FormLines width="sm">
-          <NumberField label="Number of rows" value={rows} onChange={(n) => n && setRows(n)} compact />
-          <NumberField label="Number of columns" value={cols} onChange={(n) => n && setCols(n)} compact />
-        </FormLines>
-      </div>
-      <ScrollableContent>
-        <ScrollableTableExample numCols={cols} numRows={rows} />
-      </ScrollableContent>
-    </TestProjectLayout>
-  );
-}
-
-export function VirtualizedScrolling() {
-  return (
-    <TestProjectLayout>
-      <VirtualizedPage />
-    </TestProjectLayout>
-  );
-}
-
-export function WithFooter() {
-  return (
-    <TestProjectLayout>
-      <TestHeader title="Enter Bid Information" />
-      <ScrollableContent virtualized>
-        <TableExample virtualized numCols={20} numRows={200} />
-      </ScrollableContent>
-      <ScrollableFooter>
-        <div css={Css.df.aic.jcfe.gap2.bgWhite.bt.bcGray200.px3.py2.bshBasic.$}>
-          <Button variant="quaternary" size="lg" label="Cancel" onClick={() => {}} />
-          <Button size="lg" label="Save" onClick={() => {}} />
-        </div>
-      </ScrollableFooter>
-    </TestProjectLayout>
-  );
-}
-
-export function WithoutScrollableParent() {
-  return (
-    <PreventBrowserScroll>
-      <TestTopNav />
-      <TestHeader title="Change Event - Mud Room" />
-      <p css={Css.py1.$}>
-        This is page "forgot" to use the "ScrollableParent" component, though still can scroll thanks to an overflow
-        auto fallback.
-      </p>
-      <TableExample />
-    </PreventBrowserScroll>
-  );
-}
-
-export function WithoutScrollableContent() {
-  return (
-    <TestLayout>
-      <TestHeader title="Change Event - Mud Room" />
-      <p css={Css.py1.$}>
-        This is page "forgot" to use the "ScrollableContent" component, though still can scroll thanks to an overflow
-        auto fallback.
-      </p>
-      <TableExample />
-    </TestLayout>
-  );
-}
-
-export function ScrollableParentFallback() {
-  return (
-    <TestProjectLayout>
-      <TestHeader title="Change Event - Mud Room" />
-      <p css={Css.py1.$}>
-        This is page "forgot" to use the "ScrollableContent" component and lives within a layout that disables the
-        scrolling fallback from "PreventBrowserScroll". Instead, it utilizes the fallback from within the
-        ScrollableParent component.
-      </p>
-      <TableExample />
-    </TestProjectLayout>
   );
 }
 
@@ -212,23 +110,6 @@ function ScrollableTableExample({
   );
 }
 
-function VirtualizedPage() {
-  return (
-    <>
-      <TestHeader title="Change Event - Mud Room" />
-      <p css={Css.py2.$}>Content above the table</p>
-      {/*
-        Use `ScrollableContent virtualized` whenever a `GridTable as="virtual"` lives inside a
-        `ScrollableParent` layout. That keeps the page-level header pinned above the scroll area and
-        lets react-virtuoso reuse the same bounded scroll container instead of creating a second one.
-      */}
-      <ScrollableContent virtualized>
-        <TableExample virtualized numCols={30} />
-      </ScrollableContent>
-    </>
-  );
-}
-
 function TestLayout({ children }: ChildrenOnly) {
   return (
     <PreventBrowserScroll>
@@ -238,7 +119,7 @@ function TestLayout({ children }: ChildrenOnly) {
   );
 }
 
-export function TestProjectLayout({ children }: ChildrenOnly) {
+function TestProjectLayout({ children }: ChildrenOnly) {
   return (
     <PreventBrowserScroll>
       <TestTopNav />

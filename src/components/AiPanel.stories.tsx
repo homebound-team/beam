@@ -1,8 +1,10 @@
 import type { Meta } from "@storybook/react-vite";
 import { AiCard, AiPanel } from "src/components/AiPanel";
 import { Css, Tokens } from "src/Css";
+import { LabeledExamples } from "src/utils/sb";
 
 export default {
+  title: "Components/AiPanel",
   component: AiPanel,
   parameters: {
     design: {
@@ -12,46 +14,67 @@ export default {
   },
 } as Meta;
 
-/** The panel is only the AI background — nest {@link AiCard} for the logo and raised card. */
-export const Default = () => (
-  <div css={Css.wPx(956).$}>
-    <AiPanel>
-      <AiCard size="sm">
-        <div css={Css.sm.color(Tokens.OnSurface).p2.$}>Children go here.</div>
-      </AiCard>
-    </AiPanel>
-  </div>
-);
-
-/** `rounded` for a panel sitting within page content rather than spanning it. */
-export const Rounded = () => (
-  <div css={Css.wPx(1028).$}>
-    <AiPanel rounded>
-      <AiCard size="sm">
-        <div css={Css.sm.color(Tokens.OnSurface).p2.$}>Children go here.</div>
-      </AiCard>
-    </AiPanel>
-  </div>
-);
-
 /**
- * The background stays within the visible column. `fullWidth={false}` on {@link AiCard} shrinks the card
- * to its content and centers it. For a page column, nest `AiCard` in `CenteredLayout` instead.
+ * The panel is only the AI background — nest {@link AiCard} for the logo and raised card.
+ * `rounded` is for a panel within page content. `fullWidth={false}` on `AiCard` shrinks the card to its content.
  */
-export const CardWidth = () => (
-  <div css={Css.df.fdc.gap4.wPx(1200).$}>
-    {[true, false].map((fullWidth) => (
-      <div key={String(fullWidth)}>
-        <div css={Css.xsSb.gray700.mb1.$}>fullWidth={String(fullWidth)}</div>
-        <AiPanel>
-          <AiCard fullWidth={fullWidth} size="sm">
-            <div css={Css.sm.color(Tokens.OnSurface).p2.$}>Children go here.</div>
-          </AiCard>
-        </AiPanel>
-      </div>
-    ))}
-  </div>
-);
+export function Default() {
+  return (
+    <LabeledExamples
+      direction="column"
+      examples={[
+        {
+          label: "Default",
+          children: (
+            <div css={Css.wPx(956).$}>
+              <AiPanel>
+                <AiCard size="sm">
+                  <div css={Css.sm.color(Tokens.OnSurface).p2.$}>Children go here.</div>
+                </AiCard>
+              </AiPanel>
+            </div>
+          ),
+        },
+        {
+          label: "rounded",
+          children: (
+            <div css={Css.wPx(1028).$}>
+              <AiPanel rounded>
+                <AiCard size="sm">
+                  <div css={Css.sm.color(Tokens.OnSurface).p2.$}>Children go here.</div>
+                </AiCard>
+              </AiPanel>
+            </div>
+          ),
+        },
+        {
+          label: "AiCard fullWidth=true",
+          children: (
+            <div css={Css.wPx(1200).$}>
+              <AiPanel>
+                <AiCard fullWidth size="sm">
+                  <div css={Css.sm.color(Tokens.OnSurface).p2.$}>Children go here.</div>
+                </AiCard>
+              </AiPanel>
+            </div>
+          ),
+        },
+        {
+          label: "AiCard fullWidth=false",
+          children: (
+            <div css={Css.wPx(1200).$}>
+              <AiPanel>
+                <AiCard fullWidth={false} size="sm">
+                  <div css={Css.sm.color(Tokens.OnSurface).p2.$}>Children go here.</div>
+                </AiCard>
+              </AiPanel>
+            </div>
+          ),
+        },
+      ]}
+    />
+  );
+}
 
 /** Panel `padding` is the background inset; card `size` is the logo + gap. Callers pad card children. */
 export function PaddingAndLogo() {

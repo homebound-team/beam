@@ -1,8 +1,5 @@
 import type { Meta } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
-import { Button } from "src/components/Button";
-import { ModalBody, ModalHeader } from "src/components/Modal/Modal";
-import { useModal } from "src/components/Modal/useModal";
+import { useState } from "react";
 import { Css } from "src/Css";
 import { SelectCardGroup } from "src/inputs/SelectCard/SelectCardGroup";
 import type {
@@ -10,9 +7,10 @@ import type {
   SelectCardGroupProps,
   SelectCardListGroupItemOption,
 } from "src/inputs/SelectCard/types";
-import { newStory, withBeamDecorator } from "src/utils/sb";
+import { LabeledExamples } from "src/utils/sb";
 
 export default {
+  title: "Inputs/SelectCard/SelectCardGroup",
   component: SelectCardGroup,
 } as Meta<SelectCardGroupProps<string>>;
 
@@ -46,33 +44,18 @@ export function OptionType() {
   const [value, setValue] = useState<string>("package");
 
   return (
-    <div css={Css.wPx(640).$}>
+    <div css={Css.wPx(640).df.fdc.gap4.$}>
       <SelectCardGroup label="Option Type" options={createOptionTypes()} onChange={setValue} value={value} />
+      <LabelTooltip />
     </div>
   );
 }
 
-/** Icon on the left, label and description on the right. */
+/** Icon (or image) on the left, label and description on the right. */
 export function HorizontalLayout() {
   const [value, setValue] = useState<string>("package");
-
-  return (
-    <div css={Css.wPx(640).$}>
-      <SelectCardGroup
-        label="Option Type"
-        layout="horizontal"
-        options={createOptionTypes()}
-        onChange={setValue}
-        value={value}
-      />
-    </div>
-  );
-}
-
-/** Image on the left, label and description on the right. */
-export function HorizontalLayoutWithImages() {
-  const [value, setValue] = useState<string>("fridge");
-  const options: SelectCardGridGroupItemOption<string>[] = [
+  const [imageValue, setImageValue] = useState<string>("fridge");
+  const imageOptions: SelectCardGridGroupItemOption<string>[] = [
     { image: "fridge.jpeg", label: "Fridge", description: "Stainless steel, counter-depth", value: "fridge" },
     { image: "disposal.png", label: "Disposal", description: "1/2 HP continuous feed", value: "disposal" },
     { image: "counter-top.jpeg", label: "Counter Top", description: "Quartz, 3cm thickness", value: "counter-top" },
@@ -86,32 +69,40 @@ export function HorizontalLayoutWithImages() {
   ];
 
   return (
-    <div css={Css.wPx(640).$}>
-      <SelectCardGroup label="Appliances" layout="horizontal" options={options} onChange={setValue} value={value} />
-    </div>
-  );
-}
-
-export const InModal = newStory(
-  () => {
-    const { openModal } = useModal();
-    const open = () => openModal({ content: <InModalContent /> });
-    // Immediately open the modal for Chromatic snapshots
-    useEffect(open, [openModal]);
-    return <Button label="Open" onClick={open} />;
-  },
-  { decorators: [withBeamDecorator] },
-);
-
-function InModalContent() {
-  const [value, setValue] = useState<string>("package");
-  return (
-    <>
-      <ModalHeader>Option Type</ModalHeader>
-      <ModalBody>
-        <SelectCardGroup label="Option Type" options={createOptionTypes()} onChange={setValue} value={value} />
-      </ModalBody>
-    </>
+    <LabeledExamples
+      direction="column"
+      gap={4}
+      examples={[
+        {
+          label: "Icons",
+          children: (
+            <div css={Css.wPx(640).$}>
+              <SelectCardGroup
+                label="Option Type"
+                layout="horizontal"
+                options={createOptionTypes()}
+                onChange={setValue}
+                value={value}
+              />
+            </div>
+          ),
+        },
+        {
+          label: "Images",
+          children: (
+            <div css={Css.wPx(640).$}>
+              <SelectCardGroup
+                label="Appliances"
+                layout="horizontal"
+                options={imageOptions}
+                onChange={setImageValue}
+                value={imageValue}
+              />
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -185,8 +176,8 @@ export function WithOriginalValue() {
 }
 
 /** `tooltip` renders an info icon beside the group's label. */
-export const LabelTooltip = newStory(
-  () => (
+function LabelTooltip() {
+  return (
     <SelectCardGroup
       label="Option Type"
       tooltip="What this field is for"
@@ -194,6 +185,5 @@ export const LabelTooltip = newStory(
       value={undefined}
       onChange={() => {}}
     />
-  ),
-  { decorators: [withBeamDecorator] },
-);
+  );
+}

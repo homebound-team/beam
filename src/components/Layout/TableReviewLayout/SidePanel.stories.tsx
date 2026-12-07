@@ -4,10 +4,11 @@ import { Css } from "src/Css";
 import { RadioGroupField } from "src/inputs/RadioGroupField";
 import { TextAreaField } from "src/inputs/TextAreaField";
 import { TextField } from "src/inputs/TextField";
-import { withBeamDecorator, zeroTo } from "src/utils/sb";
+import { LabeledExamples, withBeamDecorator } from "src/utils/sb";
 import { SidePanel } from "./SidePanel";
 
 export default {
+  title: "Components/Layout/TableReviewLayout/SidePanel",
   component: SidePanel,
   decorators: [withBeamDecorator],
 } satisfies Meta;
@@ -20,73 +21,64 @@ function PanelShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function Basic() {
+export function SidePanelVariants() {
   return (
-    <PanelShell>
-      <SidePanel
-        title="Towel / Robe Hook"
-        primaryAction={{ label: "Accept", icon: "check", onClick: () => {} }}
-        secondaryAction={{ label: "Reject", icon: "x", onClick: () => {} }}
-        content={
-          <div css={Css.p3.df.fdc.gap3.$}>
-            <Field label="Placeholder type" value="BA-TR Towel / Robe Hook" />
-            <Field label="Location" value="Primary Bath 205" />
-            <Field label="Feature" value="XXX" />
-            <Field label="Length" value="7.8125" />
-            <Field label="Depth" value='2-5/8"' />
-          </div>
-        }
-      />
-    </PanelShell>
-  );
-}
-
-export function WithScrollingContent() {
-  return (
-    <PanelShell>
-      <SidePanel
-        title="Towel / Robe Hook"
-        primaryAction={{ label: "Accept", icon: "check", onClick: () => {} }}
-        secondaryAction={{ label: "Reject", icon: "x", onClick: () => {} }}
-        content={
-          <div css={Css.p3.df.fdc.gap3.$}>
-            {zeroTo(20).map((i) => (
-              <Field key={i} label={`Field ${i + 1}`} value={`Value for field ${i + 1}`} />
-            ))}
-          </div>
-        }
-      />
-    </PanelShell>
-  );
-}
-
-export function WithoutFooter() {
-  return (
-    <PanelShell>
-      <SidePanel
-        title="Read Only Detail"
-        content={
-          <div css={Css.p3.df.fdc.gap3.$}>
-            <Field label="Placeholder type" value="BA-TR Towel / Robe Hook" />
-            <Field label="Location" value="Primary Bath 205" />
-            <Field label="Feature" value="XXX" />
-          </div>
-        }
-      />
-    </PanelShell>
-  );
-}
-
-export function WithLongTitle() {
-  return (
-    <PanelShell>
-      <SidePanel
-        title="A Very Long Placeholder Title That Might Need To Wrap Or Truncate"
-        primaryAction={{ label: "Accept", icon: "check", onClick: () => {} }}
-        secondaryAction={{ label: "Reject", icon: "x", onClick: () => {} }}
-        content={<div css={Css.p3.$}>Content here</div>}
-      />
-    </PanelShell>
+    <LabeledExamples
+      direction="column"
+      examples={[
+        {
+          label: "Basic",
+          children: (
+            <PanelShell>
+              <SidePanel
+                title="Towel / Robe Hook"
+                primaryAction={{ label: "Accept", icon: "check", onClick: () => {} }}
+                secondaryAction={{ label: "Reject", icon: "x", onClick: () => {} }}
+                content={
+                  <div css={Css.p3.df.fdc.gap3.$}>
+                    <Field label="Placeholder type" value="BA-TR Towel / Robe Hook" />
+                    <Field label="Location" value="Primary Bath 205" />
+                    <Field label="Feature" value="XXX" />
+                    <Field label="Length" value="7.8125" />
+                    <Field label="Depth" value='2-5/8"' />
+                  </div>
+                }
+              />
+            </PanelShell>
+          ),
+        },
+        {
+          label: "Without footer",
+          children: (
+            <PanelShell>
+              <SidePanel
+                title="Read Only Detail"
+                content={
+                  <div css={Css.p3.df.fdc.gap3.$}>
+                    <Field label="Placeholder type" value="BA-TR Towel / Robe Hook" />
+                    <Field label="Location" value="Primary Bath 205" />
+                    <Field label="Feature" value="XXX" />
+                  </div>
+                }
+              />
+            </PanelShell>
+          ),
+        },
+        {
+          label: "With long title",
+          children: (
+            <PanelShell>
+              <SidePanel
+                title="A Very Long Placeholder Title That Might Need To Wrap Or Truncate"
+                primaryAction={{ label: "Accept", icon: "check", onClick: () => {} }}
+                secondaryAction={{ label: "Reject", icon: "x", onClick: () => {} }}
+                content={<div css={Css.p3.$}>Content here</div>}
+              />
+            </PanelShell>
+          ),
+        },
+      ]}
+    />
   );
 }
 

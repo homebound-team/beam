@@ -24,7 +24,12 @@ import type { AuthorInput } from "./formStateDomain";
  * - When filling the form and successfully clicking "save", closing the form
  * does not show a confirmation message.
  */
-export default { component: SuperDrawer, decorators: [withBeamDecorator, withDimensions()] } as Meta;
+export default {
+  title: "Playground/SuperDrawerApp",
+  component: SuperDrawer,
+  decorators: [withBeamDecorator, withDimensions()],
+  parameters: { chromatic: { disableSnapshot: true } },
+} as Meta;
 
 export function SuperDrawerApp() {
   const { openInDrawer } = useSuperDrawer();

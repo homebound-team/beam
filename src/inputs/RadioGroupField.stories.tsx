@@ -14,9 +14,11 @@ import {
 } from "src/inputs/internal/radioStyles";
 import { RadioGroupField } from "src/inputs/RadioGroupField";
 import { StyledRadio } from "src/inputs/StyledRadio";
+import { LabeledExamples } from "src/utils/sb";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Inputs/RadioGroupField",
   component: RadioGroupField,
   parameters: {
     design: {
@@ -125,79 +127,10 @@ export function BaseStates() {
           );
         })}
       </div>
+      <div css={Css.mt4.$}>
+        <LabelTooltip />
+      </div>
     </div>
-  );
-}
-
-export function OnlyLabels() {
-  const [state, setState] = useState<string | undefined>();
-  return (
-    <FormLines width="sm">
-      <p css={Css.mb1.$}>With RadioGroupField label</p>
-      <RadioGroupField
-        label={"Favorite cheese"}
-        value={state}
-        onChange={setState}
-        options={[
-          { label: "Asiago", value: "a" },
-          { label: "Burratta", value: "b" },
-          { label: "Camembert", value: "c" },
-          { label: "Roquefort", value: "d" },
-        ]}
-        onBlur={action("onBlur")}
-        onFocus={action("onFocus")}
-      />
-      <p css={Css.mb1.$}>With hidden RadioGroupField label</p>
-      <RadioGroupField
-        label={"Favorite cheese"}
-        labelStyle="hidden"
-        value={state}
-        onChange={setState}
-        options={[
-          { label: "Asiago", value: "a" },
-          { label: "Burratta", value: "b" },
-          { label: "Camembert", value: "c" },
-          { label: "Roquefort", value: "d" },
-        ]}
-        onBlur={action("onBlur")}
-        onFocus={action("onFocus")}
-      />
-      <p css={Css.mb1.$}>With a left RadioGroupField label</p>
-      <RadioGroupField
-        label={"Favorite cheese"}
-        labelStyle="left"
-        value={state}
-        onChange={setState}
-        options={[
-          { label: "Asiago", value: "a" },
-          { label: "Burratta", value: "b" },
-          { label: "Camembert", value: "c" },
-          { label: "Roquefort", value: "d" },
-        ]}
-        onBlur={action("onBlur")}
-        onFocus={action("onFocus")}
-      />
-    </FormLines>
-  );
-}
-
-export function Required() {
-  const [state, setState] = useState<string | undefined>();
-  return (
-    <RadioGroupField
-      label="Favorite cheese"
-      required
-      value={state}
-      onChange={setState}
-      options={[
-        { label: "Asiago", value: "a" },
-        { label: "Burratta", value: "b" },
-        { label: "Camembert", value: "c" },
-        { label: "Roquefort", value: "d" },
-      ]}
-      onBlur={action("onBlur")}
-      onFocus={action("onFocus")}
-    />
   );
 }
 
@@ -237,82 +170,73 @@ export function LabelsAndDescriptions() {
   );
 }
 
-export function Disabled() {
+export function AnnotationStates() {
   return (
-    <FormLines width="sm">
-      <p css={Css.mb1.$}>All options disabled</p>
-      <RadioGroupField
-        label={"Favorite cheese"}
-        value={"a"}
-        onChange={() => {}}
-        disabled={true}
-        options={[
-          { label: "Asiago", value: "a" },
-          { label: "Burratta", value: "b" },
-          { label: "Camembert", value: "c" },
-          {
-            label: "Roquefort",
-            description:
-              "Roquefort is a sheep milk cheese from Southern France, and is one of the world's best known blue cheeses.",
-            value: "d",
-          },
-        ]}
-        onBlur={action("onBlur")}
-        onFocus={action("onFocus")}
-      />
-      <p css={Css.mb1.$}>Only a few options disabled, with a tooltip</p>
-      <RadioGroupField
-        label={"Favorite cheese"}
-        value={"a"}
-        onChange={() => {}}
-        options={[
-          { label: "Asiago", value: "a", disabled: "This option is disabled by some reason" },
-          { label: "Burratta", value: "b" },
-          { label: "Camembert", value: "c", disabled: true },
-          {
-            label: "Roquefort",
-            description:
-              "Roquefort is a sheep milk cheese from Southern France, and is one of the world's best known blue cheeses.",
-            value: "d",
-          },
-        ]}
-        onBlur={action("onBlur")}
-        onFocus={action("onFocus")}
-      />
-    </FormLines>
-  );
-}
-
-export function ErrorMessage() {
-  return (
-    <RadioGroupField
-      label={"Favorite cheese"}
-      value={"a"}
-      onChange={() => {}}
-      errorMsg="Required"
-      options={[
-        { label: "Asiago", value: "a" },
-        { label: "Burratta", value: "b" },
+    <LabeledExamples
+      direction="column"
+      gap={4}
+      examples={[
+        {
+          label: "Label",
+          children: (
+            <FormLines width="sm">
+              <p css={Css.mb1.$}>With RadioGroupField label</p>
+              <CheeseRadioGroup />
+              <p css={Css.mb1.$}>With hidden RadioGroupField label</p>
+              <CheeseRadioGroup labelStyle="hidden" />
+              <p css={Css.mb1.$}>With a left RadioGroupField label</p>
+              <CheeseRadioGroup labelStyle="left" />
+            </FormLines>
+          ),
+        },
+        { label: "Required", children: <CheeseRadioGroup required /> },
+        {
+          label: "Helper text",
+          children: (
+            <CheeseRadioGroup
+              initial="a"
+              helperText="Some really long helper text that we expect to wrap."
+              options={[
+                { label: "Asiago", value: "a" },
+                { label: "Burratta", value: "b" },
+              ]}
+            />
+          ),
+        },
+        {
+          label: "Error message",
+          children: (
+            <CheeseRadioGroup
+              initial="a"
+              errorMsg="Required"
+              options={[
+                { label: "Asiago", value: "a" },
+                { label: "Burratta", value: "b" },
+              ]}
+            />
+          ),
+        },
+        {
+          label: "Disabled",
+          children: (
+            <FormLines width="sm">
+              <p css={Css.mb1.$}>All options disabled</p>
+              <CheeseRadioGroup initial="a" disabled={true} options={disabledCheeseOptions()} />
+              <p css={Css.mb1.$}>Only a few options disabled, with a tooltip</p>
+              <CheeseRadioGroup
+                initial="a"
+                options={disabledCheeseOptions().map((o) =>
+                  o.value === "a"
+                    ? { ...o, disabled: "This option is disabled by some reason" }
+                    : o.value === "c"
+                      ? { ...o, disabled: true }
+                      : o,
+                )}
+              />
+            </FormLines>
+          ),
+        },
       ]}
-      onBlur={action("onBlur")}
-      onFocus={action("onFocus")}
-    />
-  );
-}
-
-export function HelperText() {
-  return (
-    <RadioGroupField
-      label={"Favorite cheese"}
-      value={"a"}
-      onChange={() => {}}
-      options={[
-        { label: "Asiago", value: "a" },
-        { label: "Burratta", value: "b" },
-      ]}
-      helperText="Some really long helper text that we expect to wrap."
-      onBlur={action("onBlur")}
-      onFocus={action("onFocus")}
     />
   );
 }
@@ -347,7 +271,7 @@ export function HorizontalLayout() {
 }
 
 /** `tooltip` renders an info icon beside the group's label. */
-export function LabelTooltip() {
+function LabelTooltip() {
   return (
     <FormLines>
       <RadioGroupField
@@ -481,4 +405,51 @@ export function CustomOptionRows() {
       </div>
     </FormLines>
   );
+}
+
+type CheeseOption = { label: string; value: string; description?: string; disabled?: boolean | string };
+
+function CheeseRadioGroup(props: {
+  initial?: string;
+  options?: CheeseOption[];
+  labelStyle?: "hidden" | "left";
+  required?: boolean;
+  disabled?: boolean;
+  helperText?: string;
+  errorMsg?: string;
+}) {
+  const { initial, options, ...others } = props;
+  const [state, setState] = useState<string | undefined>(initial);
+  return (
+    <RadioGroupField
+      label="Favorite cheese"
+      value={state}
+      onChange={setState}
+      options={
+        options ?? [
+          { label: "Asiago", value: "a" },
+          { label: "Burratta", value: "b" },
+          { label: "Camembert", value: "c" },
+          { label: "Roquefort", value: "d" },
+        ]
+      }
+      onBlur={action("onBlur")}
+      onFocus={action("onFocus")}
+      {...others}
+    />
+  );
+}
+
+function disabledCheeseOptions(): CheeseOption[] {
+  return [
+    { label: "Asiago", value: "a" },
+    { label: "Burratta", value: "b" },
+    { label: "Camembert", value: "c" },
+    {
+      label: "Roquefort",
+      description:
+        "Roquefort is a sheep milk cheese from Southern France, and is one of the world's best known blue cheeses.",
+      value: "d",
+    },
+  ];
 }

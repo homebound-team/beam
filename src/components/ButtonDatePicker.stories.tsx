@@ -6,6 +6,7 @@ import { jan1 } from "src/forms/formStateDomain";
 import { withDimensions } from "src/utils/sb";
 
 export default {
+  title: "Components/ButtonDatePicker",
   component: ButtonDatePicker,
   decorators: [withDimensions()],
 } as Meta;
@@ -21,9 +22,4 @@ export function MenuOpen() {
       </div>
     </div>
   );
-}
-
-export function InteractiveMenu() {
-  const [date, setDate] = useState(jan1);
-  return <ButtonDatePicker trigger={{ label: "Select Date" }} value={date} onSelect={setDate} />;
 }

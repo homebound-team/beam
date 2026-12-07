@@ -16,6 +16,7 @@ import { noop } from "src/utils/helpers";
 import { viewportModes, withRouter } from "src/utils/sb";
 
 export default {
+  title: "Components/InlineFeedbackBanner",
   component: InlineFeedbackBanner,
   decorators: [withRouter()],
   parameters: {

@@ -12,8 +12,9 @@ import { TextAreaField } from "./TextAreaField";
 import { TextField } from "./TextField";
 
 export default {
-  title: "Inputs/SuperDrawerInputs",
+  title: "Playground/Super Drawer Inputs",
   decorators: [withBeamDecorator],
+  parameters: { chromatic: { disableSnapshot: true } },
 } as Meta;
 
 export function SuperDrawerWithForm() {

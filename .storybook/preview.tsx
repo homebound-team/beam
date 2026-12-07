@@ -52,7 +52,7 @@ const preview: Preview = {
           ["Docs", "*", ["Docs", "*"]],
           "Components",
           ["Pills", ["Docs", "Filter Pill", "Selected Option Pill", "Selection Summary Pill"]],
-          "Forms",
+          "Playground",
         ],
       },
     },

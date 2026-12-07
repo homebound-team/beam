@@ -4,6 +4,7 @@ import { noop } from "src/utils/helpers";
 import { StepperTab, type StepperTabProps } from "./StepperTab";
 
 export default {
+  title: "Components/StepperTabs/StepperTab",
   component: StepperTab,
   argTypes: { __storyState: { control: false } },
 } as Meta;

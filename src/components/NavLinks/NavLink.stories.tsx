@@ -1,11 +1,12 @@
 import type { Meta } from "@storybook/react-vite";
 import { ContrastScope } from "src/components/ContrastScope";
 import { Icons } from "src/components/Icon";
-import { NavLink, type NavLinkProps } from "src/components/NavLinks/NavLink";
+import { NavLink } from "src/components/NavLinks/NavLink";
 import { Css, Tokens } from "src/Css";
 import { withRouter } from "src/utils/sb";
 
 export default {
+  title: "Components/NavLinks/NavLink",
   component: NavLink,
 
   args: {
@@ -75,50 +76,3 @@ export function BaseStates() {
     </div>
   );
 }
-
-export const NavLinks = (args: NavLinkProps) => {
-  return (
-    <div css={Css.df.gap2.$}>
-      <div css={Css.df.fdc.gap2.$}>
-        <h2>Side nav link</h2>
-        <NavLink {...args} icon={undefined} />
-        <NavLink {...args} icon={undefined} active />
-        <NavLink {...args} icon={undefined} disabled />
-      </div>
-      <div css={Css.df.fdc.gap2.$}>
-        <h2>Side nav link with icon</h2>
-        <NavLink icon="linkExternal" {...args} />
-        <NavLink icon="linkExternal" {...args} active />
-        <NavLink icon="linkExternal" {...args} disabled />
-      </div>
-      <div css={Css.df.fdc.gap2.$}>
-        <h2>Global nav link</h2>
-        <NavLink {...args} icon={undefined} variant="global" />
-        <NavLink {...args} icon={undefined} variant="global" active />
-        <NavLink {...args} icon={undefined} variant="global" disabled />
-      </div>
-      <div css={Css.df.fdc.gap2.$}>
-        <h2>Global nav link with icon</h2>
-        <NavLink icon="linkExternal" {...args} variant="global" />
-        <NavLink icon="linkExternal" {...args} variant="global" active />
-        <NavLink icon="linkExternal" {...args} variant="global" disabled />
-      </div>
-      <ContrastScope>
-        <div css={Css.df.fdc.gap2.bgColor(Tokens.SurfaceRaised).p2.br12.$}>
-          <h2 css={Css.color(Tokens.OnSurface).$}>Global contrast nav link</h2>
-          <NavLink {...args} icon={undefined} variant="global" />
-          <NavLink {...args} icon={undefined} variant="global" active />
-          <NavLink {...args} icon={undefined} variant="global" disabled />
-        </div>
-      </ContrastScope>
-      <ContrastScope>
-        <div css={Css.df.fdc.gap2.bgColor(Tokens.SurfaceRaised).p2.br12.$}>
-          <h2 css={Css.color(Tokens.OnSurface).$}>Global contrast nav link with icon</h2>
-          <NavLink icon="linkExternal" {...args} variant="global" />
-          <NavLink icon="linkExternal" {...args} variant="global" active />
-          <NavLink icon="linkExternal" {...args} variant="global" disabled />
-        </div>
-      </ContrastScope>
-    </div>
-  );
-};

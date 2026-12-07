@@ -1,9 +1,10 @@
 import type { Meta } from "@storybook/react-vite";
-import { Chip } from "src";
+import { Accordion } from "src/components/Accordion";
+import { Chip } from "src/components/Chip";
 import { Css } from "src/Css";
-import { Accordion } from "./Accordion";
 
 export default {
+  title: "Components/Accordion",
   component: Accordion,
 } as Meta;
 
@@ -72,17 +73,10 @@ export function AccordionSizes() {
           Our modern approach to homebuilding makes the process easier and more personal than ever before.
         </div>
       </Accordion>
-    </>
-  );
-}
-
-export function Compact() {
-  return (
-    <>
       <Accordion
         title={
           <div css={Css.df.w100.jcsb.aic.$}>
-            <span>Accordion Title</span>
+            <span>Compact with a trailing chip</span>
             <Chip text="$145.85" type="success" compact />
           </div>
         }

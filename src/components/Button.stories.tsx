@@ -1,11 +1,12 @@
 import type { Meta } from "@storybook/react-vite";
 import { capitalCase } from "change-case";
-import { Button, type ButtonSize, type ButtonVariant, ContrastScope, Icon } from "src";
+import { Button, type ButtonSize, type ButtonVariant, ContrastScope } from "src";
 import { Css } from "src/Css";
-import { withRouter } from "src/utils/sb";
+import { LabeledExamples, withRouter } from "src/utils/sb";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Components/Button",
   component: Button,
   decorators: [withRouter()],
 } as Meta;
@@ -86,6 +87,12 @@ export function ButtonVariations({ contrast = false }: { contrast?: boolean }) {
           font size.
         </p>
       </div>
+
+      {!contrast && (
+        <div css={Css.mt3.$}>
+          <LinkAndTooltip />
+        </div>
+      )}
     </ContrastScope>
   );
 }
@@ -123,92 +130,62 @@ export function ColorSchemes() {
   );
 }
 
-export function ButtonLink() {
+function LinkAndTooltip() {
   return (
-    <div>
-      <div css={Css.dg.gtc("repeat(5, max-content)").jifs.gap("8px 16px").$}>
-        {variants.map((variant, idx) => {
-          const variantName = variant.charAt(0).toUpperCase() + variant.slice(1);
-          return (
-            <div key={variantName} css={Css.display("contents").$}>
-              <h2 css={Css.xl.gc("1/6").if(idx !== 0).mt3.$}>{variantName}</h2>
-              <Button variant={variant} onClick="/fakePath" label="Relative URL link" />
-              <Button variant={variant} onClick="/" label="Relative URL - Open in New Tab" openInNew />
-              <Button variant={variant} onClick="https://www.homebound.com" label="Absolute URL link" />
-              <Button variant={variant} onClick="tony-stark.jpg" label="Download link" download />
-              <Button variant={variant} icon="plus" onClick="/fakePath" label="Disabled link" disabled />
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-export function ButtonWithTooltip() {
-  return (
-    <div css={Css.dg.fdc.gap2.jcfs.$}>
-      <div>
-        <h2>Tooltip provided via 'disabled' property</h2>
-        <Button
-          disabled={
+    <LabeledExamples
+      direction="column"
+      gap={4}
+      examples={[
+        {
+          label: "Links",
+          children: (
             <div>
-              You <b>cannot</b> currently perform this operation because of:
-              <ul>
-                <li>reason one</li>
-                <li>reason two</li>
-              </ul>
+              <div css={Css.dg.gtc("repeat(5, max-content)").jifs.gap("8px 16px").$}>
+                {variants.map((variant, idx) => {
+                  const variantName = variant.charAt(0).toUpperCase() + variant.slice(1);
+                  return (
+                    <div key={variantName} css={Css.display("contents").$}>
+                      <h2 css={Css.xl.gc("1/6").if(idx !== 0).mt3.$}>{variantName}</h2>
+                      <Button variant={variant} onClick="/fakePath" label="Relative URL link" />
+                      <Button variant={variant} onClick="/" label="Relative URL - Open in New Tab" openInNew />
+                      <Button variant={variant} onClick="https://www.homebound.com" label="Absolute URL link" />
+                      <Button variant={variant} onClick="tony-stark.jpg" label="Download link" download />
+                      <Button variant={variant} icon="plus" onClick="/fakePath" label="Disabled link" disabled />
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          }
-          label="Upload"
-          onClick={action("Clicked")}
-        />
-      </div>
-      <div>
-        <h2>Tooltip provided via 'tooltip' property</h2>
-        <Button tooltip="Create a new entity" label="Add new" onClick={action("Clicked")} />
-      </div>
-    </div>
+          ),
+        },
+        {
+          label: "Tooltips",
+          children: (
+            <div css={Css.dg.fdc.gap2.jcfs.$}>
+              <div>
+                <h2>Tooltip provided via 'disabled' property</h2>
+                <Button
+                  disabled={
+                    <div>
+                      You <b>cannot</b> currently perform this operation because of:
+                      <ul>
+                        <li>reason one</li>
+                        <li>reason two</li>
+                      </ul>
+                    </div>
+                  }
+                  label="Upload"
+                  onClick={action("Clicked")}
+                />
+              </div>
+              <div>
+                <h2>Tooltip provided via 'tooltip' property</h2>
+                <Button tooltip="Create a new entity" label="Add new" onClick={action("Clicked")} />
+              </div>
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }
-
-export function AsyncButton() {
-  return (
-    <>
-      <div>
-        <h2>
-          Clicking the button will disable it for 2 seconds (while async request is in progress) and show a loading icon
-        </h2>
-        <Button label="Upload" onClick={async () => await new Promise((resolve) => setTimeout(resolve, 2000))} />
-      </div>
-      <div css={Css.mt4.$}>
-        <h2>An Inflight label may be provided. End adornments are replaced with spinner</h2>
-        <Button
-          label="Upload"
-          endAdornment={<Icon icon={"cloudUpload"} />}
-          icon="templates"
-          labelInFlight="Uploading"
-          onClick={async () => await new Promise((resolve) => setTimeout(resolve, 2000))}
-        />
-      </div>
-    </>
-  );
-}
-export function ConstrastAsyncButton() {
-  return (
-    <ContrastScope>
-      <div css={Css.white.$}>
-        <h2 css={Css.mb2.$}>Spinner inherits contrast tokens from scope</h2>
-        <Button
-          label="Upload"
-          endAdornment={<Icon icon={"cloudUpload"} />}
-          icon="templates"
-          labelInFlight="Uploading"
-          onClick={async () => await new Promise((resolve) => setTimeout(resolve, 2000))}
-        />
-      </div>
-    </ContrastScope>
-  );
-}
-
-ConstrastAsyncButton.globals = { backgrounds: { value: "dark" } };

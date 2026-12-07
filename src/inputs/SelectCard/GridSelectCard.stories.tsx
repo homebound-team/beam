@@ -4,6 +4,7 @@ import { GridSelectCard, type GridSelectCardProps } from "src/inputs/SelectCard/
 import { getSelectCardOptionsCss } from "./utils";
 
 export default {
+  title: "Inputs/SelectCard/GridSelectCard",
   component: GridSelectCard,
 } as Meta<GridSelectCardProps>;
 

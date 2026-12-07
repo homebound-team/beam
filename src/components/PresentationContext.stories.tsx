@@ -12,6 +12,7 @@ import type { PlainDate } from "src/types";
 import { Temporal } from "temporal-polyfill";
 
 export default {
+  title: "Components/PresentationContext",
   component: PresentationProvider,
 };
 

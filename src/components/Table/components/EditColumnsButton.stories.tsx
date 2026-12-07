@@ -9,9 +9,10 @@ import type { GridColumn } from "src/components/Table/types";
 import { column } from "src/components/Table/utils/columns";
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { Css } from "src/Css";
-import { newStory, withBeamDecorator } from "src/utils/sb";
+import { samples } from "src/utils/sb";
 
 export default {
+  title: "Components/Table/components/EditColumnsButton",
   component: EditColumnsButton,
 } as Meta;
 
@@ -40,32 +41,20 @@ const otherColumn: GridColumn<Row> = {
   data: ({ name }) => name,
 };
 
-export function EditColumnButton() {
-  const api = useGridTableApi<Row>();
+/** The trigger closed, beside a table it hides columns on, and open, plus column tooltips. */
+export function TriggerAndTable() {
   return (
-    <div>
-      <h2 css={Css.lg.$}>Edit Columns Button</h2>
-      <div css={Css.mlPx(200).mb4.$}>
-        <EditColumnsButton api={api} placement="right" columns={[nameColumn, valueColumn, actionColumn]} defaultOpen />
+    <>
+      {samples(
+        ["Default (icon trigger)", <DefaultTrigger key="default" />],
+        ["In action", <TriggerWithTable key="inAction" />],
+        ["Open", <OpenTrigger key="open" />],
+      )}
+      <div css={Css.mt4.$}>
+        <h2 css={Css.lg.mb2.$}>Column tooltips</h2>
+        <ColumnTooltipsExample />
       </div>
-    </div>
-  );
-}
-
-export function EditColumnButtonDefault() {
-  const api = useGridTableApi<Row>();
-  return (
-    <div>
-      <h2 css={Css.lg.$}>Edit Columns Button — Default (icon trigger)</h2>
-      <div css={Css.mlPx(200).mb4.$}>
-        <EditColumnsButton
-          api={api}
-          tooltip="Display columns"
-          placement="right"
-          columns={[nameColumn, valueColumn, actionColumn]}
-        />
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -104,34 +93,7 @@ export function EditColumnButtonManyColumns() {
   );
 }
 
-export function EditColumnButtonInAction() {
-  const tableColumns = [nameColumn, otherColumn, valueColumn, actionColumn];
-  const api = useGridTableApi<Row>();
-  return (
-    <div>
-      <h2 css={Css.lg.$}>Edit Columns Button In Action</h2>
-      <div css={Css.mlPx(200).mb4.$}>
-        <EditColumnsButton api={api} placement="right" columns={tableColumns} />
-      </div>
-      <GridTable<Row>
-        columns={tableColumns}
-        style={{ cellHighlight: true }}
-        rows={[
-          simpleHeader,
-          { kind: "data", id: "1", data: { name: "c", value: 1 } },
-          { kind: "data", id: "2", data: { name: "b", value: 2 } },
-          { kind: "data", id: "3", data: { name: "a", value: 3 } },
-        ]}
-        sorting={{ on: "client" }}
-        api={api}
-      />
-    </div>
-  );
-}
-
 /** Hover tooltips and a click that opens a modal, on the header and in the menu. */
-export const ColumnTooltips = newStory(() => <ColumnTooltipsExample />, { decorators: [withBeamDecorator] });
-
 function ColumnTooltipsExample() {
   const { openModal, closeModal } = useModal();
   const columns: GridColumn<Row>[] = [
@@ -180,6 +142,53 @@ function ColumnTooltipsExample() {
         api={api}
       />
       <EditColumnsButton api={api} columns={columns} defaultOpen placement="right" />
+    </div>
+  );
+}
+
+function OpenTrigger() {
+  const api = useGridTableApi<Row>();
+  return (
+    <div css={Css.mlPx(200).mb4.$}>
+      <EditColumnsButton api={api} placement="right" columns={[nameColumn, valueColumn, actionColumn]} defaultOpen />
+    </div>
+  );
+}
+
+function DefaultTrigger() {
+  const api = useGridTableApi<Row>();
+  return (
+    <div css={Css.mlPx(200).mb4.$}>
+      <EditColumnsButton
+        api={api}
+        tooltip="Display columns"
+        placement="right"
+        columns={[nameColumn, valueColumn, actionColumn]}
+      />
+    </div>
+  );
+}
+
+function TriggerWithTable() {
+  const tableColumns = [nameColumn, otherColumn, valueColumn, actionColumn];
+  const api = useGridTableApi<Row>();
+  return (
+    <div>
+      <div css={Css.mlPx(200).mb4.$}>
+        <EditColumnsButton api={api} placement="right" columns={tableColumns} />
+      </div>
+      <GridTable<Row>
+        columns={tableColumns}
+        style={{ cellHighlight: true }}
+        rows={[
+          simpleHeader,
+          { kind: "data", id: "1", data: { name: "c", value: 1 } },
+          { kind: "data", id: "2", data: { name: "b", value: 2 } },
+          { kind: "data", id: "3", data: { name: "a", value: 3 } },
+        ]}
+        sorting={{ on: "client" }}
+        api={api}
+      />
     </div>
   );
 }

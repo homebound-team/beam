@@ -1,84 +1,64 @@
 import type { Meta } from "@storybook/react-vite";
+import type { ReactNode } from "react";
+import { CountBadge } from "src/components/CountBadge";
 import { Css, Palette } from "src/Css";
-import { CountBadge } from "./CountBadge";
+import { LabeledExamples } from "src/utils/sb";
 
 export default {
+  title: "Components/CountBadge",
   component: CountBadge,
 } as Meta;
 
-export function BasicCounts() {
+export function Examples() {
   return (
-    <div css={Css.df.fdc.aifs.gap2.$}>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Single digit:</span>
-        <CountBadge count={5} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Double digit:</span>
-        <CountBadge count={42} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Three digits:</span>
-        <CountBadge count={99} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Over 100 (18px size):</span>
-        <CountBadge count={150} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Large number (18px size):</span>
-        <CountBadge count={999} />
-      </div>
-    </div>
+    <LabeledExamples
+      direction="column"
+      examples={[
+        {
+          label: "Counts (over 100 uses the 18px size)",
+          children: (
+            <div css={Css.df.fdc.aifs.gap2.$}>
+              <Row label="Single digit:" badge={<CountBadge count={5} />} />
+              <Row label="Double digit:" badge={<CountBadge count={42} />} />
+              <Row label="Three digits:" badge={<CountBadge count={99} />} />
+              <Row label="Over 100:" badge={<CountBadge count={150} />} />
+              <Row label="Large number:" badge={<CountBadge count={999} />} />
+            </div>
+          ),
+        },
+        {
+          label: "Custom colors",
+          children: (
+            <div css={Css.df.fdc.aifs.gap2.$}>
+              <Row label="Blue (default):" badge={<CountBadge count={5} />} />
+              <Row label="Red:" badge={<CountBadge count={12} bgColor={Palette.Red600} />} />
+              <Row label="Green:" badge={<CountBadge count={8} bgColor={Palette.Green600} />} />
+              <Row label="Gray:" badge={<CountBadge count={99} bgColor={Palette.Gray700} />} />
+              <Row label="Yellow:" badge={<CountBadge count={3} bgColor={Palette.Yellow600} />} />
+            </div>
+          ),
+        },
+        {
+          label: "In context",
+          children: (
+            <div css={Css.df.fdc.aifs.gap2.$}>
+              <Row label="Notifications" badge={<CountBadge count={7} />} />
+              <Row label="Unread messages" badge={<CountBadge count={23} bgColor={Palette.Red600} />} />
+              <Row label="Active filters" badge={<CountBadge count={4} />} />
+              <Row label="Selected items" badge={<CountBadge count={156} bgColor={Palette.Green600} />} />
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 
-export function CustomColors() {
+function Row({ label, badge }: { label: string; badge: ReactNode }) {
   return (
-    <div css={Css.df.fdc.aifs.gap2.$}>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Blue (default):</span>
-        <CountBadge count={5} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Red:</span>
-        <CountBadge count={12} bgColor={Palette.Red600} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Green:</span>
-        <CountBadge count={8} bgColor={Palette.Green600} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Gray:</span>
-        <CountBadge count={99} bgColor={Palette.Gray700} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Yellow:</span>
-        <CountBadge count={3} bgColor={Palette.Yellow600} />
-      </div>
-    </div>
-  );
-}
-
-export function InContext() {
-  return (
-    <div css={Css.df.fdc.gap2.$}>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Notifications</span>
-        <CountBadge count={7} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Unread messages</span>
-        <CountBadge count={23} bgColor={Palette.Red600} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Active filters</span>
-        <CountBadge count={4} />
-      </div>
-      <div css={Css.df.aic.gap1.$}>
-        <span>Selected items</span>
-        <CountBadge count={156} bgColor={Palette.Green600} />
-      </div>
+    <div css={Css.df.aic.gap1.$}>
+      <span>{label}</span>
+      {badge}
     </div>
   );
 }

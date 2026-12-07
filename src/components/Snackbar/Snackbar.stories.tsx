@@ -1,5 +1,5 @@
 import type { Meta } from "@storybook/react-vite";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, type ButtonVariant } from "src/components/Button";
 import { TestModalContent } from "src/components/Modal/TestModalContent";
 import { useModal } from "src/components/Modal/useModal";
@@ -18,6 +18,7 @@ type SnackBarStoryProps = {
 } & Omit<SnackbarNoticeProps, "action">;
 
 export default {
+  title: "Components/Snackbar/Snackbar",
   component: Snackbar,
   decorators: [withBeamDecorator],
   args: {
@@ -112,44 +113,6 @@ function CustomOffsetComponent(props: SnackBarStoryProps) {
     />
   );
 }
-
-export function SystematicClose(args: SnackBarStoryProps) {
-  const { triggerNotice, closeNotice } = useSnackbar();
-  const [noticeOpen, setNoticeOpen] = useState(false);
-  const noticeId = "customId";
-  const { actionLabel, actionVariant, ...noticeProps } = args;
-
-  const triggerOnClick = useCallback(
-    () => {
-      triggerNotice({
-        ...noticeProps,
-        ...(actionLabel
-          ? { action: { label: actionLabel, variant: actionVariant, onClick: action(`${actionLabel} clicked`) } }
-          : undefined),
-        id: noticeId,
-        persistent: true,
-        onClose: () => setNoticeOpen(false),
-      });
-      setNoticeOpen(true);
-    },
-    // TODO: validate this eslint-disable. It was automatically ignored as part of https://app.shortcut.com/homebound-team/story/40033/enable-react-hooks-exhaustive-deps-for-react-projects
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [noticeId],
-  );
-
-  const closeOnClick = useCallback(() => {
-    closeNotice(noticeId);
-    setNoticeOpen(false);
-  }, [closeNotice]);
-
-  return (
-    <div css={Css.df.gap2.$}>
-      <Button onClick={triggerOnClick} label="Trigger notice" disabled={noticeOpen} />
-      <Button variant="secondary" onClick={closeOnClick} label="Close notice" disabled={!noticeOpen} />
-    </div>
-  );
-}
-SystematicClose.parameters = { controls: { exclude: ["notices", "persistent", "hideCloseButton"] } };
 
 /** Notices layer above the modal underlay, i.e. they are not dimmed by the scrim. */
 export const AboveModalUnderlay = newStory(() => <ModalWithNotice />, { decorators: [withDimensions()] });

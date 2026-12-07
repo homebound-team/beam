@@ -3,6 +3,7 @@ import { Avatar, type AvatarSize } from "src/components/Avatar/Avatar";
 import { Css } from "src/Css";
 
 export default {
+  title: "Components/Avatar/Avatar",
   component: Avatar,
   parameters: {
     design: {
@@ -19,47 +20,40 @@ export function Examples() {
       <h1>Working image</h1>
       <div css={Css.df.gap2.$}>
         {sizes.map((size) => (
-          <Avatar src="captain-marvel.jpg" size={size} name="Carol Danvers" />
+          <Avatar key={size} src="captain-marvel.jpg" size={size} name="Carol Danvers" />
         ))}
       </div>
 
       <h1>Image load error</h1>
       <div css={Css.df.gap2.$}>
         {sizes.map((size) => (
-          <Avatar src="failing-image-url.jpg" size={size} name="Carol Danvers" />
+          <Avatar key={size} src="failing-image-url.jpg" size={size} name="Carol Danvers" />
         ))}
       </div>
 
       <h1>Explicitly undefined</h1>
       <div css={Css.df.gap2.$}>
         {sizes.map((size) => (
-          <Avatar src={undefined} size={size} name="Carol Middle Danvers" />
+          <Avatar key={size} src={undefined} size={size} name="Carol Middle Danvers" />
         ))}
       </div>
 
       <h1>Icon fallback</h1>
       <div css={Css.df.gap2.aifs.$}>
         {sizes.map((size) => (
-          <Avatar src={undefined} size={size} />
+          <Avatar key={size} src={undefined} size={size} />
         ))}
       </div>
 
       <h1>With name</h1>
       <div css={Css.df.gap2.aifs.$}>
         {sizes.map((size) => (
-          <Avatar src="captain-marvel.jpg" size={size} name="Carol Danvers" showName />
+          <Avatar key={size} src="captain-marvel.jpg" size={size} name="Carol Danvers" showName />
         ))}
       </div>
-    </div>
-  );
-}
 
-export function InFlexChild() {
-  return (
-    <div>
-      <div css={Css.mb2.$}>
-        Demonstrates Avatar will not squish when rendered within a flex child that allows flex-shrink
-      </div>
+      <h1>In a flex child</h1>
+      <div>Avatar will not squish when rendered within a flex child that allows flex-shrink</div>
       <div css={Css.df.gap2.wPx(250).br8.bgGray200.p1.$}>
         <div>{"Testing string that will wrap. ".repeat(10)}</div>
         <div>

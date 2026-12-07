@@ -5,12 +5,14 @@ import { AppNavItems } from "src/components/AppNav/AppNavItems";
 import { ContextTag } from "src/components/ContextTag";
 import { checkboxFilter } from "src/components/Filters/CheckboxFilter";
 import { multiFilter } from "src/components/Filters/MultiFilter";
+import { Icon } from "src/components/Icon";
 import { GridTableLayout, useGridTableLayoutState } from "src/components/Layout/GridTableLayout/GridTableLayout";
 import { RightPaneBanner, RightPanePanel } from "src/components/Layout/RightPaneLayout/RightPanePanel";
 import { useRightPaneActions } from "src/components/Layout/RightPaneLayout/useRightPane";
+import { cardStatusSlot } from "src/components/Table/cardSlots";
 import type { GridStyleDef } from "src/components/Table/TableStyles";
 import { collapseColumn, column, numericColumn, selectColumn } from "src/components/Table/utils/columns";
-import { Css } from "src/Css";
+import { Css, Palette } from "src/Css";
 import {
   type AppNavItem,
   type GridColumn,
@@ -404,4 +406,247 @@ function GridTableLayoutRightPaneDetail({ name }: { name: string }) {
       ))}
     </RightPanePanel>
   );
+}
+
+/** Image path shared by the `TableCardView` stories. */
+export const tableCardImgSrc = "plan-exterior.png";
+
+/** Fixed-width wrapper for a single `TableCardView` in a story. */
+export function TableCardContainer({ children }: { children: ReactNode }) {
+  return <div css={Css.wPx(330).$}>{children}</div>;
+}
+
+/** Plan data blocks for `TableCardView` stories. */
+export function createTableCardData() {
+  return [
+    { label: "Sqft", value: "4,274 - 4,496" },
+    { label: "Beds", value: "5" },
+    { label: "Baths", value: "4" },
+    { label: "Elevations", value: "3" },
+    { label: "Width", value: "39 - 39.92" },
+    { label: "Depth", value: "70.46 - 71" },
+  ];
+}
+
+/** Carousel thumbnails for `TableCardView` stories. */
+export function createTableCardThumbnails() {
+  return [
+    { id: "mv:1", imgUrl: "plan-exterior.png", label: "Chrome", to: "/mv/1" },
+    { id: "mv:2", imgUrl: "disposal.png", label: "Matte Black", to: "/mv/2" },
+    { id: "mv:3", imgUrl: "plan-exterior.png", label: "Bronze", to: "/mv/3" },
+    { id: "mv:4", imgUrl: "disposal.png", label: "Nickel", to: "/mv/4" },
+    { id: "mv:5", imgUrl: "plan-exterior.png", label: "Gold", to: "/mv/5" },
+    { id: "mv:6", imgUrl: "disposal.png", label: "Copper", to: "/mv/6" },
+    { id: "mv:7", imgUrl: "plan-exterior.png", label: "White", to: "/mv/7" },
+    { id: "mv:8", imgUrl: "disposal.png", label: "Black", to: "/mv/8" },
+  ];
+}
+
+type NestedHeaderRow = { kind: "header"; data: undefined };
+type NestedParentRow = { kind: "parent"; id: string; data: { name: string } };
+type NestedChildRow = { kind: "child"; id: string; data: { name: string } };
+type NestedGrandChildRow = { kind: "grandChild"; id: string; data: { name: string } };
+type NestedAddRow = { kind: "add" };
+
+/** Row union for a header plus three levels of nesting, as built by {@link createNestedRows}. */
+export type GridTableNestedRow =
+  NestedHeaderRow | NestedParentRow | NestedChildRow | NestedGrandChildRow | NestedAddRow;
+
+/** Parent / child / grandchild rows, optionally draggable. */
+export function createNestedRows(repeat: number = 1, draggable: boolean = false): GridDataRow<GridTableNestedRow>[] {
+  let parentId = 0;
+  return zeroTo(repeat).flatMap((i) => {
+    // Make three unique parent ids for this iteration
+    const p1 = `p${parentId++}`;
+    const p2 = `p${parentId++}`;
+    const p3 = `p${parentId++}`;
+    const prefix = i === 0 ? "" : `${i}.`;
+    const rows: GridDataRow<GridTableNestedRow>[] = [
+      // a parent w/ two children, 1st child has 2 grandchild, 2nd child has 1 grandchild
+      {
+        ...{ kind: "parent", id: p1, data: { name: `parent ${prefix}1` }, draggable },
+        children: [
+          {
+            ...{ kind: "child", id: `${p1}c1`, data: { name: `child ${prefix}p1c1` }, draggable },
+            children: [
+              {
+                kind: "grandChild",
+                id: `${p1}c1g1`,
+                data: { name: `grandchild ${prefix}p1c1g1` + " foo".repeat(20) },
+                draggable,
+              },
+              { kind: "grandChild", id: `${p1}c1g2`, data: { name: `grandchild ${prefix}p1c1g2` }, draggable },
+            ],
+          },
+          {
+            ...{ kind: "child", id: `${p1}c2`, data: { name: `child ${prefix}p1c2` }, draggable },
+            children: [
+              { kind: "grandChild", id: `${p1}c2g1`, data: { name: `grandchild ${prefix}p1c2g1` }, draggable },
+            ],
+          },
+          // Put this "grandchild" in the 2nd level to show heterogeneous levels
+          { kind: "grandChild", id: `${p1}g1`, data: { name: `grandchild ${prefix}p1g1` }, draggable },
+          // Put this "kind" into the 2nd level to show it doesn't have to be a card
+          { kind: "add", id: `${p1}add`, fixedSort: "last", data: {}, draggable },
+        ],
+      },
+      // a parent with just a child
+      {
+        ...{ kind: "parent", id: p2, data: { name: `parent ${prefix}2` }, draggable },
+        children: [{ kind: "child", id: `${p2}c1`, data: { name: `child ${prefix}p2c1` }, draggable }],
+      },
+      // a parent with no children
+      { kind: "parent", id: p3, data: { name: `parent ${prefix}3` }, draggable },
+    ];
+    return rows;
+  });
+}
+
+export function TableCompanionBanner(props: { tone: "error" | "warning"; message: string; actions: ReactNode }) {
+  const { tone, message, actions } = props;
+  const isError = tone === "error";
+  return (
+    <div
+      css={{
+        ...Css.df.aic.jcsb.gap2.w100.px1.py1.br4.xs.ba.$,
+        ...(isError ? Css.bgRed50.bc(Palette.Red400).$ : Css.bgOrange50.bc(Palette.Orange400).$),
+      }}
+    >
+      <div css={Css.df.aic.gap1.$}>
+        <Icon icon={isError ? "xCircle" : "error"} color={isError ? Palette.Red600 : Palette.Orange600} inc={2} />
+        <span>{message}</span>
+      </div>
+      <div css={Css.df.aic.gap1.fs0.$}>{actions}</div>
+    </div>
+  );
+}
+
+/** Cell content for `CompanionRows` option columns, styled by the AI suggestion. */
+export function companionOptionCell(value: string, suggestion: "add" | "remove" | undefined) {
+  if (suggestion === "add") {
+    return { content: value, css: Css.purple700.fsyi.$ };
+  }
+  if (suggestion === "remove") {
+    return { content: value, css: Css.color(Tokens.OnSurfaceMuted).tdlt.$ };
+  }
+  return value;
+}
+
+type PlanCardData = {
+  offeringName: string;
+  planCode: string;
+  version: string;
+  sqft: string;
+  beds: string;
+  baths: string;
+  elevations: string;
+  width: string;
+  depth: string;
+  bidOut: number;
+  status: string;
+};
+
+export type PlanCardRow = SimpleHeaderAndData<PlanCardData>;
+
+export function planStatusCardSlot(status: string) {
+  return cardStatusSlot({
+    text: status,
+    type: status === "Active" ? "success" : status === "Archived" ? "warning" : "neutral",
+  });
+}
+
+/** Plan rows for the card-view `GridTable` stories. */
+export function createPlanCardRows(): GridDataRow<PlanCardRow>[] {
+  return [
+    {
+      kind: "data",
+      id: "emerson-houston",
+      imgSrc: "plan-exterior.png",
+      data: {
+        offeringName: "The Emerson Houston",
+        planCode: "226",
+        version: "v23",
+        sqft: "4,274 - 4,496",
+        beds: "5",
+        baths: "4",
+        elevations: "3",
+        width: "39 - 39.92",
+        depth: "70.46 - 71",
+        bidOut: 72,
+        status: "Draft",
+      },
+    },
+    {
+      kind: "data",
+      id: "carriage-house-eaton-adu",
+      imgSrc: "plan-exterior.png",
+      data: {
+        offeringName: "Carriage House - Eaton ADU",
+        planCode: "526",
+        version: "v16",
+        sqft: "526",
+        beds: "1",
+        baths: "1",
+        elevations: "3",
+        width: "30",
+        depth: "26.25",
+        bidOut: 69,
+        status: "Active",
+      },
+    },
+    {
+      kind: "data",
+      id: "the-conroy",
+      imgSrc: "plan-exterior.png",
+      data: {
+        offeringName: "The Conroy",
+        planCode: "001",
+        version: "v2",
+        sqft: "4,435 - 5,091",
+        beds: "5 - 6",
+        baths: "5.5",
+        elevations: "2",
+        width: "49 - 69",
+        depth: "76 - 79",
+        bidOut: 24,
+        status: "Archived",
+      },
+    },
+    {
+      kind: "data",
+      id: "plan-5-the-echo",
+      imgSrc: "plan-exterior.png",
+      data: {
+        offeringName: "Plan 5 - The Echo",
+        planCode: "2733",
+        version: "v180",
+        sqft: "2,845 - 2,877",
+        beds: "3 - 5",
+        baths: "3 - 3.5",
+        elevations: "3",
+        width: "40",
+        depth: "55 - 60.5",
+        bidOut: 74,
+        status: "Active",
+      },
+    },
+    {
+      kind: "data",
+      id: "the-ryan-houston-pof2",
+      imgSrc: "plan-exterior.png",
+      data: {
+        offeringName: "The Ryan - Houston (POF2)",
+        planCode: "418",
+        version: "v4",
+        sqft: "4,189 - 4,214",
+        beds: "4 - 5",
+        baths: "5",
+        elevations: "4",
+        width: "39.9 - 79.8",
+        depth: "74.46 - 161.65",
+        bidOut: 54,
+        status: "Archived",
+      },
+    },
+  ];
 }

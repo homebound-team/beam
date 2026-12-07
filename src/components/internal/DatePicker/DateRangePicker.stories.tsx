@@ -5,8 +5,10 @@ import { Css } from "src/Css";
 import { jan1, jan10, jan19, jan2, jan29 } from "src/forms/formStateDomain";
 import type { DateRange } from "src/types";
 import { formatPlainDate } from "src/utils/plainDate";
+import { LabeledExamples } from "src/utils/sb";
 
 export default {
+  title: "Components/internal/DatePicker/DateRangePicker",
   component: DateRangePicker,
   parameters: {
     design: {
@@ -17,26 +19,23 @@ export default {
 } as Meta;
 
 export function Default() {
-  const [range, setRange] = useState<DateRange | undefined>({ from: jan1, to: jan19 });
   return (
-    <div>
-      <DateRangePicker range={range} onSelect={setRange} dottedDays={[jan1, jan2, jan29]} disabledDays={[jan10]} />
-      <div css={Css.mt1.$}>
-        <strong>Selected Range:</strong>
-        <span css={Css.ml1.$}>
-          {range?.from && formatPlainDate(range.from, "date")} - {range?.to && formatPlainDate(range.to, "date")}
-        </span>
-      </div>
-    </div>
+    <LabeledExamples
+      direction="column"
+      examples={[
+        { label: "Default", children: <DateRangePickerExample /> },
+        { label: "With year control header", children: <DateRangePickerExample useYearPicker /> },
+      ]}
+    />
   );
 }
 
-export function WithYearControlHeader() {
+function DateRangePickerExample({ useYearPicker }: { useYearPicker?: boolean }) {
   const [range, setRange] = useState<DateRange | undefined>({ from: jan1, to: jan19 });
   return (
     <div>
       <DateRangePicker
-        useYearPicker
+        useYearPicker={useYearPicker}
         range={range}
         onSelect={setRange}
         dottedDays={[jan1, jan2, jan29]}

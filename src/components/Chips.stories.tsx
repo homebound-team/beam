@@ -4,6 +4,7 @@ import { PresentationProvider } from "src/components/PresentationContext";
 import { Css } from "src/Css";
 
 export default {
+  title: "Components/Chips",
   component: Chips,
   parameters: {
     design: {
@@ -36,17 +37,16 @@ export function DefaultChips() {
   );
 }
 
-export function ChipsWithCustomTitles() {
+export function Variants() {
   const customChips: ChipValue[] = [
     { text: "Chip 1 Content", title: "Custom title 1" },
     { text: "Chip 2 Content", title: "Custom title 2" },
   ];
-  return <Chips values={customChips} />;
-}
-
-export function ChipsWithCompactVariant() {
   return (
     <>
+      <h1>Chips with custom titles</h1>
+      <Chips values={customChips} />
+
       <h1 css={Css.mt3.$}>Chips with compact variant</h1>
       <div css={Css.wPx(300).ba.$}>
         <Chips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} compact />

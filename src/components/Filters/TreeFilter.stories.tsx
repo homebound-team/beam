@@ -3,25 +3,24 @@ import { Filters } from "src/components/Filters/Filters";
 import { treeFilter } from "src/components/Filters/TreeFilter";
 import type { NestedOption } from "src/inputs/TreeSelectField/utils";
 import type { HasIdAndName } from "src/types";
-import { zeroTo } from "src/utils/sb";
+import { samples, zeroTo } from "src/utils/sb";
 
 export default {
+  title: "Components/Filters/TreeFilter",
   component: Filters,
 } as Meta;
 
-export function TreeFilterInPage() {
+export function TreeFilterLayouts() {
   const filter = developmentTreeFilter()("tree");
-  return filter.render(undefined, () => {}, {}, false, false);
-}
-
-export function SingleFilterInModal() {
-  const filter = developmentTreeFilter()("tree");
-  return filter.render(undefined, () => {}, {}, true, false);
-}
-
-export function SingleFilterVertical() {
-  const filter = developmentTreeFilter()("tree");
-  return filter.render(undefined, () => {}, {}, false, true);
+  return (
+    <>
+      {samples(
+        ["In page", filter.render(undefined, () => {}, {}, false, false)],
+        ["In modal", filter.render(undefined, () => {}, {}, true, false)],
+        ["Vertical", filter.render(undefined, () => {}, {}, false, true)],
+      )}
+    </>
+  );
 }
 
 function developmentTreeFilter() {

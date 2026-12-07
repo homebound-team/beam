@@ -1,23 +1,23 @@
 import type { Meta } from "@storybook/react-vite";
 import { Filters } from "src/components/Filters/Filters";
 import { stageSingleFilter } from "src/components/Filters/testDomain";
+import { samples } from "src/utils/sb";
 
 export default {
+  title: "Components/Filters/SingleFilter",
   component: Filters,
   decorators: [],
 } as Meta;
 
-export function SingleFilterInPage() {
+export function SingleFilterLayouts() {
   const filter = stageSingleFilter("stage");
-  return filter.render(undefined, () => {}, {}, false, false);
-}
-
-export function SingleFilterInModal() {
-  const filter = stageSingleFilter("stage");
-  return filter.render(undefined, () => {}, {}, true, false);
-}
-
-export function SingleFilterVertical() {
-  const filter = stageSingleFilter("stage");
-  return filter.render(undefined, () => {}, {}, false, true);
+  return (
+    <>
+      {samples(
+        ["In page", filter.render(undefined, () => {}, {}, false, false)],
+        ["In modal", filter.render(undefined, () => {}, {}, true, false)],
+        ["Vertical", filter.render(undefined, () => {}, {}, false, true)],
+      )}
+    </>
+  );
 }

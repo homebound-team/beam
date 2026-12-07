@@ -34,6 +34,7 @@ import { withBeamDecorator, withDimensions, withRouter, zeroTo } from "src/utils
 import { checkboxFilter } from "./CheckboxFilter";
 
 export default {
+  title: "Components/Filters/Filters",
   component: Filters,
   decorators: [withDimensions(), withRouter(), withBeamDecorator],
   parameters: {

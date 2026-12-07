@@ -3,29 +3,30 @@ import { Filters } from "src/components/Filters/Filters";
 import { taskCompleteFilter } from "src/components/Filters/testDomain";
 import { Css } from "src/Css";
 import { jan19, jan2 } from "src/forms/formStateDomain";
+import { samples } from "src/utils/sb";
 
 export default {
+  title: "Components/Filters/DateRangeFilter",
   component: Filters,
   decorators: [],
 } as Meta;
 
-export function DateRangeFilterInPage() {
+export function DateRangeFilterLayouts() {
   const filter = taskCompleteFilter("date");
-  // Mimics the container of the "in page" filters to demonstrate the field can shrink in size.
+  const value = { op: "BEFORE", value: { from: jan2, to: jan19 } } as const;
   return (
-    <div css={Css.df.aic.fdc.$}>
-      <br />
-      {filter.render(undefined, () => {}, {}, false, false)}
-    </div>
+    <>
+      {samples(
+        [
+          "In page",
+          // Mimics the container of the "in page" filters to demonstrate the field can shrink in size.
+          <div key="in-page" css={Css.df.aic.fdc.$}>
+            {filter.render(undefined, () => {}, {}, false, false)}
+          </div>,
+        ],
+        ["In modal", filter.render(value, () => {}, {}, true, false)],
+        ["Vertical", filter.render(value, () => {}, {}, false, true)],
+      )}
+    </>
   );
-}
-
-export function DateRangeFilterInModal() {
-  const filter = taskCompleteFilter("date");
-  return filter.render({ op: "BEFORE", value: { from: jan2, to: jan19 } }, () => {}, {}, true, false);
-}
-
-export function DateRangeFilterVertical() {
-  const filter = taskCompleteFilter("date");
-  return filter.render({ op: "BEFORE", value: { from: jan2, to: jan19 } }, () => {}, {}, false, true);
 }
