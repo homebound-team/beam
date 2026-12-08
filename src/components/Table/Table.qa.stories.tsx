@@ -1152,9 +1152,7 @@ const subTextVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "progressCell", cell: () => progressCell(60, { subText: "3 of 5 tasks" }) },
   { variant: "priceCell (right aligned)", cell: () => priceCell(1234_56, { subText: "Incl. tax" }) },
   { variant: "avatarCell", cell: () => avatarCell(carol, { subText: "Project manager" }) },
-  { variant: "avatarCell (group)", cell: () => avatarCell(avengers.slice(0, 3), { subText: "3 assignees" }) },
   { variant: "dateCell", cell: () => dateCell(jan2, { subText: "Due in 3 days" }) },
-  { variant: "tagsCell", cell: () => tagsCell(roomTags.slice(0, 2), { subText: "2 rooms" }) },
   {
     variant: "Custom content (status)",
     cell: () => ({

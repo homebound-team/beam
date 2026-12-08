@@ -13,7 +13,7 @@ export type AvatarCellAvatar = { src?: string; name: string };
  * Builds a body cell for one person or several.
  *
  * - One avatar renders a small `Avatar` followed by the person's name, with any `subText` under the name.
- * - More than one renders a small `AvatarGroup`; each avatar's name is in its tooltip, and any `subText` follows it.
+ * - More than one renders a small `AvatarGroup`; each avatar's name is in its tooltip. It doesn't show `subText`.
  * - `null`, `undefined` and `[]` render the table's `emptyCell` ("-").
  * - `value` (and so sorting, filtering and CSV) is the names, joined with ", ".
  */
@@ -28,8 +28,9 @@ export function avatarCell(
   }
 
   const value = list.map((a) => a.name).join(", ");
-  // Avatars are taller than a line and spill into the cell's padding, so they'd overlap the cell's own `subText`
-  // line. Render it in the text column beside them instead.
+  // Overrides the usual `subText` line under the content: avatars are taller than a line and spill into the cell's
+  // padding, so they'd overlap it. `ImageCellLayout` puts it in the text column beside the avatar instead, and groups
+  // don't show it yet (no design for it).
   const { subText, ...rest } = opts;
 
   if (list.length === 1) {
@@ -37,10 +38,10 @@ export function avatarCell(
     return {
       ...rest,
       content: () => (
-        <AvatarLockup
+        <ImageCellLayout
           // The name is shown next to it, so the avatar doesn't need a tooltip.
-          avatar={<Avatar src={src} name={name} size="sm" preventTooltip />}
-          name={name}
+          image={<Avatar src={src} name={name} size="sm" preventTooltip />}
+          title={name}
           subText={subText}
         />
       ),
@@ -51,10 +52,9 @@ export function avatarCell(
   return {
     ...rest,
     content: () => (
-      <AvatarLockup
-        avatar={<AvatarGroup avatars={list.map(({ src, name }) => ({ src, name }))} size="sm" />}
-        subText={subText}
-      />
+      <CenterOnFirstLine>
+        <AvatarGroup avatars={list.map(({ src, name }) => ({ src, name }))} size="sm" />
+      </CenterOnFirstLine>
     ),
     value,
     // Past 8 avatars, `AvatarGroup` shows a "+ N more" button, which can't sit inside the row's link.
@@ -62,33 +62,37 @@ export function avatarCell(
   };
 }
 
-type AvatarLockupProps = { avatar: ReactNode; name?: string; subText?: ReactNode };
+type ImageCellLayoutProps = {
+  image: ReactNode;
+  title: string;
+  subText?: ReactNode;
+};
 
 /**
- * The avatar(s), then a text column with the name and/or `subText`. Flexible rows wrap the text (breaking long words),
- * fixed rows clamp each line to one; the avatar never shrinks.
+ * An image followed by a title and an optional `subText` line.
  *
- * Renders the name itself rather than using `Avatar`'s `showName`, which sets it in semibold `sm` text and doesn't
- * wrap or clamp it. This way it matches the cell's typography, like a `textCell`.
+ * - With just a title, the image is centered on it, spilling into the cell's padding rather than growing the row.
+ * - With `subText`, the image is centered beside both lines instead, so it can't overlap the second line.
+ * - Flexible rows wrap each line (breaking long words), fixed rows clamp each to one. The image never shrinks.
+ *
+ * Renders the text itself rather than using `Avatar`'s `showName`, which has its own typography and doesn't wrap or
+ * clamp. This way it matches the cell's typography, like a `textCell`.
  */
-function AvatarLockup({ avatar, name, subText }: AvatarLockupProps) {
+function ImageCellLayout({ image, title, subText }: ImageCellLayoutProps) {
   const { wrap } = usePresentationContext();
   const fixed = wrap === false;
-  const clamp = Css.if(fixed).lineClamp1.wbba.else.add("overflowWrap", "anywhere").$;
+  const lineCss = Css.mw0.if(fixed).lineClamp1.wbba.else.add("overflowWrap", "anywhere").$;
   const hasSubText = isDefined(subText) && subText !== "" && subText !== false;
-  if (!name && !hasSubText) return <CenterOnFirstLine>{avatar}</CenterOnFirstLine>;
   return (
     <span css={Css.df.gap1.mw0.maxw100.$}>
-      <CenterOnFirstLine>{avatar}</CenterOnFirstLine>
+      {hasSubText ? <span css={Css.fs0.df.asc.$}>{image}</span> : <CenterOnFirstLine>{image}</CenterOnFirstLine>}
       <span css={Css.df.fdc.mw0.$}>
-        {name && (
-          <span css={clamp} title={fixed ? name : undefined}>
-            {name}
-          </span>
-        )}
+        <span css={lineCss} title={fixed ? title : undefined}>
+          {title}
+        </span>
         {hasSubText && (
           <span
-            css={{ ...Css.xs.color(Tokens.OnSurfaceMuted).$, ...clamp }}
+            css={{ ...Css.xs.color(Tokens.OnSurfaceMuted).$, ...lineCss }}
             title={fixed && typeof subText === "string" ? subText : undefined}
           >
             {subText}
