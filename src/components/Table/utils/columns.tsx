@@ -12,6 +12,7 @@ import {
   nonKindGridColumnKeys,
   type RowActionsColumnDef,
 } from "src/components/Table/types";
+import { defaultColumnName, withDefaultName } from "src/components/Table/utils/columnNames";
 import { beamRowActionsColumnId, isKindPinnable, resolveRowActions } from "src/components/Table/utils/rowActions";
 import { type DragData, emptyCell } from "src/components/Table/utils/utils";
 import { Css } from "src/Css";
@@ -38,7 +39,7 @@ export function groupColumns<T extends Kinded>(opts: {
         groupId: id,
         groupLabel: header,
         groupHeader: header,
-        name: prefixGroupColumnName(header, column.name),
+        name: prefixGroupColumnName(header, defaultColumnName(column)),
       }) as GridColumn<T>,
   );
 }
@@ -573,6 +574,7 @@ export function assignDefaultColumnIds<T extends Kinded>(columns: GridColumn<T>[
       ? expandColumns
       : expandColumns?.map((ec, ecIdx) => ({
           ...ec,
+          ...withDefaultName(ec),
           id: ec.id ?? `${generateColumnId(idx)}_${ecIdx}`,
           // Defining this as undefined to make TS happy for now.
           // If we do not explicitly set to `undefined`, TS thinks `expandColumns` could still be of type GridColumn<T> (not WithId).
@@ -585,6 +587,7 @@ export function assignDefaultColumnIds<T extends Kinded>(columns: GridColumn<T>[
     return Object.assign(c, {
       id: c.id ?? generateColumnId(idx),
       expandColumns: expandColumnsWithId,
+      ...withDefaultName(c),
     });
   });
 }
