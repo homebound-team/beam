@@ -34,6 +34,16 @@ describe("useSessionStorage", () => {
     expect(r.firstName).toHaveValue("update");
   });
 
+  it("keeps the value in memory without a key, and leaves session storage alone", async () => {
+    // Given a test component with no storage key
+    const r = await render(<NoKeyTestComponent />);
+    // When we type an update into the firstName field
+    type(r.firstName, "update");
+    // Then the value updates, and nothing is written to session storage
+    expect(r.firstName).toHaveValue("update");
+    expect(sessionStorage.length).toBe(0);
+  });
+
   it("returns the default value if it cannot parse the stored string", async () => {
     // Given an value in session storage that cannot be parsed in session storage
     sessionStorage.setItem("test", "undefined");
@@ -46,6 +56,13 @@ describe("useSessionStorage", () => {
 
 function TestComponent() {
   const [storage, setStorage] = useSessionStorage("test", { firstName: "default" });
+  return (
+    <TextField label="First Name" value={storage.firstName} onChange={(v) => setStorage({ firstName: v ?? "" })} />
+  );
+}
+
+function NoKeyTestComponent() {
+  const [storage, setStorage] = useSessionStorage(undefined, { firstName: "default" });
   return (
     <TextField label="First Name" value={storage.firstName} onChange={(v) => setStorage({ firstName: v ?? "" })} />
   );

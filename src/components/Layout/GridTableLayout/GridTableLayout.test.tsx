@@ -46,7 +46,7 @@ describe("GridTableLayout", () => {
     const r = await render(
       <TestWrapper
         layoutStateProps={{
-          persistedFilter: {
+          filter: {
             filterDefs: {
               needsRevision: checkboxFilter({
                 label: "Needs Revision",
@@ -84,7 +84,7 @@ describe("GridTableLayout", () => {
     const r = await render(
       <TestWrapper
         layoutStateProps={{
-          persistedFilter: {
+          filter: {
             filterDefs: {
               needsRevision: checkboxFilter({
                 label: "Needs Revision",
@@ -1158,7 +1158,7 @@ describe("GridTableLayout", () => {
 
     function getFilterLayoutStateProps(storageKey: string) {
       return {
-        persistedFilter: {
+        filter: {
           filterDefs: {
             needsRevision: checkboxFilter({
               label: "Needs Revision",
@@ -1182,7 +1182,7 @@ describe("GridTableLayout", () => {
 
       function FilterChipWrapper() {
         const layoutState = useGridTableLayoutState<ChipFilter>({
-          persistedFilter: {
+          filter: {
             filterDefs: {
               needsRevision: checkboxFilter({ label: "Needs Revision" }),
               status: multiFilter({
@@ -1218,6 +1218,62 @@ describe("GridTableLayout", () => {
       // Then the pill is removed and the filter state is cleared
       expect(r.query.filter_pill_needsRevision).toBeNull();
       expect(capturedFilter).toEqual({});
+    });
+
+    it("keeps the filter panel closed by default", async () => {
+      // Given three filters so controls nest behind the Filter toggle
+      // When rendered without defaultFiltersExpanded
+      const r = await render(
+        <TestWrapper
+          layoutStateProps={{ filter: { filterDefs: getThreeFilterDefs() } }}
+          tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
+        />,
+        withRouter(),
+      );
+
+      // Then the filter controls are hidden
+      expect(r.query.filter_needsRevision).toBeNull();
+    });
+
+    it("opens the filter panel when defaultFiltersExpanded is set", async () => {
+      // Given three filters so controls nest behind the Filter toggle
+      // When rendered with defaultFiltersExpanded
+      const r = await render(
+        <TestWrapper
+          defaultFiltersExpanded
+          layoutStateProps={{ filter: { filterDefs: getThreeFilterDefs() } }}
+          tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
+        />,
+        withRouter(),
+      );
+
+      // Then the filter controls are visible without clicking Filter
+      expect(r.filter_needsRevision).toBeInTheDocument();
+    });
+
+    it("keeps filters in component state without a storageKey", async () => {
+      // Given a filter with no storageKey
+      let capturedFilter: Record<string, unknown> = {};
+      function LocalFilterWrapper() {
+        const layoutState = useGridTableLayoutState({ filter: { filterDefs: getThreeFilterDefs() } });
+        capturedFilter = layoutState.filter;
+        return (
+          <GridTableLayoutComponent
+            defaultFiltersExpanded
+            layoutState={layoutState}
+            tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
+          />
+        );
+      }
+      const r = await render(<LocalFilterWrapper />, withRouter());
+      expect(capturedFilter).toEqual({});
+
+      // When a filter is toggled
+      click(r.filter_needsRevision);
+
+      // Then the filter state updates, and no shared fallback key is written to session storage
+      expect(capturedFilter).toEqual({ needsRevision: true });
+      expect(sessionStorage.getItem("unset-filter")).toBeNull();
     });
   });
 
@@ -1416,7 +1472,7 @@ describe("GridTableLayout", () => {
       const r = await render(
         <TestWrapper
           layoutStateProps={{
-            persistedFilter: {
+            filter: {
               filterDefs: {
                 needsRevision: checkboxFilter({ label: "Needs Revision" }),
               },
@@ -1448,7 +1504,7 @@ describe("GridTableLayout", () => {
       const r = await render(
         <TestWrapper
           layoutStateProps={{
-            persistedFilter: {
+            filter: {
               filterDefs: {
                 needsRevision: checkboxFilter({ label: "Needs Revision" }),
               },
@@ -1480,7 +1536,7 @@ describe("GridTableLayout", () => {
       const r = await render(
         <TestWrapper
           layoutStateProps={{
-            persistedFilter: {
+            filter: {
               filterDefs: {
                 needsRevision: checkboxFilter({ label: "Needs Revision" }),
               },
@@ -1658,7 +1714,7 @@ describe("GridTableLayout", () => {
         <TestWrapper
           hideEditColumns
           layoutStateProps={{
-            persistedFilter: {
+            filter: {
               filterDefs: {
                 needsRevision: checkboxFilter({ label: "Needs Revision" }),
               },
@@ -1685,7 +1741,7 @@ describe("GridTableLayout", () => {
           hideEditColumns
           layoutStateProps={{
             groupBy: { none: "None", status: "Status" },
-            persistedFilter: {
+            filter: {
               filterDefs: {
                 needsRevision: checkboxFilter({ label: "Needs Revision" }),
               },
@@ -1775,7 +1831,7 @@ describe("GridTableLayout", () => {
 
 function getModalFilterProps(storageKey: string) {
   return {
-    persistedFilter: {
+    filter: {
       filterDefs: {
         needsRevision: checkboxFilter({ label: "Needs Revision" }),
       },
@@ -1798,6 +1854,14 @@ type TestWrapperProps = Omit<GridTableLayoutProps<any, Row, any, any>, "layoutSt
 function TestWrapper(props: TestWrapperProps) {
   const layoutState = useGridTableLayoutState(props.layoutStateProps);
   return <GridTableLayoutComponent {...props} layoutState={layoutState} />;
+}
+
+function getThreeFilterDefs() {
+  return {
+    needsRevision: checkboxFilter({ label: "Needs Revision" }),
+    archived: checkboxFilter({ label: "Archived" }),
+    flagged: checkboxFilter({ label: "Flagged" }),
+  };
 }
 
 function OpenPaneButton() {

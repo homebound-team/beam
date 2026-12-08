@@ -74,7 +74,7 @@ describe("ToggleFilter", () => {
     const r = await render(
       <TestFilter
         toggleFilter={{}}
-        // That has a persisted value coming in from usePersistedFilter
+        // That has a persisted value coming in from useFilter
         persistedValue={true}
       />,
     );

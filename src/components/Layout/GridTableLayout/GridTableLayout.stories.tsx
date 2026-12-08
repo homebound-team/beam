@@ -69,7 +69,7 @@ export function GridTableLayout() {
   );
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: {
+    filter: {
       filterDefs,
       storageKey: "grid-table-layout",
     },
@@ -162,7 +162,7 @@ export function Loading() {
   const columns = useMemo(() => getColumns(false), []);
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: { filterDefs, storageKey: "grid-table-layout-loading" },
+    filter: { filterDefs, storageKey: "grid-table-layout-loading" },
     search: "client",
   });
 
@@ -273,7 +273,7 @@ export function ManyFilters() {
   const columns = useMemo(() => getColumns(), []);
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: {
+    filter: {
       filterDefs,
       storageKey: "grid-table-layout-many-filters",
     },
@@ -309,7 +309,7 @@ export function WithCheckboxFilter() {
   const columns = useMemo(() => getColumns(), []);
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: {
+    filter: {
       filterDefs,
       storageKey: "grid-table-layout-checkbox",
     },
@@ -345,7 +345,7 @@ export function QueryTableLayout() {
   const columns = useMemo(() => getColumns(false), []);
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: {
+    filter: {
       filterDefs,
       storageKey: "grid-table-layout",
     },
@@ -407,7 +407,7 @@ export function ScrollToTopOnFilterChangeWithPageHeaderLayout() {
 function ScrollToTopOnFilterChangeExample({ storageKey }: { storageKey: string }) {
   const filterDefs = useMemo(() => getFilterDefs(), []);
   const columns = useMemo(() => getColumns(false), []);
-  const layoutState = useGridTableLayoutState({ persistedFilter: { filterDefs, storageKey }, search: "client" });
+  const layoutState = useGridTableLayoutState({ filter: { filterDefs, storageKey }, search: "client" });
   const { filter, setFilter } = layoutState;
   const rows = useMemo(
     () => [
@@ -512,7 +512,7 @@ export function EmptyState() {
   const columns = useMemo(() => getColumns(false), []);
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: {
+    filter: {
       filterDefs,
       storageKey: "grid-table-layout-empty-state",
     },
@@ -546,7 +546,7 @@ export function EmptyStateWithIllustration() {
   const columns = useMemo(() => getColumns(false), []);
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: {
+    filter: {
       filterDefs,
       storageKey: "grid-table-layout-empty-state-illustration",
     },
@@ -580,7 +580,7 @@ export function EmptyStateWithAiIllustration() {
   const columns = useMemo(() => getColumns(false), []);
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: {
+    filter: {
       filterDefs,
       storageKey: "grid-table-layout-empty-state-ai-illustration",
     },
@@ -614,7 +614,7 @@ export function GridTableLayoutWithColor() {
   const storageKey = "with-session-storage-test";
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: {
+    filter: {
       filterDefs,
       storageKey,
     },
@@ -1158,7 +1158,7 @@ export function WithQueryTableInfiniteScroll() {
   const filterDefs = useMemo(() => getFilterDefs(), []);
 
   const layoutState = useGridTableLayoutState({
-    persistedFilter: {
+    filter: {
       filterDefs,
       storageKey: "grid-table-layout",
     },
@@ -1922,7 +1922,7 @@ function ModalGridTable({ virtualized = false }: { virtualized?: boolean }) {
   const columns = useMemo(() => getColumns(false), []);
   const storageKey = virtualized ? "grid-table-layout-modal-virtualized" : "grid-table-layout-modal";
   const layoutState = useGridTableLayoutState({
-    persistedFilter: { filterDefs, storageKey },
+    filter: { filterDefs, storageKey },
     persistedColumns: { storageKey: `${storageKey}-columns` },
     search: "client",
     groupBy: { none: "None", status: "Status" },
