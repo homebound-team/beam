@@ -75,6 +75,16 @@ describe("numberCell", () => {
     // Then they land on the cell
     expect(content).toMatchObject({ tooltip: "Five", sticky: "left", aiMode: true });
   });
+
+  it("shows a plus on positive numbers with displayDirection, but no sign on zero", () => {
+    // When building signed number cells
+    // Then positives get a plus, zero gets no sign, and negatives keep theirs
+    expect(numberCell(1234, { displayDirection: true }).value).toBe("+1,234");
+    expect(numberCell(0, { displayDirection: true }).value).toBe("0");
+    expect(numberCell(-5, { displayDirection: true }).value).toBe("-5");
+    // And the sort value is still the raw number
+    expect(numberCell(1234, { displayDirection: true }).sortValue).toBe(1234);
+  });
 });
 
 const amountRows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { count: 123456 } }];
@@ -97,7 +107,7 @@ describe("priceCell", () => {
     expect(priceCell(-500).value).toBe("-$5.00");
   });
 
-  it("shows the delta as a signed price, and is right-aligned", async () => {
+  it("shows the delta as an unsigned price after the value, and is right-aligned", async () => {
     // Given price columns with an increase and a decrease
     const columns: GridColumn<Row>[] = [
       {
@@ -111,16 +121,16 @@ describe("priceCell", () => {
     ];
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
-    // Then the delta is formatted as a signed price
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\$1,234\.56\+\$12\.00$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^\$1,234\.56-\$0\.50$/);
+    // Then the delta is formatted as an unsigned price
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$1,234\.56\$12\.00$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$1,234\.56\$0\.50$/);
     // And the cell is right-aligned
     expect(cell(r, 1, 0)).toHaveStyle({ justifyContent: "flex-end", textAlign: "right" });
     // And a delta that wraps below the price stays on the right
     expect(cell(r, 1, 0).firstElementChild).toHaveStyle({ justifyContent: "flex-end" });
   });
 
-  it("shows the change from the previous value as an arrow and signed amount, colored by increaseIsGood", async () => {
+  it("shows the change from the previous value as an unsigned amount and an arrow, colored by increaseIsGood", async () => {
     // Given an increase that's good, an increase that's bad, and a decrease where increases are good
     const columns: GridColumn<Row>[] = [
       { header: "Good", data: () => priceCell(1000, { delta: { previousValue: 800, increaseIsGood: true } }) },
@@ -129,10 +139,10 @@ describe("priceCell", () => {
     ];
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
-    // Then each shows the price and the signed change
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00\+\$2\.00$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00\+\$2\.00$/);
-    expect(cell(r, 1, 2)).toHaveTextContent(/^\$10\.00-\$3\.50$/);
+    // Then each shows the price and the unsigned change
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00\$2\.00$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00\$2\.00$/);
+    expect(cell(r, 1, 2)).toHaveTextContent(/^\$10\.00\$3\.50$/);
     // And an arrow pointing the way of the change
     expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
     expect(cell(r, 1, 2).querySelector("[data-icon=arrowDown]")).not.toBeNull();
@@ -170,8 +180,8 @@ describe("priceCell", () => {
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
     // Then both show the change
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\$0\.00-\$5\.00$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^\$5\.00\+\$5\.00$/);
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$0\.00\$5\.00$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$5\.00\$5\.00$/);
   });
 
   it("never sorts on the delta", () => {
@@ -188,6 +198,87 @@ describe("priceCell", () => {
     expect(priceCell(100).alignment).toBe("right");
     expect(priceCell(null).alignment).toBe("right");
   });
+
+  it("shows a given change without a previous value", async () => {
+    // Given price columns with a flat increase and decrease
+    const columns: GridColumn<Row>[] = [
+      { header: "Up", data: () => priceCell(1000, { delta: { change: 200, increaseIsGood: true } }) },
+      { header: "Down", data: () => priceCell(1000, { delta: { change: -350, increaseIsGood: true } }) },
+    ];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={amountRows} />);
+    // Then each shows the unsigned change and an arrow pointing its way
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00\$2\.00$/);
+    expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00\$3\.50$/);
+    expect(cell(r, 1, 1).querySelector("[data-icon=arrowDown]")).not.toBeNull();
+  });
+
+  it("shows a percent delta, from a previous value or a given change", async () => {
+    // Given a price up 8% from its previous value, and a price with a given 8% change
+    const columns: GridColumn<Row>[] = [
+      {
+        header: "From previous",
+        data: () =>
+          priceCell(54000_00, { delta: { previousValue: 50000_00, format: "percent", increaseIsGood: false } }),
+      },
+      {
+        header: "Given",
+        data: () => priceCell(4000_00, { delta: { change: 8, format: "percent", increaseIsGood: false } }),
+      },
+    ];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={amountRows} />);
+    // Then both show the change as a percent, with an up arrow, in red since increases are bad
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$54,000\.008%$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$4,000\.008%$/);
+    expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
+    expect(cell(r, 1, 1).querySelector("svg")!.parentElement).toHaveStyle({ color: Palette.Red600 });
+  });
+
+  it("hides the delta for no change, or a percent change from zero", async () => {
+    // Given a zero change, a missing change, and a percent change from a previous price of $0
+    const columns: GridColumn<Row>[] = [
+      { header: "Zero", data: () => priceCell(1000, { delta: { change: 0, increaseIsGood: true } }) },
+      { header: "Missing", data: () => priceCell(1000, { delta: { change: null, increaseIsGood: true } }) },
+      {
+        header: "From zero",
+        data: () => priceCell(1000, { delta: { previousValue: 0, format: "percent", increaseIsGood: true } }),
+      },
+    ];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={amountRows} />);
+    // Then none shows a delta
+    [0, 1, 2].forEach((col) => {
+      expect(cell(r, 1, col)).toHaveTextContent(/^\$10\.00$/);
+      expect(cell(r, 1, col).querySelector("svg")).toBeNull();
+    });
+  });
+
+  it("shows a signed change as the value with displayDirection", async () => {
+    // Given the Average Change design: a signed price change with a percent delta
+    const columns: GridColumn<Row>[] = [
+      {
+        header: "Avg change",
+        data: () =>
+          priceCell(4000_00, {
+            displayDirection: true,
+            delta: { change: 8, format: "percent", increaseIsGood: false },
+          }),
+      },
+    ];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={amountRows} />);
+    // Then the value has a plus, and the delta follows it
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\+\$4,000\.008%$/);
+    // And zero and negative prices get no plus
+    expect(priceCell(0, { displayDirection: true }).value).toBe("$0.00");
+    expect(priceCell(-20000, { displayDirection: true }).value).toBe("-$200.00");
+    // And filtering and CSV use the signed text, while sorting uses the cents
+    const content = priceCell(4000_00, { displayDirection: true });
+    expect(content.value).toBe("+$4,000.00");
+    expect(content.sortValue).toBe(4000_00);
+  });
 });
 
 // percentCell shares priceCell's delta behavior, so these only cover its own formatting.
@@ -203,15 +294,22 @@ describe("percentCell", () => {
     expect(content.alignment).toBe("right");
   });
 
-  it("shows the delta as a signed percent", async () => {
+  it("shows the delta as an unsigned percent", async () => {
     // Given a percent column with a decrease
     const columns: GridColumn<Row>[] = [
       { header: "Markup", data: () => percentCell(25, { delta: { previousValue: 30, increaseIsGood: true } }) },
     ];
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
-    // Then the delta is formatted as a signed percent
-    expect(cell(r, 1, 0)).toHaveTextContent(/^25%-5%$/);
+    // Then the delta is formatted as an unsigned percent
+    expect(cell(r, 1, 0)).toHaveTextContent(/^25%5%$/);
     expect(cell(r, 1, 0).querySelector("[data-icon=arrowDown]")).not.toBeNull();
+  });
+
+  it("shows a plus on positive percents with displayDirection", () => {
+    // When building signed percent cells
+    // Then a positive percent gets a plus, and zero doesn't
+    expect(percentCell(3, { displayDirection: true }).value).toBe("+3%");
+    expect(percentCell(0, { displayDirection: true }).value).toBe("0%");
   });
 });

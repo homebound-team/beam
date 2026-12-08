@@ -1078,6 +1078,22 @@ const priceCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
     variant: "Delta: wraps below",
     cell: () => priceCell(1234567890_12, { delta: { previousValue: 1222222222_22, increaseIsGood: true } }),
   },
+  {
+    variant: "Delta: given change",
+    cell: () => priceCell(1234_56, { delta: { change: -200_00, increaseIsGood: true } }),
+  },
+  {
+    variant: "Delta: percent from previous value",
+    cell: () => priceCell(54000_00, { delta: { previousValue: 50000_00, format: "percent", increaseIsGood: false } }),
+  },
+  { variant: "displayDirection: positive", cell: () => priceCell(4000_00, { displayDirection: true }) },
+  { variant: "displayDirection: zero", cell: () => priceCell(0, { displayDirection: true }) },
+  { variant: "displayDirection: negative", cell: () => priceCell(-200_00, { displayDirection: true }) },
+  {
+    variant: "Signed change with percent delta",
+    cell: () =>
+      priceCell(4000_00, { displayDirection: true, delta: { change: 8, format: "percent", increaseIsGood: false } }),
+  },
 ];
 
 const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
