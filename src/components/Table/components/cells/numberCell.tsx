@@ -196,6 +196,8 @@ function NumberWithDelta({ text, changeText, isIncrease, increaseIsGood }: Numbe
       </span>
       <span css={Css.df.aic.gapPx(2).fs0.color(isGood ? Palette.Green700 : Palette.Red600).$}>
         {changeText}
+        {/* The amount is unsigned and `Icon` is aria-hidden, so screen readers need the direction spelled out. */}
+        <span css={Css.visuallyHidden.$}>{isIncrease ? " increase" : " decrease"}</span>
         <Icon icon={isIncrease ? "arrowUp" : "arrowDown"} inc={2} />
       </span>
     </span>

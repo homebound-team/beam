@@ -1,3 +1,4 @@
+import { within } from "@testing-library/react";
 import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
@@ -122,8 +123,8 @@ describe("priceCell", () => {
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
     // Then the delta is formatted as an unsigned price
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\$1,234\.56\$12\.00$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^\$1,234\.56\$0\.50$/);
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$1,234\.56\$12\.00 increase$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$1,234\.56\$0\.50 decrease$/);
     // And the cell is right-aligned
     expect(cell(r, 1, 0)).toHaveStyle({ justifyContent: "flex-end", textAlign: "right" });
     // And a delta that wraps below the price stays on the right
@@ -140,12 +141,15 @@ describe("priceCell", () => {
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
     // Then each shows the price and the unsigned change
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00\$2\.00$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00\$2\.00$/);
-    expect(cell(r, 1, 2)).toHaveTextContent(/^\$10\.00\$3\.50$/);
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00\$2\.00 increase$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00\$2\.00 increase$/);
+    expect(cell(r, 1, 2)).toHaveTextContent(/^\$10\.00\$3\.50 decrease$/);
     // And an arrow pointing the way of the change
     expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
     expect(cell(r, 1, 2).querySelector("[data-icon=arrowDown]")).not.toBeNull();
+    // And the direction spelled out for screen readers only, since the arrow is aria-hidden
+    expect(within(cell(r, 1, 0)).getByText("increase")).toHaveStyle({ position: "absolute", opacity: "0" });
+    expect(within(cell(r, 1, 2)).getByText("decrease")).toHaveStyle({ position: "absolute", opacity: "0" });
     // And green for good, red for bad
     const deltaOf = (col: number) => cell(r, 1, col).querySelector("svg")!.parentElement!;
     expect(deltaOf(0)).toHaveStyle({ color: Palette.Green700 });
@@ -180,8 +184,8 @@ describe("priceCell", () => {
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
     // Then both show the change
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\$0\.00\$5\.00$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^\$5\.00\$5\.00$/);
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$0\.00\$5\.00 decrease$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$5\.00\$5\.00 increase$/);
   });
 
   it("never sorts on the delta", () => {
@@ -208,9 +212,9 @@ describe("priceCell", () => {
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
     // Then each shows the unsigned change and an arrow pointing its way
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00\$2\.00$/);
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00\$2\.00 increase$/);
     expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
-    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00\$3\.50$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00\$3\.50 decrease$/);
     expect(cell(r, 1, 1).querySelector("[data-icon=arrowDown]")).not.toBeNull();
   });
 
@@ -230,8 +234,8 @@ describe("priceCell", () => {
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
     // Then both show the change as a percent, with an up arrow, in red since increases are bad
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\$54,000\.008%$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^\$4,000\.008%$/);
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$54,000\.008% increase$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$4,000\.008% increase$/);
     expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
     expect(cell(r, 1, 1).querySelector("svg")!.parentElement).toHaveStyle({ color: Palette.Red600 });
   });
@@ -270,7 +274,7 @@ describe("priceCell", () => {
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
     // Then the value has a plus, and the delta follows it
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\+\$4,000\.008%$/);
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\+\$4,000\.008% increase$/);
     // And zero and negative prices get no plus
     expect(priceCell(0, { displayDirection: true }).value).toBe("$0.00");
     expect(priceCell(-20000, { displayDirection: true }).value).toBe("-$200.00");
@@ -302,7 +306,7 @@ describe("percentCell", () => {
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
     // Then the delta is formatted as an unsigned percent
-    expect(cell(r, 1, 0)).toHaveTextContent(/^25%5%$/);
+    expect(cell(r, 1, 0)).toHaveTextContent(/^25%5% decrease$/);
     expect(cell(r, 1, 0).querySelector("[data-icon=arrowDown]")).not.toBeNull();
   });
 
