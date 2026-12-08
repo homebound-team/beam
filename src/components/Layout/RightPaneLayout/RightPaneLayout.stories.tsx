@@ -17,70 +17,16 @@ import { RightPaneLayout } from "./RightPaneLayout";
 import { useRightPaneActions } from "./useRightPane";
 
 export default {
+  title: "Components/Layout/RightPaneLayout/RightPaneLayout",
   component: RightPaneLayout,
   decorators: [withBeamDecorator],
 } as Meta;
-
-function SampleContent() {
-  const { openRightPane } = useRightPaneActions();
-  return (
-    <div css={Css.bgWhite.h100.$}>
-      <Button label={"Open Pane"} onClick={() => openRightPane({ content: <DetailPane /> })} />
-    </div>
-  );
-}
-
-function DetailPane() {
-  const { closeRightPane } = useRightPaneActions();
-  return (
-    <div css={Css.bgWhite.h100.$}>
-      <Button label={"Close Pane"} onClick={() => closeRightPane()} />
-    </div>
-  );
-}
-
-export function Basic() {
-  return (
-    <div css={Css.df.fdc.gap2.h100.$}>
-      <RightPaneLayout>
-        <SampleContent />
-      </RightPaneLayout>
-    </div>
-  );
-}
 
 export function GridTableWithRightPane() {
   return (
     <TestProjectLayout>
       <ExamplePageComponent />
     </TestProjectLayout>
-  );
-}
-
-export function RightPaneWithDefaultPaneContent() {
-  return (
-    <TestProjectLayout>
-      <DashboardExample />
-    </TestProjectLayout>
-  );
-}
-
-function DefaultPaneContent() {
-  return (
-    <div css={Css.df.fdc.h100.$}>
-      <div css={Css.bgWhite.w100.f1.br8.p3.$}>Right Column Content</div>
-      <div css={Css.bgWhite.w100.f1.mt3.br8.p3.$}>Right Column Content</div>
-    </div>
-  );
-}
-
-function DashboardExample({ numCols, numRows }: { numCols?: number; numRows?: number }) {
-  return (
-    <ScrollableContent virtualized>
-      <RightPaneLayout defaultPaneContent={<DefaultPaneContent />}>
-        <TableExample numCols={numCols} numRows={numRows} />
-      </RightPaneLayout>
-    </ScrollableContent>
   );
 }
 

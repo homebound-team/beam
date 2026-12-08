@@ -36,12 +36,13 @@ import { AiTableIllustration } from "src/illustrations/AiTableIllustration";
 import { DocumentUploadIllustration } from "src/illustrations/DocumentUploadIllustration";
 import { TextField } from "src/inputs/TextField";
 import { noop } from "src/utils/helpers";
-import { viewportModes, withBeamDecorator, withRouter, zeroTo } from "src/utils/sb";
+import { LabeledExamples, viewportModes, withBeamDecorator, withRouter, zeroTo } from "src/utils/sb";
 import { TestProjectLayout } from "src/utils/sbComponents";
 import { action } from "storybook/actions";
 import { GridTableLayout as GridTableLayoutComponent, useGridTableLayoutState } from "./GridTableLayout";
 
 export default {
+  title: "Components/Layout/GridTableLayout/GridTableLayout",
   component: GridTableLayoutComponent,
   decorators: [withBeamDecorator, withRouter()],
   parameters: { layout: "fullscreen" },
@@ -385,95 +386,6 @@ export function QueryTableLayout() {
   );
 }
 
-/** Scroll down, then change a filter from the toolbar or the buttons above the table; the table scrolls back to its top. */
-export function ScrollToTopOnFilterChange() {
-  return (
-    <TestProjectLayout>
-      <PageHeader title="Scroll to top on filter change" />
-      <ScrollToTopOnFilterChangeExample storageKey="grid-table-layout-scroll-to-top" />
-    </TestProjectLayout>
-  );
-}
-
-/** Same as above, but the page header auto-hides with the navbar, so both reveal while scrolling back up. */
-export function ScrollToTopOnFilterChangeWithPageHeaderLayout() {
-  return (
-    <TestProjectLayout pageTitle="Scroll to top on filter change">
-      <ScrollToTopOnFilterChangeExample storageKey="grid-table-layout-scroll-to-top-page-header-layout" />
-    </TestProjectLayout>
-  );
-}
-
-function ScrollToTopOnFilterChangeExample({ storageKey }: { storageKey: string }) {
-  const filterDefs = useMemo(() => getFilterDefs(), []);
-  const columns = useMemo(() => getColumns(false), []);
-  const layoutState = useGridTableLayoutState({ filter: { filterDefs, storageKey }, search: "client" });
-  const { filter, setFilter } = layoutState;
-  const rows = useMemo(
-    () => [
-      simpleHeader,
-      ...makeNestedRows(10).filter((row) => !filter.status?.length || filter.status.includes(row.data!.status)),
-    ],
-    [filter.status],
-  );
-
-  return (
-    <>
-      <div css={Css.df.gap1.py2.$}>
-        <Button label="Show Active" variant="secondary" onClick={() => setFilter({ ...filter, status: ["active"] })} />
-        <Button
-          label="Show Inactive"
-          variant="secondary"
-          onClick={() => setFilter({ ...filter, status: ["inactive"] })}
-        />
-      </div>
-      <GridTableLayoutComponent layoutState={layoutState} tableProps={{ columns, rows }} scrollToTopOnFilterChange />
-    </>
-  );
-}
-
-export function WithoutHeader() {
-  const columns = useMemo(() => getColumns(false), []);
-
-  return (
-    <TestProjectLayout>
-      <GridTableLayoutComponent
-        tableProps={{
-          columns,
-          rows: [simpleHeader, ...makeNestedRows(3)],
-          sorting: { on: "client", initial: [columns[1].id!, "ASC"] },
-        }}
-      />
-    </TestProjectLayout>
-  );
-}
-
-/** A table in a modal. Content above the actions scrolls away; the actions stay pinned. */
-export function InModal() {
-  const { openModal } = useModal();
-  const open = useCallback(() => {
-    openModal({
-      size: { width: "xl", height: 640 },
-      content: <ModalGridTable />,
-    });
-  }, [openModal]);
-  useEffect(open, [open]);
-  return <Button label="Open" onClick={open} />;
-}
-
-/** A virtual table in a plain `ModalBody`. The modal scroller is the table's scroll parent. */
-export function InVirtualizedModalBody() {
-  const { openModal } = useModal();
-  const open = useCallback(() => {
-    openModal({
-      size: { width: "xl", height: 640 },
-      content: <ModalGridTable virtualized />,
-    });
-  }, [openModal]);
-  useEffect(open, [open]);
-  return <Button label="Open" onClick={open} />;
-}
-
 /** All-white table with no page shell, so the default is not coming from document scroll. */
 export function OutsidePageLayout() {
   const columns = useMemo(() => getColumns(false), []);
@@ -490,121 +402,18 @@ export function OutsidePageLayout() {
   );
 }
 
-export function DefaultEmptyState() {
-  const columns = useMemo(() => getColumns(false), []);
-
+/** Empty states: no rows at all, no search matches, and with illustrations. */
+export function EmptyStateVariants() {
   return (
-    <TestProjectLayout>
-      <PageHeader title="Product Offerings" rightSlot={<Button label="Create New" onClick={noop} />} />
-      <GridTableLayoutComponent
-        tableProps={{
-          columns,
-          rows: [simpleHeader],
-          sorting: { on: "client", initial: [columns[1].id!, "ASC"] },
-        }}
-      />
-    </TestProjectLayout>
-  );
-}
-
-export function EmptyState() {
-  const filterDefs = useMemo(() => getFilterDefs(), []);
-  const columns = useMemo(() => getColumns(false), []);
-
-  const layoutState = useGridTableLayoutState({
-    filter: {
-      filterDefs,
-      storageKey: "grid-table-layout-empty-state",
-    },
-    search: "client",
-  });
-
-  useEffect(() => {
-    layoutState.setSearchString("no-match");
-    // This is a hack to ensure the empty state is shown initially while still allowing the user to use the search
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <TestProjectLayout>
-      <PageHeader title="Product Offerings" rightSlot={<Button label="Create New" onClick={noop} />} />
-      <GridTableLayoutComponent
-        layoutState={layoutState}
-        emptyFallback="No product offerings found"
-        tableProps={{
-          columns,
-          rows: [simpleHeader, ...makeNestedRows(3)],
-          sorting: { on: "client", initial: [columns[1].id!, "ASC"] },
-        }}
-      />
-    </TestProjectLayout>
-  );
-}
-
-export function EmptyStateWithIllustration() {
-  const filterDefs = useMemo(() => getFilterDefs(), []);
-  const columns = useMemo(() => getColumns(false), []);
-
-  const layoutState = useGridTableLayoutState({
-    filter: {
-      filterDefs,
-      storageKey: "grid-table-layout-empty-state-illustration",
-    },
-    search: "client",
-  });
-
-  useEffect(() => {
-    layoutState.setSearchString("no-match");
-    // Start filtered so the illustration shows with the filter description and Clear Filters action
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <TestProjectLayout>
-      <PageHeader title="Documents" />
-      <GridTableLayoutComponent
-        layoutState={layoutState}
-        tableProps={{
-          columns,
-          rows: [simpleHeader, ...makeNestedRows(3)],
-          sorting: { on: "client", initial: [columns[1].id!, "ASC"] },
-          emptyState: { title: "No documents found", illustration: <DocumentUploadIllustration /> },
-        }}
-      />
-    </TestProjectLayout>
-  );
-}
-
-export function EmptyStateWithAiIllustration() {
-  const filterDefs = useMemo(() => getFilterDefs(), []);
-  const columns = useMemo(() => getColumns(false), []);
-
-  const layoutState = useGridTableLayoutState({
-    filter: {
-      filterDefs,
-      storageKey: "grid-table-layout-empty-state-ai-illustration",
-    },
-    search: "client",
-  });
-
-  return (
-    <TestProjectLayout>
-      <PageHeader title="Takeoffs" />
-      <GridTableLayoutComponent
-        layoutState={layoutState}
-        tableProps={{
-          columns,
-          rows: [simpleHeader],
-          emptyState: {
-            title: "No takeoff lines yet",
-            illustration: <AiTableIllustration />,
-            description:
-              "Takeoff lines will appear here after you upload construction documents and Blueprint AI generates the results.",
-            actions: <Button label="Go to Overview" variant="secondary" onClick={noop} />,
-          },
-        }}
-      />
-    </TestProjectLayout>
+    <LabeledExamples
+      direction="column"
+      examples={[
+        { label: "Default empty state", children: <DefaultEmptyStateExample /> },
+        { label: "No matches", children: <NoMatchesEmptyStateExample /> },
+        { label: "With illustration", children: <IllustratedEmptyStateExample /> },
+        { label: "With AI illustration", children: <AiIllustratedEmptyStateExample /> },
+      ]}
+    />
   );
 }
 
@@ -1115,93 +924,6 @@ export function WithViewToggle() {
   );
 }
 
-export function WithInfiniteScroll() {
-  const loadRows = useCallback((offset: number) => {
-    return zeroTo(50).map((i) => ({
-      kind: "data" as const,
-      id: String(i + offset),
-      data: {
-        name: `row ${i + offset}`,
-        value: i + offset,
-        status: i === 0 || i % 3 === 0 ? "active" : "inactive",
-        priority: Math.floor(i % 3) + 1,
-        actions: "actions",
-      },
-    }));
-  }, []);
-
-  const [data, setData] = useState(loadRows(0));
-  const columns = useMemo(() => getColumns(false), []);
-  const rows = useMemo(() => [simpleHeader, ...data], [data]);
-
-  return (
-    <TestProjectLayout>
-      <PageHeader title="Grid Table Layout with Infinite Scroll" />
-      <GridTableLayoutComponent
-        tableProps={{
-          as: "virtual",
-          rows,
-          columns,
-          infiniteScroll: {
-            onEndReached(index) {
-              setData([...data, ...loadRows(index)]);
-            },
-          },
-        }}
-      />
-    </TestProjectLayout>
-  );
-}
-
-export function WithQueryTableInfiniteScroll() {
-  const columns = useMemo(() => getColumns(false), []);
-  const filterDefs = useMemo(() => getFilterDefs(), []);
-
-  const layoutState = useGridTableLayoutState({
-    filter: {
-      filterDefs,
-      storageKey: "grid-table-layout",
-    },
-    search: "client",
-  });
-
-  const query = useExamplePaginatedQuery({ filter: layoutState.filter });
-  const { data, fetchMore } = query;
-  const createRows = useCallback(
-    (data: ExampleQueryData | undefined) => [
-      simpleHeader,
-      ...(data?.simpleData.map((row) => ({ kind: "data" as const, id: row.id, data: row })) ?? []),
-    ],
-    [],
-  );
-
-  const maybeHasMore = useCallback(
-    async (index: number) => {
-      if (data?.pageInfo.hasNextPage) {
-        await fetchMore({ variables: { page: { offset: index, limit: 50 } } });
-      }
-    },
-    [data?.pageInfo.hasNextPage, fetchMore],
-  );
-  const infiniteScroll = useMemo(() => ({ onEndReached: maybeHasMore }), [maybeHasMore]);
-
-  return (
-    <TestProjectLayout>
-      <PageHeader title="Query Table with Infinite Scroll" />
-      <GridTableLayoutComponent
-        tableProps={{
-          as: "virtual",
-          query,
-          columns,
-          createRows,
-          infiniteScroll,
-        }}
-        layoutState={layoutState}
-      />
-    </TestProjectLayout>
-  );
-}
-
 type ExampleRow = { id: string; name: string; value: number; status: string; priority: number };
 
 // Mimics Apollo: a new filter clears `data` while it loads, and the last result moves to `previousData`.
@@ -1231,76 +953,6 @@ function useExampleQuery({ filter }: { filter: Record<string, unknown> }) {
   }, [filterString]);
 
   return { data, previousData, loading };
-}
-
-type ExampleQueryData = {
-  simpleData: Array<{ id: string; name: string; value: number; status: string; priority: number }>;
-  pageInfo: { hasNextPage: boolean };
-};
-
-function useExamplePaginatedQuery({ filter }: { filter: { status: string[] } }) {
-  const filterString = JSON.stringify(filter);
-  const pageSize = 50;
-
-  const fakeDatabase = useMemo(
-    () =>
-      zeroTo(200).map((index) => ({
-        id: String(index),
-        name: `Row ${index}`,
-        value: index,
-        status: index === 0 || index % 3 === 0 ? "active" : "inactive",
-        priority: Math.floor(index % 3) + 1,
-      })),
-    [],
-  );
-
-  const filteredDatabase = useMemo(
-    () => (filter.status ? fakeDatabase.filter((row) => filter.status.includes(row.status)) : fakeDatabase),
-    [fakeDatabase, filter],
-  );
-
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<ExampleQueryData>();
-
-  useEffect(() => {
-    setLoading(true);
-    const timer = setTimeout(() => {
-      setData({
-        simpleData: filteredDatabase.slice(0, pageSize),
-        pageInfo: { hasNextPage: pageSize < filteredDatabase.length },
-      });
-      setLoading(false);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [filterString, filteredDatabase, pageSize, filter]);
-
-  const fetchMore = useCallback(
-    async ({
-      variables: {
-        page: { offset, limit },
-      },
-    }: {
-      variables: { page: { offset: number; limit: number } };
-    }) => {
-      return new Promise<boolean>((resolve) => {
-        setTimeout(() => {
-          setData((prev) => {
-            const previousData = prev?.simpleData ?? [];
-
-            return {
-              simpleData: [...previousData, ...filteredDatabase.slice(offset, offset + limit)],
-              pageInfo: { hasNextPage: offset + limit < filteredDatabase.length },
-            };
-          });
-
-          resolve(true);
-        }, 800);
-      });
-    },
-    [filteredDatabase],
-  );
-
-  return { data, loading, fetchMore };
 }
 
 function getFilterDefs() {
@@ -1912,38 +1564,95 @@ function OpenRightPaneDetail() {
   );
 }
 
-function ModalGridTable({ virtualized = false }: { virtualized?: boolean }) {
-  const filterDefs = useMemo(
-    () => ({
-      needsRevision: checkboxFilter({ label: "Needs Revision" }),
-    }),
-    [],
-  );
+function DefaultEmptyStateExample() {
   const columns = useMemo(() => getColumns(false), []);
-  const storageKey = virtualized ? "grid-table-layout-modal-virtualized" : "grid-table-layout-modal";
+  return (
+    <GridTableLayoutComponent
+      tableProps={{
+        columns,
+        rows: [simpleHeader],
+        sorting: { on: "client", initial: [columns[1].id!, "ASC"] },
+      }}
+    />
+  );
+}
+
+function NoMatchesEmptyStateExample() {
+  const filterDefs = useMemo(() => getFilterDefs(), []);
+  const columns = useMemo(() => getColumns(false), []);
   const layoutState = useGridTableLayoutState({
-    filter: { filterDefs, storageKey },
-    persistedColumns: { storageKey: `${storageKey}-columns` },
+    filter: { filterDefs, storageKey: "grid-table-layout-empty-state" },
     search: "client",
-    groupBy: { none: "None", status: "Status" },
+  });
+
+  useEffect(() => {
+    // Start with a search that matches nothing so the empty state shows initially
+    layoutState.setSearchString("no-match");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <GridTableLayoutComponent
+      layoutState={layoutState}
+      emptyFallback="No product offerings found"
+      tableProps={{
+        columns,
+        rows: [simpleHeader, ...makeNestedRows(3)],
+        sorting: { on: "client", initial: [columns[1].id!, "ASC"] },
+      }}
+    />
+  );
+}
+
+function IllustratedEmptyStateExample() {
+  const filterDefs = useMemo(() => getFilterDefs(), []);
+  const columns = useMemo(() => getColumns(false), []);
+  const layoutState = useGridTableLayoutState({
+    filter: { filterDefs, storageKey: "grid-table-layout-empty-state-illustration" },
+    search: "client",
+  });
+
+  useEffect(() => {
+    // Start filtered so the illustration shows with the filter description and Clear Filters action
+    layoutState.setSearchString("no-match");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <GridTableLayoutComponent
+      layoutState={layoutState}
+      tableProps={{
+        columns,
+        rows: [simpleHeader, ...makeNestedRows(3)],
+        sorting: { on: "client", initial: [columns[1].id!, "ASC"] },
+        emptyState: { title: "No documents found", illustration: <DocumentUploadIllustration /> },
+      }}
+    />
+  );
+}
+
+function AiIllustratedEmptyStateExample() {
+  const filterDefs = useMemo(() => getFilterDefs(), []);
+  const columns = useMemo(() => getColumns(false), []);
+  const layoutState = useGridTableLayoutState({
+    filter: { filterDefs, storageKey: "grid-table-layout-empty-state-ai-illustration" },
+    search: "client",
   });
 
   return (
-    <>
-      <ModalHeader>Options</ModalHeader>
-      <ModalBody>
-        <div css={Css.bgGray100.p2.mb2.br8.$}>
-          Notes about this list. They sit above the table and scroll away; search and filters stay pinned.
-        </div>
-        <GridTableLayoutComponent
-          layoutState={layoutState}
-          tableProps={{
-            ...(virtualized ? { as: "virtual" } : {}),
-            columns,
-            rows: [simpleHeader, ...makeNestedRows(6)],
-          }}
-        />
-      </ModalBody>
-    </>
+    <GridTableLayoutComponent
+      layoutState={layoutState}
+      tableProps={{
+        columns,
+        rows: [simpleHeader],
+        emptyState: {
+          title: "No takeoff lines yet",
+          illustration: <AiTableIllustration />,
+          description:
+            "Takeoff lines will appear here after you upload construction documents and Blueprint AI generates the results.",
+          actions: <Button label="Go to Overview" variant="secondary" onClick={noop} />,
+        },
+      }}
+    />
   );
 }

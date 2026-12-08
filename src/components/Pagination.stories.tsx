@@ -1,9 +1,11 @@
 import type { Meta } from "@storybook/react-vite";
 import { useState } from "react";
-import { FormLines, StaticField } from "..";
-import { Pagination } from "./Pagination";
+import { Pagination } from "src/components/Pagination";
+import { FormLines, StaticField } from "src/index";
+import { samples } from "src/utils/sb";
 
 export default {
+  title: "Components/Pagination",
   component: Pagination,
 
   parameters: {
@@ -14,16 +16,16 @@ export default {
   },
 } as Meta;
 
-export function WithPages() {
-  return <RenderPagination totalRows={999} />;
-}
-
-export function NoPages() {
-  return <RenderPagination totalRows={0} />;
-}
-
-export function OnlyOnePage() {
-  return <RenderPagination totalRows={14} />;
+export function PageStates() {
+  return (
+    <>
+      {samples(
+        ["With pages", <RenderPagination key="999" totalRows={999} />],
+        ["No pages", <RenderPagination key="0" totalRows={0} />],
+        ["Only one page", <RenderPagination key="14" totalRows={14} />],
+      )}
+    </>
+  );
 }
 
 function RenderPagination({ totalRows }: { totalRows: number }) {

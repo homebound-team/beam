@@ -5,6 +5,7 @@ import { action } from "storybook/actions";
 import { TagGroup, type TagGroupProps } from "./TagGroup";
 
 export default {
+  title: "Components/TagGroup",
   component: TagGroup,
   // Explicit undefined avoids Storybook auto-injecting an `on*` action handler (see preview `actions.argTypesRegex`).
   args: { onEdit: undefined },

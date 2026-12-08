@@ -6,6 +6,7 @@ import { FormSection } from "src/forms/FormSection/FormSection";
 import { withBeamDecorator, withRouter } from "src/utils/sb";
 
 export default {
+  title: "Components/FormSection",
   component: FormSection,
   decorators: [withBeamDecorator, withRouter()],
 } as Meta;

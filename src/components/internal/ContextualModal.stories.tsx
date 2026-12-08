@@ -1,9 +1,10 @@
 import type { Meta } from "@storybook/react-vite";
 import { noop } from "src/utils/helpers";
-import { withDimensions } from "src/utils/sb";
+import { LabeledExamples, withDimensions } from "src/utils/sb";
 import { ContextualModal } from "./ContextualModal";
 
 export default {
+  title: "Components/internal/ContextualModal",
   component: ContextualModal,
   decorators: [withDimensions()],
 
@@ -16,9 +17,13 @@ export default {
 } as Meta;
 
 export function BasicContextualModal() {
-  return <ContextualModal content="Hello" close={noop} />;
-}
-
-export function BasicContextualModalWithTitle() {
-  return <ContextualModal content="Hello" title="Modal title" close={noop} />;
+  return (
+    <LabeledExamples
+      direction="column"
+      examples={[
+        { label: "Without title", children: <ContextualModal content="Hello" close={noop} /> },
+        { label: "With title", children: <ContextualModal content="Hello" title="Modal title" close={noop} /> },
+      ]}
+    />
+  );
 }

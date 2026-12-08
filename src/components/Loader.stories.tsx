@@ -3,10 +3,24 @@ import { Loader } from "src/components/Loader";
 import { Css } from "src/Css";
 
 export default {
+  title: "Components/Loader",
   component: Loader,
 };
 
-function Loaders() {
+export function Loaders() {
+  return (
+    <div css={Css.df.fdc.gap3.$}>
+      <Sizes />
+      <div css={Css.bgGray900.p2.$}>
+        <ContrastScope>
+          <Sizes />
+        </ContrastScope>
+      </div>
+    </div>
+  );
+}
+
+function Sizes() {
   return (
     <div css={Css.df.fdc.gap3.$}>
       <Loader size="xs" />
@@ -16,11 +30,3 @@ function Loaders() {
     </div>
   );
 }
-
-export const Regular = () => Loaders();
-export const Contrast = () => (
-  <ContrastScope>
-    <Loaders />
-  </ContrastScope>
-);
-Contrast.globals = { backgrounds: { value: "dark" } };

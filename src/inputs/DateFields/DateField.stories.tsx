@@ -12,6 +12,7 @@ import { action } from "storybook/actions";
 import { Temporal } from "temporal-polyfill";
 
 export default {
+  title: "Inputs/DateFields/DateField",
   component: Button,
   parameters: {
     design: {

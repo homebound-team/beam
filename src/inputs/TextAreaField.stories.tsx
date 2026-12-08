@@ -4,10 +4,12 @@ import { Css, type Only } from "src/Css";
 import { TextAreaField, type TextAreaFieldProps } from "src/inputs/TextAreaField";
 import { TextField } from "src/inputs/TextField";
 import type { TextFieldXss } from "src/interfaces";
+import { samples } from "src/utils/sb";
 import { action } from "storybook/actions";
 import { FormLines } from "..";
 
 export default {
+  title: "Inputs/TextAreaField",
   component: TextAreaField,
   parameters: {
     design: {
@@ -42,17 +44,46 @@ export function TextAreaStyles() {
           <TextField label="Regular Field For Reference" value="value" onChange={() => {}} />
         </FormLines>
 
-        <h1 css={Css.lg.$}>Full Width</h1>
-        <TestTextArea label="Description" value="An example description text." fullWidth />
-
         <h1 css={Css.lg.$}>Modified for Blueprint To Do Title</h1>
         <TestTextArea label="Title" value="Test title" preventNewLines labelStyle="hidden" borderless xss={Css.xl2.$} />
+
+        <h1 css={Css.lg.$}>Schedules V2 Task Name</h1>
+        <div css={Css.df.fdc.gap2.p2.wPx(240).$}>
+          {samples(
+            [
+              "Short name",
+              <TestTextArea
+                key="short"
+                label="Task name"
+                labelStyle="hidden"
+                value="Task name"
+                preventNewLines
+                borderless
+              />,
+            ],
+            [
+              "Wrapping name, in focus",
+              <TestTextArea
+                key="wrapping"
+                label="Task name"
+                labelStyle="hidden"
+                value="A task name that will wrap, but we don't support new lines. (And in focus)"
+                preventNewLines
+                borderless
+                autoFocus
+              />,
+            ],
+          )}
+        </div>
       </div>
+
+      <TextAreaReadOnly />
+      <FieldTooltips />
     </div>
   );
 }
 
-export function TextAreaReadOnly() {
+function TextAreaReadOnly() {
   return (
     <div css={Css.df.gap2.$}>
       <div css={Css.df.fdc.gap3.$}>
@@ -79,27 +110,11 @@ export function TextAreaReadOnly() {
   );
 }
 
-export function SchedulesV2TaskName() {
-  return (
-    <div css={Css.df.fdc.gap2.p2.wPx(240).$}>
-      <TestTextArea label="Task name" labelStyle="hidden" value="Task name" preventNewLines borderless />
-      <TestTextArea
-        label="Task name"
-        labelStyle="hidden"
-        value="A task name that will wrap, but we don't support new lines. (And in focus)"
-        preventNewLines
-        borderless
-        autoFocus
-      />
-    </div>
-  );
-}
-
 /**
  * One tooltip per field: on the label's info icon when a label is visible, wrapping the field when it
  * is not and the field is non-interactive, and dropped when there is no label and it is still editable.
  */
-export function FieldTooltips() {
+function FieldTooltips() {
   return (
     <FormLines width="md">
       <TestTextArea

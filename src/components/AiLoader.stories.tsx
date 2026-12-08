@@ -3,6 +3,7 @@ import { AiLoader } from "src/components/AiLoader";
 import { Css } from "src/Css";
 
 export default {
+  title: "Components/AiLoader",
   component: AiLoader,
 } as Meta;
 

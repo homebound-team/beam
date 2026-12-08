@@ -6,6 +6,7 @@ import { action } from "storybook/actions";
 import { ToggleButton as ToggleButtonComponent, type ToggleButtonProps } from "./ToggleButton";
 
 export default {
+  title: "Inputs/ToggleButton",
   component: ToggleButtonComponent,
 
   parameters: {
@@ -28,26 +29,6 @@ export const ToggleButton = () => {
         <ToggleButtonWrapper label="Focused" isFocused />
         <ToggleButtonWrapper label="Focused and active" isFocused selected />
         <ToggleButtonWrapper label="Disabled" disabled="Disabled reason" />
-      </div>
-    </div>
-  );
-};
-
-export const AsyncToggleButton = () => {
-  return (
-    <div>
-      <h1 css={Css.xl2.mb4.$}>Toggle Button</h1>
-      <div css={Css.df.gap4.fdc.$}>
-        <h3 css={Css.xl.mb4.$}>Resolved (2s)</h3>
-        <ToggleButtonWrapper
-          label="Toggle button"
-          onChange={async () => await new Promise((resolve) => setTimeout(resolve, 2000))}
-        />
-        <h3 css={Css.xl.mb4.$}>Rejected</h3>
-        <ToggleButtonWrapper
-          label="Toggle button"
-          onChange={async () => await new Promise((resolve, reject) => setTimeout(() => reject("Promise error"), 2000))}
-        />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { Css } from "src/Css";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Components/Avatar/AvatarButton",
   component: AvatarButton,
   args: {
     onClick: action("onClick"),

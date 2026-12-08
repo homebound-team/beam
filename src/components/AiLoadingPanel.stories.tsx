@@ -1,8 +1,10 @@
 import type { Meta } from "@storybook/react-vite";
 import { AiLoadingPanel } from "src/components/AiLoadingPanel";
 import { Css } from "src/Css";
+import { LabeledExamples } from "src/utils/sb";
 
 export default {
+  title: "Components/AiLoadingPanel",
   component: AiLoadingPanel,
   parameters: {
     design: {
@@ -12,29 +14,44 @@ export default {
   },
 } as Meta;
 
-export const Default = () => (
-  <div css={Css.wPx(956).$}>
-    <AiLoadingPanel />
-  </div>
-);
-
-/** The copy wraps; the loader doesn't. */
-export const Narrow = () => (
-  <div css={Css.wPx(420).$}>
-    <AiLoadingPanel />
-  </div>
-);
-
-/** `title` and `message` default to the import copy, but either can be swapped per flow. */
-export const CustomCopy = () => (
-  <div css={Css.wPx(956).$}>
-    <AiLoadingPanel title="Reading your spec..." message="We'll email you when this finishes." />
-  </div>
-);
-
-/** `progressText` adds a footer strip, and takes over the default's vaguer "a few minutes". */
-export const WithProgressText = () => (
-  <div css={Css.wPx(956).$}>
-    <AiLoadingPanel title="We're importing your material..." progressText="Usually takes about 3 minutes" />
-  </div>
-);
+export function Examples() {
+  return (
+    <LabeledExamples
+      direction="column"
+      examples={[
+        {
+          label: "Default",
+          children: (
+            <div css={Css.wPx(956).$}>
+              <AiLoadingPanel />
+            </div>
+          ),
+        },
+        {
+          label: "Narrow: the copy wraps; the loader doesn't",
+          children: (
+            <div css={Css.wPx(420).$}>
+              <AiLoadingPanel />
+            </div>
+          ),
+        },
+        {
+          label: "Custom `title` and `message`",
+          children: (
+            <div css={Css.wPx(956).$}>
+              <AiLoadingPanel title="Reading your spec..." message="We'll email you when this finishes." />
+            </div>
+          ),
+        },
+        {
+          label: '`progressText` adds a footer strip and takes over the default\'s vaguer "a few minutes"',
+          children: (
+            <div css={Css.wPx(956).$}>
+              <AiLoadingPanel title="We're importing your material..." progressText="Usually takes about 3 minutes" />
+            </div>
+          ),
+        },
+      ]}
+    />
+  );
+}

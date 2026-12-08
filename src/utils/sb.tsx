@@ -22,6 +22,8 @@ export type StoryParameters = {
   chromatic?: {
     delay?: number;
     modes?: Partial<ChromaticViewportModes>;
+    /** Skip the Chromatic snapshot. Use for behavior, harness, and QA stories covered by vitest. */
+    disableSnapshot?: boolean;
   };
   mockData?: unknown;
   controls?: { include?: string[]; exclude?: string | string[] };

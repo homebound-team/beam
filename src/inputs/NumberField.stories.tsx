@@ -6,6 +6,7 @@ import { TextField } from "src/inputs/TextField";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Inputs/NumberField",
   component: NumberField,
   parameters: {
     design: {
@@ -66,14 +67,17 @@ export function NumberFieldStyles() {
       </div>
 
       <div css={Css.df.fdc.gap2.$}>
-        <h1 css={Css.lg.$}>Full Width</h1>
-        <TestNumberField value={0} label="Age" fullWidth />
+        <h1 css={Css.lg.$}>Label Tooltip</h1>
+        <NumberField label="Cost" tooltip="What this field is for" value={1000} onChange={action("onChange")} />
+        <NumberField label="Cost" value={1000} onChange={action("onChange")} disabled="Why it is disabled" />
       </div>
+
+      <NumberFieldReadOnly />
     </div>
   );
 }
 
-export function NumberFieldReadOnly() {
+function NumberFieldReadOnly() {
   return (
     <div css={Css.df.gap2.$}>
       <div css={Css.df.fdc.gap3.$}>
@@ -184,15 +188,5 @@ function ValidationNumberField({
       errorMsg={!isValid ? "Cannot be negative" : undefined}
       hideErrorMessage={hideErrorMessage}
     />
-  );
-}
-
-/** `tooltip` renders an info icon beside the field's label. */
-export function LabelTooltip() {
-  return (
-    <div css={Css.df.fdc.gap2.$}>
-      <NumberField label="Cost" tooltip="What this field is for" value={1000} onChange={action("onChange")} />
-      <NumberField label="Cost" value={1000} onChange={action("onChange")} disabled="Why it is disabled" />
-    </div>
   );
 }

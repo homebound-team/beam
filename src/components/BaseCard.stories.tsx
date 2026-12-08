@@ -10,6 +10,7 @@ import type { PlayFunction } from "storybook/internal/types";
 import { userEvent } from "storybook/test";
 
 export default {
+  title: "Components/BaseCard",
   component: BaseCard,
   decorators: [withRouter()],
 } as Meta;
@@ -87,26 +88,9 @@ export const Default = newStory(
 );
 
 /**
- * The Change Event configuration card. `CardBody` owns the eyebrow/title; the label|value table
- * with per-row Tags is Configuration-specific, so it comes in as `CardBody`'s `children`.
+ * The Change Event configuration card, side by side the way the Guided Change Event workflow compares them.
+ * `CardBody` owns the eyebrow/title; the label|value table with per-row Tags is Configuration-specific, so it comes in as `CardBody`'s `children`.
  */
-export function Configuration() {
-  return (
-    <CardContainer>
-      <BaseCard
-        imgSrc={imgSrc()}
-        imgAlt=""
-        action={{ icon: "trash", variant: "outline", onClick: () => {}, label: "Remove configuration" }}
-      >
-        <CardBody title="Configuration C" leftEyebrow="12345">
-          <ConfigurationRows rows={createConfigurationRows()} />
-        </CardBody>
-      </BaseCard>
-    </CardContainer>
-  );
-}
-
-/** Side-by-side, the way the Guided Change Event workflow compares the two. */
 export function ConfigurationComparison() {
   return (
     <div css={Css.df.gap3.$}>

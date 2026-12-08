@@ -1,15 +1,13 @@
 import type { Meta } from "@storybook/react-vite";
-import { useEffect, useState, type ReactNode } from "react";
-import { Button } from "src/components/Button";
+import type { ReactNode } from "react";
 import { ButtonMenu, type MenuItem } from "src/components/ButtonMenu";
 import { ContrastScope } from "src/components/ContrastScope";
-import { ModalBody, ModalHeader } from "src/components/Modal/Modal";
-import { useModal } from "src/components/Modal/useModal";
 import { Css } from "src/Css";
-import { withBeamDecorator, withDimensions, withRouter } from "src/utils/sb";
+import { withDimensions, withRouter } from "src/utils/sb";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Components/ButtonMenu",
   component: ButtonMenu,
   decorators: [withRouter(), withDimensions()],
 } as Meta;
@@ -53,147 +51,55 @@ export function MenuOpen() {
   );
 }
 
-export function InteractiveMenu() {
-  const [menuItems, setMenuItems] = useState<MenuItem[]>([
-    { label: "Page action", onClick: action("Test item clicked") },
-    { label: "Internal Link", onClick: "/fakeRoute" },
-    { label: "External Link - Homebound.com", onClick: "https://www.homebound.com" },
-  ]);
-  const [persistentItems, setPersistentItems] = useState<MenuItem[]>([
-    { label: "Persistent Action", onClick: action("Persistent action clicked") },
-  ]);
-
+/** Trigger styles with the menu open, plus a disabled trigger. */
+export function TriggerVariants() {
+  const persistentItems: MenuItem[] = [{ label: "Persistent Action", onClick: action("Persistent action clicked") }];
   return (
-    <>
-      <div css={Css.df.gap1.mb2.$}>
-        <Button
-          label="Toggle Disable of first item"
-          onClick={() =>
-            setMenuItems(([pageAction, ...others]) => [{ ...pageAction, disabled: !pageAction.disabled }, ...others])
-          }
+    <div css={Css.df.gapPx(48).$}>
+      <TriggerExample label="Icon">
+        <ButtonMenu
+          trigger={{ icon: "infoCircle" }}
+          defaultOpen
+          items={createMenuItems()}
+          persistentItems={persistentItems}
         />
-        <Button
-          label="Add New Menu Item"
-          onClick={() =>
-            setMenuItems((prevItems) => [
-              ...prevItems,
-              { label: `Item ${prevItems.length + 1}`, onClick: action(`Item ${prevItems.length + 1}`) },
-            ])
-          }
+      </TriggerExample>
+      <TriggerExample label="Icon, active border">
+        <ButtonMenu
+          trigger={{ icon: "infoCircle" }}
+          defaultOpen
+          items={createMenuItems()}
+          persistentItems={persistentItems}
+          showActiveBorder
         />
-        <Button
-          label="Add New Persistent Item"
-          onClick={() =>
-            setPersistentItems((prevItems) => [
-              ...prevItems,
-              {
-                label: `Persistent Item ${prevItems.length + 1}`,
-                onClick: action(`Persistent Item ${prevItems.length + 1}`),
-              },
-            ])
-          }
+      </TriggerExample>
+      <TriggerExample label="Avatar">
+        <ButtonMenu
+          trigger={{ src: "tony-stark.jpg", name: "Tony Stark" }}
+          defaultOpen
+          items={createMenuItems()}
+          persistentItems={persistentItems}
         />
-      </div>
-      <ButtonMenu trigger={{ label: "Menu trigger" }} items={menuItems} persistentItems={persistentItems} />
-    </>
+      </TriggerExample>
+      <TriggerExample label="Avatar, active border">
+        <ButtonMenu
+          trigger={{ src: "tony-stark.jpg", name: "Tony Stark" }}
+          defaultOpen
+          items={createMenuItems()}
+          persistentItems={persistentItems}
+          showActiveBorder
+        />
+      </TriggerExample>
+      <TriggerExample label="Disabled">
+        <ButtonMenu
+          trigger={{ label: "Menu trigger" }}
+          items={createMenuItems()}
+          persistentItems={persistentItems}
+          disabled="Disabled reason"
+        />
+      </TriggerExample>
+    </div>
   );
-}
-
-export function DisabledMenu() {
-  const menuItems: MenuItem[] = [
-    { label: "Page action", onClick: action("Test item clicked") },
-    { label: "Internal Link", onClick: "/fakeRoute" },
-    { label: "External Link - Homebound.com", onClick: "https://www.homebound.com" },
-  ];
-
-  return (
-    <ButtonMenu
-      trigger={{ label: "Menu trigger" }}
-      items={menuItems}
-      persistentItems={[{ label: "Persistent Action", onClick: action("Persistent action clicked") }]}
-      disabled="Disabled reason"
-    />
-  );
-}
-
-export function IconButtonMenu() {
-  const menuItems: MenuItem[] = [
-    { label: "Page action", onClick: action("Test item clicked") },
-    { label: "Internal Link", onClick: "/fakeRoute" },
-    { label: "External Link - Homebound.com", onClick: "https://www.homebound.com" },
-  ];
-
-  return (
-    <ButtonMenu
-      trigger={{ icon: "infoCircle" }}
-      defaultOpen
-      items={menuItems}
-      persistentItems={[{ label: "Persistent Action", onClick: action("Persistent action clicked") }]}
-    />
-  );
-}
-
-export function ActiveIconButtonMenu() {
-  const menuItems: MenuItem[] = [
-    { label: "Page action", onClick: action("Test item clicked") },
-    { label: "Internal Link", onClick: "/fakeRoute" },
-    { label: "External Link - Homebound.com", onClick: "https://www.homebound.com" },
-  ];
-
-  return (
-    <ButtonMenu
-      trigger={{ icon: "infoCircle" }}
-      defaultOpen
-      items={menuItems}
-      persistentItems={[{ label: "Persistent Action", onClick: action("Persistent action clicked") }]}
-      showActiveBorder
-    />
-  );
-}
-
-export function AvatarButtonMenu() {
-  const menuItems: MenuItem[] = [
-    { label: "Page action", onClick: action("Test item clicked") },
-    { label: "Internal Link", onClick: "/fakeRoute" },
-    { label: "External Link - Homebound.com", onClick: "https://www.homebound.com" },
-  ];
-
-  return (
-    <ButtonMenu
-      trigger={{ src: "tony-stark.jpg", name: "Tony Stark" }}
-      defaultOpen
-      items={menuItems}
-      persistentItems={[{ label: "Persistent Action", onClick: action("Persistent action clicked") }]}
-    />
-  );
-}
-
-export function AvatarActiveButtonMenu() {
-  const menuItems: MenuItem[] = [
-    { label: "Page action", onClick: action("Test item clicked") },
-    { label: "Internal Link", onClick: "/fakeRoute" },
-    { label: "External Link - Homebound.com", onClick: "https://www.homebound.com" },
-  ];
-
-  return (
-    <ButtonMenu
-      trigger={{ src: "tony-stark.jpg", name: "Tony Stark" }}
-      defaultOpen
-      items={menuItems}
-      persistentItems={[{ label: "Persistent Action", onClick: action("Persistent action clicked") }]}
-      showActiveBorder
-    />
-  );
-}
-
-export function WithTooltip() {
-  const menuItems: MenuItem[] = [
-    { label: "Menu Item 1", onClick: action("Menu Item 1") },
-    { label: "Menu Item 2", onClick: action("Menu Item 2") },
-    { label: "Menu Item 3", onClick: action("Menu Item 3") },
-  ];
-
-  return <ButtonMenu trigger={{ label: "Menu trigger" }} items={menuItems} tooltip="Tool tip text" />;
 }
 
 export function WithSearchListItems() {
@@ -251,24 +157,6 @@ export function AiMenuItems() {
   return <ButtonMenu trigger={{ label: "Menu trigger" }} items={menuItems} defaultOpen />;
 }
 
-export function SelectableMenuItems() {
-  const [selectedItem, setSelectedItem] = useState("Design doc");
-  const menuItems: MenuItem[] = [
-    { label: "Design doc", onClick: action("Design doc") },
-    { label: "Expense report", onClick: action("Expense report") },
-    { label: "Training plan", onClick: action("Training plan") },
-  ];
-
-  return (
-    <ButtonMenu
-      trigger={{ icon: "verticalDots" }}
-      items={menuItems}
-      selectedItem={selectedItem}
-      onChange={(key) => setSelectedItem(key)}
-    />
-  );
-}
-
 export function CycleTracking() {
   return (
     <div css={Css.df.gapPx(48).$}>
@@ -324,35 +212,6 @@ export function CycleTracking() {
   );
 }
 
-/** Clicking anywhere in the modal outside the menu should dismiss the menu, but keep the modal open. */
-export function InsideModal() {
-  const { openModal } = useModal();
-  const open = () =>
-    openModal({
-      content: (
-        <>
-          <ModalHeader>Menu inside a modal</ModalHeader>
-          <ModalBody>
-            <div css={Css.df.jcsb.aic.$}>
-              <span>Click anywhere in the modal to dismiss the menu</span>
-              <ButtonMenu
-                trigger={{ icon: "verticalDots" }}
-                items={[
-                  { label: "Remove", onClick: action("Remove") },
-                  { label: "Add Elevation Impact", onClick: action("Add Elevation Impact") },
-                ]}
-              />
-            </div>
-          </ModalBody>
-        </>
-      ),
-    });
-  // Immediately open the modal for Chromatic snapshots
-  useEffect(open, [openModal]);
-  return <Button label="Open" onClick={open} />;
-}
-InsideModal.decorators = [withBeamDecorator];
-
 function createCycleHeader({ title, meta, details }: { title: string; meta?: string; details?: ReactNode }) {
   return (
     <div css={Css.df.fdc.gapPx(4).$}>
@@ -363,4 +222,21 @@ function createCycleHeader({ title, meta, details }: { title: string; meta?: str
       {details && <div css={Css.xs2.$}>{details}</div>}
     </div>
   );
+}
+
+function TriggerExample({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div css={Css.df.fdc.gap1.$}>
+      <span css={Css.xs.gray600.$}>{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function createMenuItems(): MenuItem[] {
+  return [
+    { label: "Page action", onClick: action("Test item clicked") },
+    { label: "Internal Link", onClick: "/fakeRoute" },
+    { label: "External Link - Homebound.com", onClick: "https://www.homebound.com" },
+  ];
 }

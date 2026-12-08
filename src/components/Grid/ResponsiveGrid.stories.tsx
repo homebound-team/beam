@@ -21,7 +21,9 @@ import { ResponsiveGridContext } from "src/components/Grid/utils";
 import { zeroTo } from "src/utils/sb";
 
 export default {
+  title: "Playground/ResponsiveGrid",
   component: ResponsiveGrid,
+  parameters: { chromatic: { disableSnapshot: true } },
 } as Meta<ResponsiveGridProps>;
 
 export function Example() {

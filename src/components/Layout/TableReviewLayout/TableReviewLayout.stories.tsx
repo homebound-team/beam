@@ -1,15 +1,15 @@
 import type { Meta } from "@storybook/react-vite";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "src/components/Button";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { column } from "src/components/Table/utils/columns";
 import { simpleHeader } from "src/components/Table/utils/simpleHelpers";
-import { useToast } from "src/components/Toast/useToast";
 import { Css } from "src/Css";
 import { withBeamDecorator, withDimensions, withRouter } from "src/utils/sb";
 import { type SidePanelProps, TableReviewLayout as TableReviewLayoutComponent } from "./TableReviewLayout";
 
 export default {
+  title: "Components/Layout/TableReviewLayout/TableReviewLayout",
   component: TableReviewLayoutComponent,
   decorators: [withBeamDecorator, withDimensions(), withRouter()],
   parameters: { layout: "fullscreen" },
@@ -37,94 +37,96 @@ type HeaderRow = { kind: "header"; id: string; data: undefined };
 type DataRow = { kind: "data"; id: string; data: Data };
 type Row = HeaderRow | DataRow;
 
-const rows: GridDataRow<Row>[] = [
-  simpleHeader,
-  row(
-    "1",
-    "5501",
-    "BA-TR",
-    "Towel / Robe Hook",
-    "Primary Bath 205",
-    "Towel Bar",
-    "ADD",
-    "Skyler Gibson",
-    "03/19/2026",
-    "Bath Accessories",
-    "BA-TR-001",
-    "EA",
-    "2",
-    "$45.00",
-    "High",
-  ),
-  row(
-    "2",
-    "5501",
-    "BA-TH",
-    "Tissue Holder",
-    "Bath 112",
-    "Tissue",
-    "ADD",
-    "Skyler Gibson",
-    "03/19/2026",
-    "Bath Accessories",
-    "BA-TH-002",
-    "EA",
-    "1",
-    "$32.00",
-    "Medium",
-  ),
-  row(
-    "3",
-    "5501",
-    "BA-TR",
-    "Towel / Robe Hook",
-    "Every Day Entry 115",
-    "Hooks",
-    "ADD",
-    "Skyler Gibson",
-    "03/19/2026",
-    "Bath Accessories",
-    "BA-TR-001",
-    "EA",
-    "3",
-    "$45.00",
-    "High",
-  ),
-  row(
-    "4",
-    "5501",
-    "BA-TR",
-    "Towel / Robe Hook",
-    "Every Day Entry 115",
-    "Hooks",
-    "DELETE",
-    "Skyler Gibson",
-    "03/17/2026",
-    "Bath Accessories",
-    "BA-TR-001",
-    "EA",
-    "1",
-    "$45.00",
-    "Low",
-  ),
-  row(
-    "5",
-    "5503",
-    "CHW",
-    "Cabinet Hardware",
-    "Kitchen",
-    "Island > Base > Door",
-    "ADD",
-    "Skyler Gibson",
-    "03/17/2026",
-    "Cabinet Hardware",
-    "CHW-003",
-    "EA",
-    "12",
-    "$8.50",
-    "Medium",
-  ),
-];
+function createRows(): GridDataRow<Row>[] {
+  return [
+    simpleHeader,
+    row(
+      "1",
+      "5501",
+      "BA-TR",
+      "Towel / Robe Hook",
+      "Primary Bath 205",
+      "Towel Bar",
+      "ADD",
+      "Skyler Gibson",
+      "03/19/2026",
+      "Bath Accessories",
+      "BA-TR-001",
+      "EA",
+      "2",
+      "$45.00",
+      "High",
+    ),
+    row(
+      "2",
+      "5501",
+      "BA-TH",
+      "Tissue Holder",
+      "Bath 112",
+      "Tissue",
+      "ADD",
+      "Skyler Gibson",
+      "03/19/2026",
+      "Bath Accessories",
+      "BA-TH-002",
+      "EA",
+      "1",
+      "$32.00",
+      "Medium",
+    ),
+    row(
+      "3",
+      "5501",
+      "BA-TR",
+      "Towel / Robe Hook",
+      "Every Day Entry 115",
+      "Hooks",
+      "ADD",
+      "Skyler Gibson",
+      "03/19/2026",
+      "Bath Accessories",
+      "BA-TR-001",
+      "EA",
+      "3",
+      "$45.00",
+      "High",
+    ),
+    row(
+      "4",
+      "5501",
+      "BA-TR",
+      "Towel / Robe Hook",
+      "Every Day Entry 115",
+      "Hooks",
+      "DELETE",
+      "Skyler Gibson",
+      "03/17/2026",
+      "Bath Accessories",
+      "BA-TR-001",
+      "EA",
+      "1",
+      "$45.00",
+      "Low",
+    ),
+    row(
+      "5",
+      "5503",
+      "CHW",
+      "Cabinet Hardware",
+      "Kitchen",
+      "Island > Base > Door",
+      "ADD",
+      "Skyler Gibson",
+      "03/17/2026",
+      "Cabinet Hardware",
+      "CHW-003",
+      "EA",
+      "12",
+      "$8.50",
+      "Medium",
+    ),
+  ];
+}
 
 function row(
   id: string,
@@ -166,17 +168,20 @@ function row(
   };
 }
 
-const description = (
-  <>
-    Review and manage slot change requests from design packages.
-    <br />
-    Accepting a request will add it to Takeoff.
-    <br />
-    If you reject a request, please notify the interior designer and include a reason.
-  </>
-);
+function createDescription() {
+  return (
+    <>
+      Review and manage slot change requests from design packages.
+      <br />
+      Accepting a request will add it to Takeoff.
+      <br />
+      If you reject a request, please notify the interior designer and include a reason.
+    </>
+  );
+}
 
 export function TableReviewLayout() {
+  const rows = useMemo(() => createRows(), []);
   const [panelContent, setPanelContent] = useState<SidePanelProps | undefined>(undefined);
 
   const columns = useMemo(
@@ -319,7 +324,7 @@ export function TableReviewLayout() {
     <TableReviewLayoutComponent
       pageTitle="Review slot requests"
       breadCrumb={{ href: "/", label: "The Emerson plan" }}
-      description={description}
+      description={createDescription()}
       closeAction={() => {}}
       tableProps={{ columns, rows }}
       panelContent={panelContent}
@@ -334,7 +339,7 @@ export function EmptyState() {
     <TableReviewLayoutComponent
       pageTitle="Review slot requests"
       breadCrumb={{ href: "/", label: "The Emerson plan" }}
-      description={description}
+      description={createDescription()}
       closeAction={() => {}}
       tableProps={{ columns, rows: [simpleHeader] }}
       emptyState={
@@ -345,28 +350,6 @@ export function EmptyState() {
       }
     />
   );
-}
-
-function WithToastWrapper() {
-  const columns = useMemo(() => [column<Row>({ header: "Name", data: ({ name }) => name })], []);
-  const { showToast } = useToast();
-  useEffect(() => {
-    showToast({ type: "error", message: "Validation failed: a takeoff line item already exists at this location." });
-  }, [showToast]);
-
-  return (
-    <TableReviewLayoutComponent
-      pageTitle="Review slot requests"
-      breadCrumb={{ href: "/", label: "The Emerson plan" }}
-      description={description}
-      closeAction={() => {}}
-      tableProps={{ columns, rows }}
-    />
-  );
-}
-
-export function WithToastVisible() {
-  return <WithToastWrapper />;
 }
 
 function Field({ label, value }: { label: string; value: string }) {

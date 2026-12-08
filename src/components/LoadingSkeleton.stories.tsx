@@ -1,8 +1,9 @@
 import { ContrastScope } from "src/components/ContrastScope";
-import { LoadingSkeleton, type LoadingSkeletonProps } from "src/components/LoadingSkeleton";
+import { LoadingSkeleton } from "src/components/LoadingSkeleton";
 import { Css } from "src/Css";
 
 export default {
+  title: "Components/LoadingSkeleton",
   component: LoadingSkeleton,
 };
 
@@ -24,31 +25,12 @@ export const Examples = () => (
 
     <h1 css={Css.xl2.mb1.mt4.bb.bcGray400.$}>Rows and Columns</h1>
     <LoadingSkeleton rows={3} columns={5} />
-  </div>
-);
 
-const Template = (args: LoadingSkeletonProps) => (
-  <div>
-    <h1 css={Css.xl2.mb1.bb.bcGray400.$}>Use Control Panel to Set Properties</h1>
-    <LoadingSkeleton {...args} />
-  </div>
-);
-
-export const InteractiveExample = Template.bind({});
-// @ts-ignore
-InteractiveExample.args = {
-  size: "md",
-  rows: 5,
-  columns: 1,
-  randomizeWidths: true,
-};
-
-export const Contrast = () => (
-  <ContrastScope>
-    <div>
-      <h1 css={Css.xl2.mb1.bb.bcGray400.gray400.$}>Contrast Background Example</h1>
-      <LoadingSkeleton rows={5} />
+    <div css={Css.bgGray900.p2.mt4.$}>
+      <ContrastScope>
+        <h1 css={Css.xl2.mb1.bb.bcGray400.gray400.$}>Contrast Background Example</h1>
+        <LoadingSkeleton rows={5} />
+      </ContrastScope>
     </div>
-  </ContrastScope>
+  </div>
 );
-Contrast.globals = { backgrounds: { value: "dark" } };

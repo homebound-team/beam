@@ -2,6 +2,7 @@ import { Css } from "src";
 import { ScrollShadows } from "src/components/ScrollShadows";
 
 export default {
+  title: "Components/ScrollShadows",
   component: ScrollShadows,
 };
 

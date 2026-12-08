@@ -1,6 +1,6 @@
 import { type ObjectConfig, required, useFormState } from "@homebound/form-state";
 import type { Meta } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useToast } from "src/components/Toast/useToast";
 import {
   boundCheckboxField,
@@ -25,6 +25,7 @@ import { noop } from "src/utils/helpers";
 import { withBeamDecorator, withDimensions, withRouter } from "src/utils/sb";
 
 export default {
+  title: "Components/Layout/FormPageLayout",
   component: FormPageLayoutComponent,
   decorators: [withBeamDecorator, withDimensions(), withRouter()],
   parameters: { layout: "fullscreen" },
@@ -241,32 +242,6 @@ const singleColumnConfig: FormSectionConfig<AuthorInput> = [
   },
   { rows: [{ firstName: boundTextField() }] },
 ];
-
-function WithToastWrapper() {
-  const formState = useFormState({
-    config: formConfig,
-    init: { input: { firstName: "John", middleInitial: "C", lastName: "Doe" } },
-  });
-  const { showToast } = useToast();
-  useEffect(() => {
-    showToast({ type: "error", message: "Validation failed: something went wrong while saving." });
-  }, [showToast]);
-
-  return (
-    <FormPageLayoutComponent
-      pageTitle="Detail Title"
-      submitAction={{ label: "Save", onClick: noop }}
-      cancelAction={{ label: "Cancel", onClick: noop }}
-      breadCrumb={[{ label: "Breadcrumb A", href: "/breadcrumb-a" }]}
-      formSections={formSections}
-      formState={formState}
-    />
-  );
-}
-
-export function WithToastVisible() {
-  return <WithToastWrapper />;
-}
 
 function CommentComponent() {
   const [comment, setComment] = useState<string | undefined>(undefined);

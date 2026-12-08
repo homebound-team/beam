@@ -7,25 +7,12 @@ import type {
   SelectCardGridGroupItemOption,
   SelectCardListGroupItemOption,
 } from "src/inputs/SelectCard/types";
+import { LabeledExamples } from "src/utils/sb";
 
 export default {
+  title: "Inputs/SelectCard/MultiSelectCardGroup",
   component: MultiSelectCardGroup,
 } as Meta<MultiSelectCardGroupProps<Category>>;
-
-export function Default() {
-  const [values, setValues] = useState<Category[]>([Category.Math]);
-
-  return (
-    <div css={Css.df.wPx(500).$}>
-      <MultiSelectCardGroup
-        label="Multi Select Card Group"
-        options={createCategories()}
-        onChange={(values) => setValues(values)}
-        values={values}
-      />
-    </div>
-  );
-}
 
 function createMixedOptions(): SelectCardGridGroupItemOption<string>[] {
   return [
@@ -46,19 +33,44 @@ function createMixedOptions(): SelectCardGridGroupItemOption<string>[] {
   ];
 }
 
-/** Mix of cards with and without descriptions in one group. */
-export function MixedDescriptions() {
-  const [values, setValues] = useState<string[]>(["single"]);
+/** The default group, then a mix of cards with and without descriptions. */
+export function Default() {
+  const [values, setValues] = useState<Category[]>([Category.Math]);
+  const [mixedValues, setMixedValues] = useState<string[]>(["single"]);
 
   return (
-    <div css={Css.wPx(640).$}>
-      <MultiSelectCardGroup
-        label="Mixed Descriptions"
-        options={createMixedOptions()}
-        onChange={(values) => setValues(values)}
-        values={values}
-      />
-    </div>
+    <LabeledExamples
+      direction="column"
+      gap={4}
+      examples={[
+        {
+          label: "Default",
+          children: (
+            <div css={Css.df.wPx(500).$}>
+              <MultiSelectCardGroup
+                label="Multi Select Card Group"
+                options={createCategories()}
+                onChange={(values) => setValues(values)}
+                values={values}
+              />
+            </div>
+          ),
+        },
+        {
+          label: "Mixed descriptions",
+          children: (
+            <div css={Css.wPx(640).$}>
+              <MultiSelectCardGroup
+                label="Mixed Descriptions"
+                options={createMixedOptions()}
+                onChange={(values) => setMixedValues(values)}
+                values={mixedValues}
+              />
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 

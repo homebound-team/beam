@@ -5,6 +5,7 @@ import { newStory, withRouter } from "src/utils/sb";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Components/IconButton",
   component: IconButton,
   decorators: [withRouter()],
 
@@ -29,13 +30,13 @@ export default {
   },
 } as Meta<IconButtonProps & { storyContrast?: boolean }>;
 
-type IconButtonStoryArgs = IconButtonProps & { storyContrast?: boolean };
+type IconButtonStoryArgs = IconButtonProps & { storyContrast?: boolean; heading?: string };
 
 function Template(args: IconButtonStoryArgs) {
-  const { storyContrast = false, ...iconArgs } = args;
+  const { storyContrast = false, heading = "Icon Only Button", ...iconArgs } = args;
   const content = (
     <div css={Css.p2.if(storyContrast).color(Tokens.OnSurface).$}>
-      <h1 css={Css.xl2.mbPx(30).$}>Icon Only Button</h1>
+      <h1 css={Css.xl2.mbPx(30).$}>{heading}</h1>
       <div css={Css.df.gapPx(90).$}>
         <div>
           <h2>Default</h2>
@@ -43,7 +44,7 @@ function Template(args: IconButtonStoryArgs) {
         </div>
         <div>
           <h2>Hover</h2>
-          <HoveredIconButton {...args} />
+          <HoveredIconButton {...iconArgs} />
         </div>
         <div>
           <h2>Focused</h2>
@@ -70,27 +71,40 @@ function Template(args: IconButtonStoryArgs) {
   );
   return storyContrast ? <ContrastScope>{content}</ContrastScope> : content;
 }
-export const Regular = newStory(Template, {});
+export function Variants() {
+  const onClick = action("onPress");
+  return (
+    <>
+      <Template heading="Regular" icon="arrowBack" onClick={onClick} />
+      <Template heading="Compact" icon="arrowBack" onClick={onClick} compact />
+      <Template heading="Circle" icon="arrowBack" onClick={onClick} variant="circle" />
+      <Template heading="Circle compact" icon="arrowBack" onClick={onClick} variant="circle" compact />
+      <Template heading="Outline" icon="arrowBack" onClick={onClick} variant="outline" />
+      <div>
+        <h1 css={Css.xl2.mbPx(30).$}>Tooltips</h1>
+        <WithTooltip />
+      </div>
+    </>
+  );
+}
 
-export const Compact = newStory(Template, { args: { compact: true } });
+export const Contrast = newStory(
+  () => (
+    <>
+      <Template heading="Contrast" icon="arrowBack" onClick={action("onPress")} storyContrast />
+      <Template
+        heading="Outline contrast"
+        icon="arrowBack"
+        onClick={action("onPress")}
+        variant="outline"
+        storyContrast
+      />
+    </>
+  ),
+  { globals: { backgrounds: { value: "dark" } } },
+);
 
-export const Contrast = newStory(Template, {
-  args: { storyContrast: true },
-  globals: { backgrounds: { value: "dark" } },
-});
-
-export const Circle = newStory(Template, { args: { variant: "circle" } });
-
-export const CircleCompact = newStory(Template, { args: { variant: "circle", compact: true } });
-
-export const Outline = newStory(Template, { args: { variant: "outline" } });
-
-export const OutlineContrast = newStory(Template, {
-  args: { variant: "outline", storyContrast: true },
-  globals: { backgrounds: { value: "dark" } },
-});
-
-export function WithTooltip() {
+function WithTooltip() {
   return (
     <div css={Css.p2.dg.fdc.gap2.jcfs.$}>
       <div>
@@ -141,6 +155,6 @@ export function IconButtonLink() {
 }
 
 /** Drives real `useHover` styles via `__storyState` (ContrastScope is applied by Template). */
-function HoveredIconButton({ storyContrast: _storyContrast, ...iconArgs }: IconButtonStoryArgs) {
+function HoveredIconButton(iconArgs: IconButtonProps) {
   return <IconButton {...iconArgs} __storyState={{ hovered: true }} />;
 }

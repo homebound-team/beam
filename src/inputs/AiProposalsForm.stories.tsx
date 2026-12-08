@@ -74,15 +74,6 @@ const onRecord: PlanInput = {
   disabledState: "Locked value",
 };
 
-/**
- * The same input plus an `id`, matching how we set up auto-saving forms in `internal-frontend`. A
- * field named `id` defaults to `isIdKey: true`, so it's always included in `changedValue` and the
- * mutation knows which record it's patching.
- */
-type SavedPlanInput = PlanInput & { id?: string | null };
-
-const autoSaveConfig: ObjectConfig<SavedPlanInput> = { id: { type: "value" }, ...formConfig };
-
 type Submission = { changedValue: unknown; input: unknown };
 
 const disabledReason = "This field is disabled because it's an AI-controlled field, intentionally";
@@ -220,112 +211,6 @@ function PlanForm({ onStartOver }: { onStartOver: VoidFunction }) {
 }
 
 /**
- * The same form, but auto-saving on blur the way our pages actually do it — no Submit button.
- *
- * This is the shape used throughout `internal-frontend` (44 of its ~54 auto-saving forms):
- *
- * ```ts
- * const formState = useFormState({
- *   config,
- *   init: { input, map },
- *   autoSave: async (state) => saveThing({ variables: { input: state.changedValue } }),
- * });
- * ```
- *
- * The thing to watch is what does *not* happen: tabbing through every field saves nothing. Auto-save
- * is gated on `form.dirty` inside `useFormState`, and an AI proposal doesn't dirty anything until the
- * user actually edits — so reviewing a proposed form never silently commits it. Edit one field and
- * only that field (plus the `id`) goes over the wire.
- *
- * Which also means: with no Save button to merge the proposals into, a proposal the user agrees with
- * never reaches the server at all. Auto-save and "accepted unless changed" are in tension.
- *
- * Note the `savedRecord` round-trip below. Real pages get this from Apollo for free (the mutation
- * updates the cache, the query re-renders, `init.input` changes), and it's load-bearing: it's what
- * un-dirties the form. A fake `autoSave` that only logs leaves the form permanently dirty, so every
- * subsequent blur re-fires the same save.
- */
-export function AutoSaveWithProposals() {
-  const [attempt, setAttempt] = useState(0);
-  return <AutoSavePlanForm key={attempt} onStartOver={() => setAttempt((a) => a + 1)} />;
-}
-
-function AutoSavePlanForm({ onStartOver }: { onStartOver: VoidFunction }) {
-  const [saves, setSaves] = useState<string[]>([]);
-  // Stands in for the server record / Apollo cache. Feeding this back in as `init.input` is what
-  // un-dirties the form after a save — see the note on `autoSave` below.
-  const [savedRecord, setSavedRecord] = useState<SavedPlanInput>({ id: "rp:1", ...onRecord });
-
-  const formState = useFormState({
-    config: autoSaveConfig,
-    init: { input: savedRecord },
-    autoSave: async (state) => {
-      // Snapshot `changedValue` synchronously, before awaiting — the same moment a real caller reads
-      // it when building `variables`.
-      const payload = state.changedValue;
-      const json = JSON.stringify(payload, jsonReplacer, 2);
-      await fakeNetworkLatency();
-      // Write the result back into `init.input`, standing in for the mutation response landing in the
-      // Apollo cache. form-state does NOT clear dirty on its own (it even makes `commitChanges` throw
-      // while auto-saving) — it re-inits from `init` and un-dirties whatever now matches the server.
-      // Without this, the form stays dirty and every later blur re-fires the same save.
-      setSavedRecord((prev) => ({ ...prev, ...payload }));
-      setSaves((prev) => [...prev, json]);
-    },
-  });
-
-  return (
-    <div css={Css.df.gap4.aifs.$}>
-      <div css={Css.fg1.maxwPx(460).$}>
-        <h1 css={Css.lg.mb2.$}>Plan details</h1>
-        <p css={Css.sm.gray700.mb2.$}>Saves on blur. Tab through without editing and nothing is sent.</p>
-        <FormLines width="full">
-          <BoundTextField field={formState.name} proposedValue={proposals.name} />
-          <BoundNumberField field={formState.stories} proposedValue={proposals.stories} />
-          <BoundNumberField field={formState.ceilingHeight} proposedValue={proposals.ceilingHeight} />
-          <BoundSelectField
-            field={formState.primaryBedroomLocation}
-            proposedValue={proposals.primaryBedroomLocation}
-            options={locations}
-          />
-          <BoundMultiSelectField
-            field={formState.bedroomLocations}
-            proposedValues={proposals.bedroomLocations}
-            options={locations}
-          />
-          <BoundDateField field={formState.startDate} proposedValue={proposals.startDate} />
-          <BoundTextAreaField field={formState.notes} proposedValue={proposals.notes} />
-          <BoundTextField
-            field={formState.disabledState}
-            proposedValue={proposals.disabledState}
-            disabled={disabledReason}
-          />
-        </FormLines>
-
-        <div css={Css.df.gap1.mt3.$}>
-          <Button label="Start over" variant="tertiary" onClick={onStartOver} />
-        </div>
-      </div>
-
-      <div css={Css.fg1.maxwPx(460).$}>
-        <h1 css={Css.lg.mb2.$}>Auto-save log</h1>
-        <Observer>{() => <FieldStatus rows={fieldStatusRows(formState)} />}</Observer>
-        {saves.length === 0 ? (
-          <p css={Css.sm.gray700.$}>No saves yet — the form isn't dirty, so `autoSave` hasn't fired.</p>
-        ) : (
-          saves.map((payload, i) => <Panel key={i} title={`Save #${i + 1} — changedValue`} rawBody={payload} />)
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Stands in for a mutation round-trip, so "Saving…" is observable rather than instant. */
-function fakeNetworkLatency() {
-  return new Promise((resolve) => setTimeout(resolve, 400));
-}
-
-/**
  * Live per-field readout, so it's obvious which fields are still showing a proposal.
  *
  * Reads the observables via `fieldStatusRows` inside an `<Observer>` rather than in here — a plain
@@ -363,8 +248,7 @@ function FieldStatus({ rows }: { rows: { key: string; dirty: boolean; committed:
  * field still shows its proposal is a different question, so we answer it the way `useAiProposal`
  * does: by comparing against the value that was on record when the form loaded.
  */
-function fieldStatusRows(formState: ObjectState<PlanInput> | ObjectState<SavedPlanInput>) {
-  // Driven off `formConfig`, so the auto-save form's extra `id` field is left out of the readout.
+function fieldStatusRows(formState: ObjectState<PlanInput>) {
   return (Object.keys(formConfig) as (keyof PlanInput)[]).map((key) => {
     const field = formState[key] as { dirty: boolean; value: unknown };
     return {

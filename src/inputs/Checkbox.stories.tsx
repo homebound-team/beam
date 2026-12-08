@@ -5,6 +5,7 @@ import { Checkbox, CheckboxGroup, type CheckboxGroupProps } from "src/index";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Inputs/Checkbox",
   component: Checkbox,
   parameters: {
     design: {

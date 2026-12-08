@@ -3,9 +3,10 @@ import { StepperLayoutMultiFormApp as StepperLayoutMultiFormAppComponent } from 
 import { withBeamDecorator, withRouter } from "src/utils/sb";
 
 export default {
+  title: "Playground/StepperLayoutMultiFormApp",
   component: StepperLayoutMultiFormAppComponent,
   decorators: [withBeamDecorator, withRouter()],
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", chromatic: { disableSnapshot: true } },
 } as Meta;
 
 export function StepperLayoutMultiFormApp() {

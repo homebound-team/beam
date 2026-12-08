@@ -1,51 +1,15 @@
 import type { Meta } from "@storybook/react-vite";
-import { useState } from "react";
 import { AiProgressButton, type AiProgressButtonProps } from "src/components/AiProgressButton";
 import { Button } from "src/components/Button";
-import { ButtonMenu } from "src/components/ButtonMenu";
 import { Css } from "src/Css";
-import { LabeledExamples, viewportModes, withRouter } from "src/utils/sb";
+import { LabeledExamples, withRouter } from "src/utils/sb";
 import { action } from "storybook/actions";
-import { userEvent, waitFor, within } from "storybook/test";
 
 export default {
+  title: "Components/AiProgressButton",
   component: AiProgressButton,
   decorators: [withRouter()],
 } as Meta;
-
-export function Default() {
-  return (
-    <div css={Css.df.fdc.aifs.gap1.$}>
-      <div css={Css.df.aic.gap1.$}>
-        <Sample />
-        <Button label="Primary" onClick={action("Primary")} />
-        <ButtonMenu
-          trigger={{ icon: "verticalDots" }}
-          items={[
-            { label: "Edit", onClick: action("Edit") },
-            { label: "Duplicate", onClick: action("Duplicate") },
-            { label: "Delete", onClick: action("Delete") },
-          ]}
-        />
-      </div>
-      <span css={Css.xs.gray600.$}>On desktop, hover or tab to it</span>
-    </div>
-  );
-}
-Default.parameters = { chromatic: { modes: viewportModes("desktop", "tablet") } };
-
-export function Hovered() {
-  return <Sample />;
-}
-Hovered.play = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-  const canvas = within(canvasElement);
-  return waitFor(() => userEvent.hover(canvas.getByTestId("viewImportProgress")));
-};
-
-export function Focused() {
-  return <Sample />;
-}
-Focused.play = async () => userEvent.tab();
 
 export function States() {
   return (
@@ -57,21 +21,6 @@ export function States() {
         { label: "Disabled", children: <Sample inProgress={false} disabled="No import is running" /> },
       ]}
     />
-  );
-}
-
-/** Finish the work to watch the label slide out on its own. */
-export function ExpandOnComplete() {
-  const [inProgress, setInProgress] = useState(true);
-  return (
-    <div css={Css.df.aic.gap1.$}>
-      <Sample inProgress={inProgress} expandOnComplete />
-      <Button
-        variant="secondary"
-        label={inProgress ? "Finish" : "Restart"}
-        onClick={() => setInProgress(!inProgress)}
-      />
-    </div>
   );
 }
 

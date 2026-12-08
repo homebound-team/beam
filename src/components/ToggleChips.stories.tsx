@@ -4,6 +4,7 @@ import { Css } from "src/Css";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Components/ToggleChips",
   component: ToggleChips,
   parameters: {
     design: {

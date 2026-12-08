@@ -1,8 +1,6 @@
 import { type ObjectConfig, type ObjectState, useFormState } from "@homebound/form-state";
 import type { Meta } from "@storybook/react-vite";
 import { type ReactNode, useMemo } from "react";
-import { RightPanePanel } from "src/components/Layout/RightPaneLayout/RightPanePanel";
-import { useRightPaneActions } from "src/components/Layout/RightPaneLayout/useRightPane";
 import { BoundMenuSelectField } from "src/forms/BoundMenuSelectField";
 import { BoundNumberField } from "src/forms/BoundNumberField";
 import { BoundTextAreaField } from "src/forms/BoundTextAreaField";
@@ -14,10 +12,9 @@ import { FormSectionLayout } from "src/layouts/FormSectionLayout/FormSectionLayo
 import { NavbarLayout } from "src/layouts/NavbarLayout/NavbarLayout";
 import { PageHeaderLayout } from "src/layouts/PageHeaderLayout/PageHeaderLayout";
 import { FocusedFormLayout } from "src/layouts/Workflow/FocusedFormLayout";
-import { newStory, viewportModes, withBeamDecorator, withRouter } from "src/utils/sb";
+import { viewportModes, withBeamDecorator, withRouter } from "src/utils/sb";
 import { createNavbar } from "src/utils/sbComponents";
 import { action } from "storybook/actions";
-import { userEvent, waitFor, within } from "storybook/test";
 
 export default {
   title: "Layouts/Forms/Field Layout",
@@ -64,23 +61,6 @@ export function Workflow() {
   );
 }
 
-/** A form in the 448px right pane. Its 400px body shows 2 columns, and a span of 2 or more is a full row. */
-export const RightPane = newStory(
-  () => (
-    <PageChrome>
-      <RightPaneForm />
-    </PageChrome>
-  ),
-  {
-    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-      const canvas = within(canvasElement);
-      await waitFor(async () => {
-        await userEvent.click(canvas.getByText("Edit address"));
-      });
-    },
-  },
-);
-
 function PageChrome({ children }: { children: ReactNode }) {
   return (
     <EnvironmentBannerLayout environmentBanner={{ env: "qa" }}>
@@ -88,46 +68,6 @@ function PageChrome({ children }: { children: ReactNode }) {
         <PageHeaderLayout pageHeader={{ title: "Create Contact" }}>{children}</PageHeaderLayout>
       </NavbarLayout>
     </EnvironmentBannerLayout>
-  );
-}
-
-function RightPaneForm() {
-  const { openRightPane } = useRightPaneActions();
-  const formState = useContactFormState();
-  return (
-    <FormSectionLayout
-      withRightPane
-      title="Create Contact"
-      actions={[
-        {
-          label: "Edit address",
-          variant: "secondary",
-          onClick: () => openRightPane({ content: <AddressPanel formState={formState} /> }),
-        },
-      ]}
-      sections={createFieldLayoutSections(formState)}
-    />
-  );
-}
-
-function AddressPanel({ formState }: { formState: ObjectState<ContactInput> }) {
-  return (
-    <RightPanePanel title="Address">
-      <FieldLayout>
-        <FieldRow columns={4}>
-          <FieldRowItem span={2}>
-            <BoundTextField field={formState.street} />
-          </FieldRowItem>
-          <BoundTextField field={formState.city} />
-          <BoundMenuSelectField field={formState.state} options={createStates()} />
-        </FieldRow>
-        <FieldRow>
-          <BoundTextField field={formState.postalCode} />
-          <BoundMenuSelectField field={formState.country} options={createCountries()} />
-        </FieldRow>
-        <BoundTextAreaField field={formState.notes} />
-      </FieldLayout>
-    </RightPanePanel>
   );
 }
 

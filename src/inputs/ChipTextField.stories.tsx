@@ -7,6 +7,7 @@ import { action } from "storybook/actions";
 import { waitFor, within } from "storybook/test";
 
 export default {
+  title: "Inputs/ChipTextField",
   component: ChipTextField,
   parameters: {
     design: {

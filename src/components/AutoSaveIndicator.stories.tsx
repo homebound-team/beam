@@ -1,13 +1,9 @@
 import type { Meta } from "@storybook/react-vite";
-import {
-  AutoSaveStatus,
-  AutoSaveStatusContext,
-  AutoSaveStatusProvider,
-} from "src/components/AutoSaveStatus/AutoSaveStatusProvider";
-import { AutoSaveIndicator } from "./AutoSaveIndicator";
-import { Button } from "./Button";
+import { AutoSaveIndicator } from "src/components/AutoSaveIndicator";
+import { AutoSaveStatus, AutoSaveStatusContext } from "src/components/AutoSaveStatus/AutoSaveStatusProvider";
 
 export default {
+  title: "Components/AutoSaveIndicator",
   component: AutoSaveIndicator,
   parameters: {
     design: {
@@ -34,24 +30,6 @@ export const AutoSaveIndicatorStatuses = () => (
       <AutoSaveIndicator />
     </AutoSaveStatusContext.Provider>
   </>
-);
-
-export const AutoSaveIndicatorInAction = () => (
-  <AutoSaveStatusProvider resetToIdleTimeout={2000}>
-    <AutoSaveIndicator />
-    <AutoSaveStatusContext.Consumer>
-      {({ triggerAutoSave, resolveAutoSave }) => (
-        <Button
-          label="Do a Save"
-          variant="secondary"
-          onClick={() => {
-            triggerAutoSave();
-            setTimeout(resolveAutoSave, 1500);
-          }}
-        />
-      )}
-    </AutoSaveStatusContext.Consumer>
-  </AutoSaveStatusProvider>
 );
 
 const autoSaveProviderValue = (status: AutoSaveStatus) => ({

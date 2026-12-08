@@ -1,6 +1,5 @@
 import { type FieldState, type ObjectConfig, required, useFormState } from "@homebound/form-state";
 import type { Meta } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
 import { Css } from "src/Css";
 import {
   boundCheckboxField,
@@ -32,8 +31,10 @@ import { BoundTextAreaField } from "./BoundTextAreaField";
 import type { AuthorInput as BaseAuthorInput } from "./formStateDomain";
 
 export default {
+  title: "Playground/BoundForm",
   component: BoundFormComponent,
   decorators: [withBeamDecorator],
+  parameters: { chromatic: { disableSnapshot: true } },
 } as Meta;
 
 export function BoundForm() {
@@ -83,40 +84,6 @@ export function ReadOnlyForm() {
     init: { input: { firstName: "John", middleInitial: "C", lastName: "Doe", bio: "A bio for this author" } },
     readOnly: true,
   });
-
-  return (
-    <div css={Css.bgWhite.p3.py5.$}>
-      <BoundFormComponent
-        rows={[
-          { firstName: boundTextField(), middleInitial: boundTextField(), lastName: boundTextField() },
-          { bio: boundTextAreaField() },
-        ]}
-        formState={formState}
-      />
-    </div>
-  );
-}
-
-export function LoadingBoundForm() {
-  const [loadedData, setLoadedData] = useState<AuthorInput | undefined>(undefined);
-
-  const formState = useFormState({
-    config: formConfig,
-    init: { input: loadedData, map: (a) => a },
-  });
-
-  useEffect(() => {
-    if (loadedData) return;
-
-    setTimeout(() => {
-      setLoadedData({
-        firstName: "John",
-        middleInitial: "C",
-        lastName: "Doe",
-        bio: "Some bio",
-      });
-    }, 1000);
-  }, [loadedData]);
 
   return (
     <div css={Css.bgWhite.p3.py5.$}>

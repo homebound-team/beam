@@ -1,33 +1,27 @@
 import type { Meta } from "@storybook/react-vite";
-import { Chip } from "src";
+import type { AccordionProps } from "src/components/Accordion";
+import { AccordionList } from "src/components/AccordionList";
+import { Chip } from "src/components/Chip";
 import { Css } from "src/Css";
-import type { AccordionProps } from "./Accordion";
-import { AccordionList } from "./AccordionList";
+import { LabeledExamples } from "src/utils/sb";
 
 export default {
+  title: "Components/AccordionList",
   component: AccordionList,
 } as Meta;
 
-export function AccordionListWithMultipleSelections() {
-  const accordions: AccordionProps[] = [
+export function Examples() {
+  const multiple: AccordionProps[] = [
     { title: "First accordion title", children: <div>First accordion description</div> },
     { title: "Second accordion title", children: <div>Second accordion description</div> },
     { title: "Third accordion title", children: <div>Third accordion description</div> },
   ];
-  return <AccordionList accordions={accordions} />;
-}
-
-export function AccordionListWithOneSelection() {
-  const accordions: AccordionProps[] = [
-    { title: "First accordion title", children: <div>Fisrt accordion description</div> },
+  const single: AccordionProps[] = [
+    { title: "First accordion title", children: <div>First accordion description</div> },
     { title: "Second accordion title", children: <div>Second accordion description</div>, defaultExpanded: true },
     { title: "Third accordion title", children: <div>Third accordion description</div> },
   ];
-  return <AccordionList accordions={accordions} allowMultipleExpanded={false} />;
-}
-
-export function AccordionListWithParentProp() {
-  const accordions: AccordionProps[] = [
+  const withParentProps: AccordionProps[] = [
     {
       title: "First accordion title",
       xss: Css.pl0.pr0.$,
@@ -65,7 +59,19 @@ export function AccordionListWithParentProp() {
       omitPadding: true,
     },
   ];
-  return <AccordionList accordions={accordions} />;
+  return (
+    <LabeledExamples
+      direction="column"
+      examples={[
+        { label: "Multiple selections", children: <AccordionList accordions={multiple} /> },
+        {
+          label: "One selection",
+          children: <AccordionList accordions={single} allowMultipleExpanded={false} />,
+        },
+        { label: "Parent props (xss, omitPadding)", children: <AccordionList accordions={withParentProps} /> },
+      ]}
+    />
+  );
 }
 
 export function Compact() {

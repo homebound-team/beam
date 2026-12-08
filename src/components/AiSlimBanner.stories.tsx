@@ -6,6 +6,7 @@ import { noop } from "src/utils/helpers";
 import { viewportModes } from "src/utils/sb";
 
 export default {
+  title: "Components/AiSlimBanner",
   component: AiSlimBanner,
   parameters: {
     chromatic: { modes: viewportModes("desktop", "mobile1") },

@@ -6,6 +6,7 @@ import { Switch as SwitchComponent, type SwitchProps } from "./Switch";
 import { SwitchGroup, type SwitchGroupProps } from "./SwitchGroup";
 
 export default {
+  title: "Inputs/Switch",
   component: SwitchComponent,
   parameters: {
     design: {
@@ -70,12 +71,14 @@ export const Switch = () => {
             <SwitchGroupWrapper compact label="Notifications" withIcon />
           </div>
         </div>
+        <h2 css={Css.xl.mb4.$}>Label Styles</h2>
+        <SwitchLabelStyles />
       </div>
     </div>
   );
 };
 
-export const LabelStyles = () => {
+function SwitchLabelStyles() {
   const [selected, setSelected] = useState(false);
   return (
     <div css={Css.wPx(300).$}>
@@ -102,7 +105,7 @@ export const LabelStyles = () => {
       />
     </div>
   );
-};
+}
 
 type StoryStates = {
   isHovered?: boolean;

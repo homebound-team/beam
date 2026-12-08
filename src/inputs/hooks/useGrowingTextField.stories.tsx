@@ -11,8 +11,10 @@ import { withRouter, zeroTo } from "src/utils/sb";
 import { SelectField } from "../SelectField";
 
 export default {
+  title: "Playground/Growing Text Field",
   parameters: {
     layout: "fullscreen",
+    chromatic: { disableSnapshot: true },
   },
 
   decorators: [withRouter()],

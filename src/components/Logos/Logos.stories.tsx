@@ -6,6 +6,7 @@ import { HomeboundLogo } from "src/components/Logos/HomeboundLogo";
 import { Css, Palette } from "src/Css";
 
 export default {
+  title: "Components/Logos/Logos",
   component: BlueprintAiLogo,
   parameters: {
     design: {

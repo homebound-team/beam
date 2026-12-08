@@ -4,6 +4,7 @@ import { userEvent, waitFor, within } from "storybook/test";
 import { type Placement, Tooltip } from "./Tooltip";
 
 export default {
+  title: "Components/Tooltip",
   component: Tooltip,
   parameters: {
     design: {
@@ -13,26 +14,21 @@ export default {
   },
 } as Meta;
 
-export function TooltipPlacements() {
+export function PlacementsAndDisabled() {
   const placements: Placement[] = ["auto", "bottom", "left", "right", "top"];
   return (
     <div css={Css.w25.ml("25%").$}>
-      {placements.map((placement, i) => (
-        <Tooltip title="Tooltip Info" placement={placement} key={i}>
+      {placements.map((placement) => (
+        <Tooltip title="Tooltip Info" placement={placement} key={placement}>
           <span css={Css.db.tac.my5.bgGray400.br4.$}>
             This tooltip is positioned at: <span css={Css.fwb.$}>{placement}</span>
           </span>
         </Tooltip>
       ))}
+      <Tooltip title="Tooltip Info" disabled={true}>
+        <span css={Css.db.tac.my5.bgGray400.br4.$}>Disabled tooltip</span>
+      </Tooltip>
     </div>
-  );
-}
-
-export function TooltipDisabled() {
-  return (
-    <Tooltip title="Tooltip Info" disabled={true}>
-      <span css={Css.db.tac.my5.bgGray400.br4.$}>Content</span>
-    </Tooltip>
   );
 }
 

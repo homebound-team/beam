@@ -9,6 +9,7 @@ import { useToast } from "./useToast";
 type ToastStoryProps = Omit<ToastNoticeProps, "action">;
 
 export default {
+  title: "Components/Toast/Toast",
   component: Toast,
   decorators: [withBeamDecorator],
   args: {
@@ -20,7 +21,7 @@ export default {
 export function DefaultToast(args: ToastStoryProps) {
   const { message, type } = args;
   const { showToast } = useToast();
-  // immediately show the toast for Chromatic snapshots
+  // Immediately show a toast for Chromatic snapshots; the button shows one from the story args.
   useEffect(
     () =>
       showToast({
@@ -33,17 +34,6 @@ export function DefaultToast(args: ToastStoryProps) {
     <>
       <Toast />
       <Button onClick={() => showToast({ message, type })} label={"Toast"} />
-    </>
-  );
-}
-
-export function ToastStory(args: ToastStoryProps) {
-  const { ...noticeProps } = args;
-  const { showToast } = useToast();
-  return (
-    <>
-      <Toast />
-      <Button onClick={() => showToast({ ...noticeProps })} label={"Toast"} />
     </>
   );
 }

@@ -1,0 +1,17 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Playground" name="Overview" parameters={{ chromatic: { disableSnapshot: true } }} />
+
+# Playground
+
+The Playground holds stories for **developing components**, not for learning how to use them. Design-system consumers can stop at the other sections.
+
+Stories here cover:
+
+- **Behavior harnesses**: lazy loading, infinite scroll, keep-open, sorting, pinning, and selection demos driven by play functions.
+- **QA harnesses**: stress and layout checks such as `*.qa` stories and virtualized tables.
+- **App demos**: full forms and drawers wired together to exercise several components at once.
+
+Behavior in these stories is covered by unit and component tests (`*.test.tsx`). Chromatic does not snapshot them, so they are safe to change without updating visual baselines.
+
+If you are looking for usage guidance, start with **Components**, **Inputs**, or **Layouts** in the sidebar.

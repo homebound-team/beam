@@ -1,14 +1,14 @@
 import type { Meta } from "@storybook/react-vite";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { ChipSelectField } from "src";
-import { type InternalUser, TaskStatus } from "src/components/Filters/testDomain";
+import { TaskStatus } from "src/components/Filters/testDomain";
 import { PresentationProvider } from "src/components/PresentationContext";
 import { Css } from "src/Css";
 import { noop } from "src/utils/helpers";
-import { zeroTo } from "src/utils/sb";
 import { action } from "storybook/actions";
 
 export default {
+  title: "Inputs/ChipSelectField",
   component: ChipSelectField,
   parameters: {
     design: {
@@ -148,38 +148,3 @@ export function Example() {
     </div>
   );
 }
-
-export function PerfTest() {
-  const [internalUsers, setInternalUsers] = useState<InternalUser[]>(
-    zeroTo(100).map((i) => ({ id: `iu:${i}`, name: `Internal User ${i}` })),
-  );
-  const [createValue, setCreateValue] = useState<string>(internalUsers[0].id);
-  // TODO: validate this eslint-disable. It was automatically ignored as part of https://app.shortcut.com/homebound-team/story/40033/enable-react-hooks-exhaustive-deps-for-react-projects
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const onFocus = useCallback(action("onFocus"), []);
-  // TODO: validate this eslint-disable. It was automatically ignored as part of https://app.shortcut.com/homebound-team/story/40033/enable-react-hooks-exhaustive-deps-for-react-projects
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const onBlur = useCallback(action("onBlur"), []);
-  return (
-    <ChipSelectField
-      clearable
-      label="Test"
-      placeholder="+ User"
-      options={internalUsers}
-      value={createValue}
-      onSelect={(v) => setCreateValue(v)}
-      onFocus={onFocus}
-      onBlur={onBlur}
-      onCreateNew={async (name) => {
-        const newOpt = { id: `ts:${internalUsers.length + 1}`, name };
-        // Requires user to update their local state.
-        setInternalUsers((prevState) => [...prevState, newOpt]);
-        setCreateValue(newOpt.id);
-      }}
-    />
-  );
-}
-
-PerfTest.parameters = {
-  chromatic: { disableSnapshot: true },
-};

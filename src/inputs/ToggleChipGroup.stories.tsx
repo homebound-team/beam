@@ -4,6 +4,7 @@ import { ToggleChipGroup } from "src/inputs/ToggleChipGroup";
 import { Css } from "..";
 
 export default {
+  title: "Inputs/ToggleChipGroup",
   component: ToggleChipGroup,
   parameters: {
     design: {
@@ -52,12 +53,14 @@ export function ToggleChipGroups() {
         readonly
         onChange={setSelectedValues}
       />
+      <p css={Css.mt2.mb2.$}>Label Tooltip:</p>
+      <LabelTooltip />
     </>
   );
 }
 
 /** `tooltip` renders an info icon beside the group's label. */
-export function LabelTooltip() {
+function LabelTooltip() {
   return (
     <ToggleChipGroup
       label="Select Markets"

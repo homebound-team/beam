@@ -10,7 +10,7 @@ import { CenteredLayout } from "src/layouts/CenteredLayout/CenteredLayout";
 import { EnvironmentBannerLayout } from "src/layouts/EnvironmentBannerLayout/EnvironmentBannerLayout";
 import { FormSectionLayout } from "src/layouts/FormSectionLayout/FormSectionLayout";
 import { StepperLayout } from "src/layouts/Workflow/StepperLayout";
-import { viewportModes, withBeamDecorator, withRouter } from "src/utils/sb";
+import { LabeledExamples, viewportModes, withBeamDecorator, withRouter } from "src/utils/sb";
 import {
   createFormSections,
   createRightPaneTriggers,
@@ -38,54 +38,62 @@ export function WithFormSections() {
   );
 }
 
-/** Same interactive steps with `aiMode` on the workflow and each form body. */
+/** `aiMode` on the interactive form steps, and on a loading step that shows `AiLoadingPanel` with `omitBg`. */
 export function AiMode() {
   return (
-    <WorkflowChrome>
-      <StepperLayoutFormApp aiMode />
-    </WorkflowChrome>
+    <LabeledExamples
+      direction="column"
+      examples={[
+        {
+          label: "Form steps",
+          children: (
+            <WorkflowChrome>
+              <StepperLayoutFormApp aiMode />
+            </WorkflowChrome>
+          ),
+        },
+        {
+          label: "Loading step",
+          children: (
+            <WorkflowChrome>
+              <StepperLayout
+                aiMode
+                title="Import Materials"
+                defaultStep="importing"
+                onCancel={action("cancel clicked")}
+                completeLabel="Save"
+                onComplete={action("complete clicked")}
+                steps={[
+                  {
+                    label: "Details",
+                    content: (
+                      <FormSectionLayout
+                        aiMode
+                        title="Import Details"
+                        description="Connect a source and we'll pull in the details."
+                        sections={[{ title: "Source", fields: <PlaceholderFields count={2} /> }]}
+                      />
+                    ),
+                  },
+                  {
+                    label: "Importing",
+                    primaryDisabled: "Import is still running.",
+                    content: (
+                      <CenteredLayout size="sm">
+                        <AiLoadingPanel omitBg />
+                      </CenteredLayout>
+                    ),
+                  },
+                ]}
+              />
+            </WorkflowChrome>
+          ),
+        },
+      ]}
+    />
   );
 }
 AiMode.storyName = "AI Mode";
-
-/** Loading step: `AiLoadingPanel` with `omitBg` on an `aiMode` stepper. */
-export function WithAiLoadingPanel() {
-  return (
-    <WorkflowChrome>
-      <StepperLayout
-        aiMode
-        title="Import Materials"
-        defaultStep="importing"
-        onCancel={action("cancel clicked")}
-        completeLabel="Save"
-        onComplete={action("complete clicked")}
-        steps={[
-          {
-            label: "Details",
-            content: (
-              <FormSectionLayout
-                aiMode
-                title="Import Details"
-                description="Connect a source and we'll pull in the details."
-                sections={[{ title: "Source", fields: <PlaceholderFields count={2} /> }]}
-              />
-            ),
-          },
-          {
-            label: "Importing",
-            primaryDisabled: "Import is still running.",
-            content: (
-              <CenteredLayout size="sm">
-                <AiLoadingPanel omitBg />
-              </CenteredLayout>
-            ),
-          },
-        ]}
-      />
-    </WorkflowChrome>
-  );
-}
-WithAiLoadingPanel.storyName = "With AI Loading Panel";
 
 /** Table step: `ContentHeader` above `GridTableLayout`; row click opens the document-scroll pane. */
 export function WithTable() {

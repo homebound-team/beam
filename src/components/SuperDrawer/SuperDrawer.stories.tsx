@@ -3,7 +3,6 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { AiLoadingPanel } from "src/components/AiLoadingPanel";
 import { Button } from "src/components/Button";
 import { ModalBody, ModalFooter, ModalHeader } from "src/components/Modal/Modal";
-import { TestModalContent } from "src/components/Modal/TestModalContent";
 import { useModal } from "src/components/Modal/useModal";
 import { SuperDrawerHeader } from "src/components/SuperDrawer/components/SuperDrawerHeader";
 import { SuperDrawerContent } from "src/components/SuperDrawer/SuperDrawerContent";
@@ -13,7 +12,7 @@ import { GridTable } from "src/components/Table/GridTable";
 import type { RowStyles } from "src/components/Table/TableStyles";
 import type { GridColumn } from "src/components/Table/types";
 import type { GridRowLookup } from "src/components/Table/utils/GridRowLookup";
-import { simpleDataRows, simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
+import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { Tag } from "src/components/Tag";
 import { Css, Tokens } from "src/Css";
 import { noop } from "src/utils/helpers";
@@ -22,6 +21,7 @@ import { SuperDrawer as SuperDrawerComponent } from "./SuperDrawer";
 import { SuperDrawerWidth } from "./utils";
 
 export default {
+  title: "Components/SuperDrawer/SuperDrawer",
   component: SuperDrawerComponent,
   decorators: [withBeamDecorator, withDimensions()],
   parameters: {
@@ -67,132 +67,7 @@ export function SmallDrawer() {
   );
 }
 
-export function OpenWithNoActions() {
-  const { openInDrawer } = useSuperDrawer();
-  function open() {
-    openInDrawer({
-      content: <TestDrawerContent book={Books[0]} hasActions={false} title="Drawer Title" />,
-    });
-  }
-  useEffect(open, [openInDrawer]);
-  return (
-    <>
-      <h1 css={Css.xl2.mb1.$}>SuperDrawer Open</h1>
-      <Button label="Show SuperDrawer" onClick={open} />
-    </>
-  );
-}
-
-/** Example showing how to add a canClose check after the SuperDrawer is shown */
-export function CanCloseDrawerChecks() {
-  const { openInDrawer, addCanCloseDrawerCheck } = useSuperDrawer();
-
-  function open() {
-    openInDrawer({
-      content: <TestDrawerContent book={Books[0]} hasActions={false} title="Drawer Title" />,
-    });
-    // Add two canClose check to show that all checks are ran
-    addCanCloseDrawerCheck(() => true);
-    addCanCloseDrawerCheck({
-      check: () => false,
-      discardText: "Get me outta here!",
-      continueText: "Whoops! I didn't mean to do that",
-    });
-  }
-
-  useEffect(open, [openInDrawer, addCanCloseDrawerCheck]);
-
-  return (
-    <>
-      <h1 css={Css.xl2.mb1.$}>SuperDrawer Open With CanClose Checks</h1>
-      <Button label="Show SuperDrawer" onClick={open} />
-    </>
-  );
-}
-
-export function OpenAtDetail() {
-  const { openInDrawer, openDrawerDetail } = useSuperDrawer();
-
-  function open() {
-    openInDrawer({ content: <TestDrawerContent book={Books[0]} title="Drawer Title" /> });
-    openDrawerDetail({ content: <TestDetailContent book={Books[0]} title="Drawer Title" /> });
-  }
-  useEffect(open, [openInDrawer, openDrawerDetail]);
-  return (
-    <>
-      <h1 css={Css.xl2.mb1.$}>SuperDrawer Open at Detail</h1>
-      <Button label="Show SuperDrawer" onClick={open} />
-    </>
-  );
-}
-
-/**
- * Example showing how to add a canClose check for SuperDrawer details. When
- * attempting to close the details page, this actions should trigger a fail
- * canClose check and when trying to close the SuperDrawer this will also
- * trigger a failing check.
- * */
-export function CanCloseDrawerDetailsChecks() {
-  const { openInDrawer, openDrawerDetail, addCanCloseDrawerCheck, addCanCloseDrawerDetailCheck } = useSuperDrawer();
-
-  function open() {
-    openInDrawer({ content: <TestDrawerContent book={Books[0]} title="Drawer Title" /> });
-    openDrawerDetail({ content: <TestDetailContent book={Books[0]} title="Drawer Title" /> });
-    // Add failing checks for both drawer and drawer details
-    addCanCloseDrawerCheck(() => false);
-    addCanCloseDrawerDetailCheck(() => false);
-  }
-
-  useEffect(open, [openInDrawer, openDrawerDetail, addCanCloseDrawerCheck, addCanCloseDrawerDetailCheck]);
-
-  return (
-    <>
-      <h1 css={Css.xl2.mb1.$}>SuperDrawer Open at Detail</h1>
-      <Button label="Show SuperDrawer" onClick={open} />
-    </>
-  );
-}
-
-export function OpenWithModal() {
-  const { openInDrawer } = useSuperDrawer();
-  const { openModal } = useModal();
-  function open() {
-    openInDrawer({ content: <TestDrawerContent book={Books[0]} title="Drawer Title" /> });
-    openModal({ content: <TestModalContent /> });
-  }
-  useEffect(open, [openInDrawer, openModal]);
-  return (
-    <>
-      <h1 css={Css.xl2.mb1.$}>SuperDrawer Open at Modal</h1>
-      <Button label="Show SuperDrawer" onClick={open} />
-    </>
-  );
-}
-
 export function OpenWithTitleRightContent() {
-  const { openInDrawer } = useSuperDrawer();
-  function open() {
-    openInDrawer({
-      content: (
-        <TestDrawerContent
-          book={Books[0]}
-          title="Title"
-          leftContent={<Tag text={"ASSIGNED"} type={"success"} />}
-          rightContent={<Button label="Manage RFP" onClick={() => {}} />}
-        />
-      ),
-    });
-  }
-  useEffect(open, [openInDrawer]);
-  return (
-    <>
-      <h1 css={Css.xl2.mb1.$}>SuperDrawer Open at Modal</h1>
-      <Button label="Show SuperDrawer" onClick={open} />
-    </>
-  );
-}
-
-export function LongTitle() {
   const { openInDrawer } = useSuperDrawer();
   function open() {
     openInDrawer({
@@ -246,47 +121,6 @@ const Books: Book[] = [
   },
 ];
 
-export function TableWithPrevNextAndCloseCheck() {
-  const { openInDrawer, addCanCloseDrawerCheck } = useSuperDrawer();
-  const rowLookup = useRef<GridRowLookup<Row> | undefined>(undefined);
-  // Always prompts a confirmation message
-  addCanCloseDrawerCheck(() => false);
-  // Creates a setContent with prev/next handles to move up or down the table
-  function openRow(row: GridDataRow<Row>) {
-    if (row.kind === "data") {
-      const { prev, next } = rowLookup.current!.lookup(row)["data"];
-      openInDrawer({
-        onPrevClick: prev && (() => openRow(prev)),
-        onNextClick: next && (() => openRow(next)),
-        content: <TestDrawerContent book={row.data} title={row.data.bookTitle} />,
-      });
-    }
-  }
-
-  // GridTable setup
-  const titleColumn: GridColumn<Row> = { header: "Title", data: ({ bookTitle }) => bookTitle };
-  const authorColumn: GridColumn<Row> = { header: "Author", data: ({ authorName }) => authorName };
-  // Example of triggering the drawer when clicking on a row
-  const rowStyles: RowStyles<Row> = {
-    header: {},
-    data: { onClick: openRow },
-  };
-
-  return (
-    <div>
-      <h1 css={Css.xl2.mb5.$}>Books</h1>
-      <p css={Css.md.mb3.$}>List of books from various authors</p>
-      <GridTable<Row>
-        as="table"
-        columns={[titleColumn, authorColumn]}
-        rowStyles={rowStyles}
-        rowLookup={rowLookup}
-        rows={simpleDataRows(Books.map((b, idx) => ({ id: `${idx}`, ...b })))}
-      />
-    </div>
-  );
-}
-
 /**
  * This component shows how a parent component (this one) can initiate the
  * render of the SuperDrawer with a chosen component (so it can give it the
@@ -332,31 +166,12 @@ export function TableWithPrevNext() {
   );
 }
 
-export function HiddenControls() {
-  const { openInDrawer, isDrawerOpen } = useSuperDrawer();
-  function open() {
-    openInDrawer({
-      content: <TestDrawerContent book={Books[0]} title="Drawer Title" hideControls />,
-    });
-  }
-  useEffect(open, [openInDrawer]);
-  return (
-    // Purposely set height to validate no scrolling behaviour
-    <div css={Css.hPx(5000).$}>
-      <h1 css={Css.xl2.mb1.$}>SuperDrawer Open</h1>
-      <Button label={isDrawerOpen ? "SuperDrawer is open" : "Show SuperDrawer"} onClick={open} />
-    </div>
-  );
-}
-
-interface TestDrawerContentProps {
+type TestDrawerContentProps = {
   book: Book;
-  hasActions?: boolean;
   title: string;
   leftContent?: ReactNode;
   rightContent?: ReactNode;
-  hideControls?: boolean;
-}
+};
 
 /** An AI panel in `SuperDrawerContent`'s `banner` slot, spanning the drawer while the content stays inset. */
 export function WithAiBanner() {
@@ -393,7 +208,7 @@ function AiBannerDrawerContent() {
 
 /** Example component to render inside the SuperDrawer */
 function TestDrawerContent(props: TestDrawerContentProps) {
-  const { book, hasActions = true, title, leftContent, rightContent, hideControls } = props;
+  const { book, title, leftContent, rightContent } = props;
   const { openDrawerDetail, closeDrawer } = useSuperDrawer();
   const { openModal } = useModal();
 
@@ -403,16 +218,12 @@ function TestDrawerContent(props: TestDrawerContentProps) {
 
   return (
     <>
-      <SuperDrawerHeader hideControls={hideControls} title={title} left={leftContent} right={rightContent} />
+      <SuperDrawerHeader title={title} left={leftContent} right={rightContent} />
       <SuperDrawerContent
-        actions={
-          hasActions
-            ? [
-                { label: "Close", onClick: () => closeDrawer(), variant: "tertiary" },
-                { label: `Purchase "${book.bookTitle}"`, onClick: handlePurchase },
-              ]
-            : undefined
-        }
+        actions={[
+          { label: "Close", onClick: () => closeDrawer(), variant: "tertiary" },
+          { label: `Purchase "${book.bookTitle}"`, onClick: handlePurchase },
+        ]}
       >
         <h2 css={Css.xl.mb1.$}>{book.bookTitle}</h2>
         <p css={Css.md.$}>

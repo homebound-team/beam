@@ -3,6 +3,7 @@ import { AvatarGroup, type AvatarGroupProps } from "src/components/Avatar/Avatar
 import { Css } from "src/Css";
 
 export default {
+  title: "Components/Avatar/AvatarGroup",
   component: AvatarGroup,
 } as Meta<AvatarGroupProps>;
 

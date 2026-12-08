@@ -329,7 +329,6 @@ export * from "./forms/BoundMultiSelectField";
 export * from "./forms/BoundNumberField";
 export * from "./forms/BoundRadioGroupField";
 export * from "./forms/BoundRichTextField";
-export * from "./forms/BoundSelectAndTextField";
 export * from "./forms/BoundSelectCardGroupField";
 export * from "./forms/BoundSelectField";
 export * from "./forms/BoundSwitchField";
