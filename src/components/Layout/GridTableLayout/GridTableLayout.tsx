@@ -186,6 +186,8 @@ function GridTableLayoutComponent<
     [layoutState?.search, layoutState?.searchText, layoutState?.setSearchText],
   );
 
+  const clearFilters = useCallback(() => layoutState?.clearFilters(), [layoutState]);
+
   const scrollToTopRef = useRef<(() => void) | undefined>(undefined);
   useScrollToTopOnFilterChange({
     enabled: scrollToTopOnFilterChange,
@@ -195,8 +197,8 @@ function GridTableLayoutComponent<
   });
 
   const emptyState = useMemo(
-    () => composeEmptyState(tableProps, layoutState, layoutEmptyFallback),
-    [layoutEmptyFallback, layoutState, tableProps],
+    () => composeEmptyState(tableProps, layoutState, layoutEmptyFallback, clearFilters),
+    [layoutEmptyFallback, layoutState, tableProps, clearFilters],
   );
 
   const tableActionsEl = (
@@ -213,7 +215,7 @@ function GridTableLayoutComponent<
       withCardView={withCardView}
       view={view}
       setView={setView}
-      clearFilters={layoutState?.clearFilters}
+      clearFilters={clearFilters}
       actions={actions}
       viewModeToggle={viewModeToggle}
       selectionSummary={selectionSummary}
@@ -342,33 +344,28 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
   const syncsQueryString = !!search && !inModal;
   const [{ search: searchParam }, setQueryParams] = useQueryParams({ search: StringParam });
   const initialSearch = syncsQueryString ? searchParam || "" : "";
-  // What the search box shows. Typing reaches `searchString` 300ms after the last keystroke.
+  // What the search box shows. It reaches `searchString` and `?search=` 300ms after the last keystroke.
   const [searchText, setSearchTextState] = useState(initialSearch);
   const [searchString, setSearchStringState] = useState<string | undefined>(initialSearch);
-  // Mirrored to `?search=`, so a reload restores the search
-  const applySearch = useCallback(
-    (value: string | undefined) => {
-      setSearchStringState(value);
-      if (syncsQueryString) setQueryParams({ search: value || undefined }, "replaceIn");
-    },
-    [syncsQueryString, setQueryParams],
-  );
-  const applySearchDebounced = useDebouncedCallback(applySearch, 300);
+  const applySearch = useDebouncedCallback((value: string | undefined) => {
+    setSearchStringState(value);
+    if (syncsQueryString) setQueryParams({ search: value || undefined }, "replaceIn");
+  }, 300);
   const setSearchText = useCallback(
     (value: string) => {
       setSearchTextState(value);
-      applySearchDebounced(value);
-    },
-    [applySearchDebounced],
-  );
-  // Applies at once and drops typing that hasn't searched yet, e.g. for a "clear filters" outside the layout
-  const setSearchString = useCallback(
-    (value: string | undefined) => {
-      applySearchDebounced.cancel();
-      setSearchTextState(value ?? "");
       applySearch(value);
     },
-    [applySearchDebounced, applySearch],
+    [applySearch],
+  );
+  // Applies at once (`flush`), replacing typing that hasn't searched yet, e.g. a "clear filters" outside the layout
+  const setSearchString = useCallback(
+    (value: string | undefined) => {
+      setSearchTextState(value ?? "");
+      applySearch(value);
+      applySearch.flush();
+    },
+    [applySearch],
   );
 
   const columnsFallback = "unset-columns";
@@ -409,6 +406,7 @@ function composeEmptyState<F extends Record<string, unknown>, R extends Kinded, 
   tableProps: GridTablePropsWithRows<R, X> | QueryTablePropsWithQuery<R, X, QData>,
   layoutState: ReturnType<typeof useGridTableLayoutState<F>> | undefined,
   layoutEmptyFallback: string | undefined,
+  clearFilters: () => void,
 ): GridTableEmptyStateProps {
   const tableEmptyState = "emptyState" in tableProps ? tableProps.emptyState : undefined;
   const tableEmptyFallback = "emptyFallback" in tableProps ? tableProps.emptyFallback : undefined;
@@ -423,12 +421,7 @@ function composeEmptyState<F extends Record<string, unknown>, R extends Kinded, 
     actions:
       tableEmptyState?.actions ??
       (filteringActive && layoutState ? (
-        <Button
-          label="Clear Filters"
-          variant="tertiary"
-          onClick={layoutState.clearFilters}
-          data-testid="clearFilters"
-        />
+        <Button label="Clear Filters" variant="tertiary" onClick={clearFilters} data-testid="clearFilters" />
       ) : undefined),
   };
 }
