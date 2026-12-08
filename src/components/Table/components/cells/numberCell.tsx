@@ -133,7 +133,7 @@ function NumberWithDelta({ text, changeText, isIncrease, increaseIsGood }: Numbe
   return (
     // Delta cells are right-aligned, so a wrapped delta stays on the right edge too.
     <span css={Css.df.cg1.mw0.maxw100.jcfe.if(!fixed).fww.$}>
-      <span css={Css.mw0.if(fixed).truncate.else.add("overflowWrap", "anywhere").$} title={fixed ? text : undefined}>
+      <span css={Css.mw0.if(fixed).truncate.else.ovwa.$} title={fixed ? text : undefined}>
         {text}
       </span>
       <span css={Css.df.aic.gapPx(2).fs0.color(isGood ? Palette.Green700 : Palette.Red600).$}>

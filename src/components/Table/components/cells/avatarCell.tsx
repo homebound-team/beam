@@ -81,7 +81,7 @@ type ImageCellLayoutProps = {
 function ImageCellLayout({ image, title, subText }: ImageCellLayoutProps) {
   const { wrap } = usePresentationContext();
   const fixed = wrap === false;
-  const lineCss = Css.mw0.if(fixed).lineClamp1.wbba.else.add("overflowWrap", "anywhere").$;
+  const lineCss = Css.mw0.if(fixed).lineClamp1.wbba.else.ovwa.$;
   const hasSubText = isDefined(subText) && subText !== "" && subText !== false;
   return (
     <span css={Css.df.gap1.mw0.maxw100.$}>
