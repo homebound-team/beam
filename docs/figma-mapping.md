@@ -60,7 +60,7 @@ Some things in a frame are props, not components you place. Look here before loo
 | Stepper Tabs / `stepper tab`, `stepper` | `StepperTabs`, `Stepper` | Mapped | |
 | Tabs / `Tab`, `Tab Group` | `Tabs`, `TabsWithContent` | Mapped | |
 | Form Sections / `Form Sections` | `FormSectionLayout` | Mapped | Section Types map to the title, a section, and a child section. |
-| Headers & Footers / `Header_Desktop` | `PageHeaderLayout`, `PageHeader` | Mapped | `withTag` and `tag` map to the `tag` prop: a status `Tag` (`kind: "status"`) or a `ContextTag`, 16px after the title. |
+| Headers & Footers / `Header_Desktop` | `PageHeaderLayout`, `PageHeader` | Mapped | `With Tag` and `tag` map to the `tag` prop (`Tag`, 16px after the title). |
 | Headers & Footers / `Header_Stepper`, `Footer` | `StepperLayout`, `WorkflowActions` | Mapped | These are props, not components. See Page chrome above. The complete label is limited to `Create`, `Save`, `Publish`. Anything else needs `nonStandardCompleteLabel` and a flag for design. |
 | Modals / `Modal` | `useModal`, `ModalHeader`, `ModalBody`, `ModalFooter` | Mapped | |
 | Menus / `Menu Item` | `ButtonMenu` | Partial | |

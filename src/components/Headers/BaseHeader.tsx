@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Breadcrumbs, type BreadcrumbsProps } from "src/components/Breadcrumbs";
+import { Tag, type TagProps } from "src/components/Tag";
 import { Css, Tokens } from "src/Css";
 import { useDocumentTitle } from "src/hooks/useDocumentTitle";
 import { pageContentPaddingX } from "src/layouts/layoutSpacing";
@@ -11,8 +12,8 @@ export type BaseHeaderProps = {
   documentTitleSuffix?: string;
   rightSlot?: ReactNode;
   breadcrumbs?: BreadcrumbsProps;
-  /** Rendered 16px after the title, vertically centered with it. */
-  tag?: ReactNode;
+  /** Shown 16px after the title, vertically centered with it. */
+  tag?: TagProps<undefined>;
   bottomSlot?: ReactNode;
 };
 
@@ -39,9 +40,9 @@ export function BaseHeader(props: BaseHeaderProps) {
         <div css={Css.mw0.$}>
           {breadcrumbs && <Breadcrumbs {...breadcrumbs} />}
           {tag ? (
-            <div css={Css.df.aic.gapPx(16).mw0.$}>
+            <div css={Css.df.aic.gap2.mw0.$}>
               {titleEl}
-              {tag}
+              <Tag {...tag} {...tid.tag} />
             </div>
           ) : (
             titleEl

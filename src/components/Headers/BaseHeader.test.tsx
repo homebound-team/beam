@@ -81,4 +81,20 @@ describe("BaseHeader", () => {
     // Then the bottom slot content is shown
     expect(r.customBottomSlot).toBeInTheDocument();
   });
+
+  it("renders a tag", async () => {
+    // Given a BaseHeader with a tag
+    // When rendered
+    const r = await render(<BaseHeader title="Test Title" tag={{ text: "Active", type: "info" }} />);
+    // Then the tag renders
+    expect(r.header_tag).toHaveTextContent("Active");
+  });
+
+  it("omits the tag when none is provided", async () => {
+    // Given a BaseHeader without a tag
+    // When rendered
+    const r = await render(<BaseHeader title="Test Title" />);
+    // Then no tag is rendered
+    expect(r.query.header_tag).toBeNull();
+  });
 });
