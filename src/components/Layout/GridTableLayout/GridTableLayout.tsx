@@ -7,7 +7,6 @@ import type { HeaderAction } from "src/components/Headers/HeaderActions";
 import {
   type GridTableBulkCta,
   GridTableLayoutActions,
-  type SearchBoxApi,
 } from "src/components/Layout/GridTableLayout/GridTableLayoutActions";
 import { GridTableLayoutHost } from "src/components/Layout/GridTableLayout/GridTableLayoutHost";
 import { QueryTable, type QueryTableProps } from "src/components/Layout/GridTableLayout/QueryTable";
@@ -182,17 +181,10 @@ function GridTableLayoutComponent<
   const visibleColumnsStorageKey = layoutState?.persistedColumnsStorageKey;
 
   const filterSearchProps = useMemo(
-    () => (layoutState?.search ? { onSearch: layoutState.setSearchString } : undefined),
-    [layoutState?.search, layoutState?.setSearchString],
+    () =>
+      layoutState?.search ? { value: layoutState.searchString, onSearch: layoutState.setSearchString } : undefined,
+    [layoutState?.search, layoutState?.searchString, layoutState?.setSearchString],
   );
-
-  // Imperative handle into GridTableLayoutActions' search box, so `clearFilters` can reset the search
-  // input directly even when triggered from outside GridTableLayoutActions (e.g. the empty state below).
-  const searchApiRef = useRef<SearchBoxApi | undefined>(undefined);
-  const clearFilters = useCallback(() => {
-    layoutState?.clearFilters();
-    searchApiRef.current?.clear();
-  }, [layoutState]);
 
   const scrollToTopRef = useRef<(() => void) | undefined>(undefined);
   useScrollToTopOnFilterChange({
@@ -203,8 +195,8 @@ function GridTableLayoutComponent<
   });
 
   const emptyState = useMemo(
-    () => composeEmptyState(tableProps, layoutState, layoutEmptyFallback, clearFilters),
-    [layoutEmptyFallback, layoutState, tableProps, clearFilters],
+    () => composeEmptyState(tableProps, layoutState, layoutEmptyFallback),
+    [layoutEmptyFallback, layoutState, tableProps],
   );
 
   const tableActionsEl = (
@@ -221,8 +213,7 @@ function GridTableLayoutComponent<
       withCardView={withCardView}
       view={view}
       setView={setView}
-      clearFilters={clearFilters}
-      searchApi={searchApiRef}
+      clearFilters={layoutState?.clearFilters}
       actions={actions}
       viewModeToggle={viewModeToggle}
       selectionSummary={selectionSummary}
@@ -347,10 +338,18 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
   const groupBy = useGroupBy(maybeGroupBy ?? { none: "none" });
 
   const { inModal } = useModalContext();
-  const [{ search: searchParam }] = useQueryParams({ search: StringParam });
-  // The search box restores its text from the `search` query param, so the initial search string must match it.
-  // A modal table does not read the page's `search` query param, so it must be ignored here.
-  const [searchString, setSearchString] = useState<string | undefined>(search && !inModal ? searchParam || "" : "");
+  // A modal table must not read or write the page's `search` query param.
+  const syncsQueryString = !!search && !inModal;
+  const [{ search: searchParam }, setQueryParams] = useQueryParams({ search: StringParam });
+  const [searchString, setSearchStringState] = useState<string | undefined>(syncsQueryString ? searchParam || "" : "");
+  // Mirrored to `?search=` however it's set, so a reload restores what the table and search box show
+  const setSearchString = useCallback(
+    (value: string | undefined) => {
+      setSearchStringState(value);
+      if (syncsQueryString) setQueryParams({ search: value || undefined }, "replaceIn");
+    },
+    [syncsQueryString, setQueryParams],
+  );
 
   const columnsFallback = "unset-columns";
   const [visibleColumnIds, setVisibleColumnIds] = useSessionStorage<string[] | undefined>(
@@ -363,7 +362,7 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
   const clearFilters = useCallback(() => {
     setFilter({} as F);
     setSearchString("");
-  }, [setFilter]);
+  }, [setFilter, setSearchString]);
 
   return {
     filter,
@@ -388,7 +387,6 @@ function composeEmptyState<F extends Record<string, unknown>, R extends Kinded, 
   tableProps: GridTablePropsWithRows<R, X> | QueryTablePropsWithQuery<R, X, QData>,
   layoutState: ReturnType<typeof useGridTableLayoutState<F>> | undefined,
   layoutEmptyFallback: string | undefined,
-  clearFilters: () => void,
 ): GridTableEmptyStateProps {
   const tableEmptyState = "emptyState" in tableProps ? tableProps.emptyState : undefined;
   const tableEmptyFallback = "emptyFallback" in tableProps ? tableProps.emptyFallback : undefined;
@@ -403,7 +401,12 @@ function composeEmptyState<F extends Record<string, unknown>, R extends Kinded, 
     actions:
       tableEmptyState?.actions ??
       (filteringActive && layoutState ? (
-        <Button label="Clear Filters" variant="tertiary" onClick={clearFilters} data-testid="clearFilters" />
+        <Button
+          label="Clear Filters"
+          variant="tertiary"
+          onClick={layoutState.clearFilters}
+          data-testid="clearFilters"
+        />
       ) : undefined),
   };
 }

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useLocation } from "react-router-dom";
 import { checkboxFilter } from "src/components/Filters/CheckboxFilter";
 import { multiFilter } from "src/components/Filters/MultiFilter";
 import type { FilterDefs } from "src/components/Filters/types";
@@ -29,27 +28,6 @@ describe("GridTableLayoutActions", () => {
       const r = await render(<GridTableLayoutActions />, withRouter());
       // Then the search field is not shown
       expect(r.query.search).not.toBeInTheDocument();
-    });
-
-    it("does not read or write the search query param inside a modal", async () => {
-      // Given a page search param and a table rendered in a modal
-      const onSearch = vi.fn();
-      const r = await render(
-        <ModalProvider>
-          <GridTableLayoutActions searchProps={{ onSearch }} />
-          <SearchLocation />
-        </ModalProvider>,
-        withRouter("/?search=alpha"),
-      );
-      // Then the modal search starts empty and leaves the page param alone
-      expect(r.search).toHaveValue("");
-      expect(r.locationSearch).toHaveTextContent("search=alpha");
-      // When the user types
-      await typeAndWait(r.search, "beta");
-      // Then search runs in memory and the page query param is unchanged
-      expect(onSearch).toHaveBeenCalledWith("beta");
-      expect(r.locationSearch).toHaveTextContent("search=alpha");
-      expect(r.locationSearch.textContent).not.toContain("beta");
     });
 
     it("calls onSearch after typing a value", async () => {
@@ -489,11 +467,6 @@ function createSingleFilterDefs(): FilterDefs<SingleFilter> {
   return {
     needsRevision: checkboxFilter({ label: "Needs Revision" }),
   };
-}
-
-function SearchLocation() {
-  const { search } = useLocation();
-  return <div data-testid="locationSearch">{search}</div>;
 }
 
 /** Two filters: few enough to show inline on desktop. */
