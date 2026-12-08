@@ -1,8 +1,11 @@
-import type { GridColumnWithId } from "src/components/Table/types";
+import type { GridColumn, GridColumnWithId } from "src/components/Table/types";
+import { deriveColumnIds } from "src/components/Table/utils/columnNames";
 import {
+  assignDefaultColumnIds,
   calcColumnSizes,
   collapseColumn,
   firstContentControlPx,
+  groupColumns,
   selectColumn,
   toLayoutColumns,
 } from "src/components/Table/utils/columns";
@@ -82,5 +85,72 @@ describe("columns", () => {
     // Then the resized width is the whole cell and flexible columns do not also lose 60px
     expect(sizes[0]).toBe("300px");
     expect(sizes[1]).toBe("((100% - 0% - 300px) * (1 / 1))");
+  });
+
+  describe("column names", () => {
+    it("defaults name to a string header and keeps generated ids", () => {
+      // Given a header-only column, a named column, and a column with a function header
+      const columns = [
+        { header: "Plan Code" },
+        { header: "Sqft", name: "Square Feet" },
+        { header: () => "Beds" },
+      ] as GridColumn<any>[];
+
+      // When assigning default ids
+      const result = assignDefaultColumnIds(columns);
+
+      // Then only the string header fills in a missing name, and ids stay position-based
+      expect(result.map((c) => c.name)).toEqual(["Plan Code", "Square Feet", undefined]);
+      expect(result.map((c) => c.id)).toEqual(["beamColumn_0", "beamColumn_1", "beamColumn_2"]);
+    });
+
+    it("leaves proxy columns like selectColumn alone", () => {
+      // Given a select column, whose method-missing proxy answers `name` with a cell renderer
+      const select = selectColumn<any>();
+
+      // When assigning default ids and deriving ids
+      assignDefaultColumnIds([select]);
+      deriveColumnIds([select]);
+
+      // Then its id is unchanged and no string name was assigned
+      expect(select.id).toBe("beamSelectColumn");
+      expect(typeof select.name).not.toBe("string");
+    });
+
+    it("prefixes a header-derived name in groupColumns", () => {
+      // Given a header-only leaf inside a group
+      const [leaf] = groupColumns<any>({ id: "sycamore", header: "The Sycamore", columns: [{ header: "Cost" }] });
+
+      // When deriving ids
+      deriveColumnIds([leaf]);
+
+      // Then the name carries the group label and the id stays unique to the group
+      expect(leaf.name).toBe("The Sycamore: Cost");
+      expect(leaf.id).toBe("theSycamoreCost");
+    });
+
+    it("derives ids from name or header, and keeps explicit ids", () => {
+      // Given a header-only column, a named column with a function header, and one with an explicit id
+      const columns = [
+        { header: "Plan Code" },
+        { header: () => "Beds", name: "Bedrooms" },
+        { header: "Sqft", id: "squareFeet" },
+      ] as GridColumn<any>[];
+
+      // When deriving ids
+      deriveColumnIds(columns);
+
+      // Then ids come from the name or header, and the explicit id wins
+      expect(columns.map((c) => c.id)).toEqual(["planCode", "bedrooms", "squareFeet"]);
+      expect(columns.map((c) => c.name)).toEqual(["Plan Code", "Bedrooms", "Sqft"]);
+    });
+
+    it("throws when a derived id is already taken", () => {
+      // Given an explicit "price" id and a "Price" header without one
+      const columns = [{ header: "Cost", id: "price" }, { header: "Price" }] as GridColumn<any>[];
+
+      // When deriving ids, then it asks for an explicit id
+      expect(() => deriveColumnIds(columns)).toThrow('Column "Price" derives the id "price"');
+    });
   });
 });
