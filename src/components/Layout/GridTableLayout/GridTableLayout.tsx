@@ -182,8 +182,11 @@ function GridTableLayoutComponent<
   const visibleColumnsStorageKey = layoutState?.persistedColumnsStorageKey;
 
   const filterSearchProps = useMemo(
-    () => (layoutState?.search ? { value: layoutState.searchText, onChange: layoutState.setSearchText } : undefined),
-    [layoutState?.search, layoutState?.searchText, layoutState?.setSearchText],
+    () =>
+      layoutState?.search
+        ? { value: layoutState.searchInputValue, onChange: layoutState.setSearchInputValue }
+        : undefined,
+    [layoutState?.search, layoutState?.searchInputValue, layoutState?.setSearchInputValue],
   );
 
   const clearFilters = useCallback(() => layoutState?.clearFilters(), [layoutState]);
@@ -345,15 +348,15 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
   const [{ search: searchParam }, setQueryParams] = useQueryParams({ search: StringParam });
   const initialSearch = syncsQueryString ? searchParam || "" : "";
   // What the search box shows. It reaches `searchString` and `?search=` 300ms after the last keystroke.
-  const [searchText, setSearchTextState] = useState(initialSearch);
+  const [searchInputValue, setSearchInputValueState] = useState(initialSearch);
   const [searchString, setSearchStringState] = useState<string | undefined>(initialSearch);
   const applySearch = useDebouncedCallback((value: string | undefined) => {
     setSearchStringState(value);
     if (syncsQueryString) setQueryParams({ search: value || undefined }, "replaceIn");
   }, 300);
-  const setSearchText = useCallback(
+  const setSearchInputValue = useCallback(
     (value: string) => {
-      setSearchTextState(value);
+      setSearchInputValueState(value);
       applySearch(value);
     },
     [applySearch],
@@ -361,7 +364,7 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
   // Applies at once (`flush`), replacing typing that hasn't searched yet, e.g. a "clear filters" outside the layout
   const setSearchString = useCallback(
     (value: string | undefined) => {
-      setSearchTextState(value ?? "");
+      setSearchInputValueState(value ?? "");
       applySearch(value);
       applySearch.flush();
     },
@@ -385,8 +388,8 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
     filter,
     setFilter,
     filterDefs: filterProps?.filterDefs,
-    searchText,
-    setSearchText,
+    searchInputValue,
+    setSearchInputValue,
     searchString,
     setSearchString,
     search,
