@@ -380,6 +380,9 @@ describe("GridTable", () => {
       { kind: "data", id: "1", data: { name: "foo", value: 1 } },
       { kind: "data", id: "2", data: { name: "", value: 2 } },
     ];
+    const subTextColumns: GridColumn<Row>[] = [
+      { header: "Name", data: ({ name }) => ({ content: name, subText: "Updated today" }) },
+    ];
 
     it("shows muted text under body cell content, but not in the header", async () => {
       // Given a column whose header and body cells both set subText
@@ -403,11 +406,8 @@ describe("GridTable", () => {
 
     it("hides subText when the content is empty", async () => {
       // Given a column with subText on every row
-      const columns: GridColumn<Row>[] = [
-        { header: "Name", data: ({ name }) => ({ content: name, subText: "Updated today" }) },
-      ];
       // When rendered with a row whose name is empty
-      const r = await render(<GridTable columns={columns} rows={subTextRows} />);
+      const r = await render(<GridTable columns={subTextColumns} rows={subTextRows} />);
       // Then that row shows only the empty cell
       expect(cell(r, 2, 0)).toHaveTextContent(/^-$/);
     });
@@ -428,25 +428,26 @@ describe("GridTable", () => {
       ).toBeNull();
     });
 
-    it("clamps subText to one line in fixed rows and wraps it in flexible rows", async () => {
+    it("clamps subText to one line in fixed rows", async () => {
       // Given a column with subText
-      const columns: GridColumn<Row>[] = [
-        { header: "Name", data: ({ name }) => ({ content: name, subText: "Updated today" }) },
-      ];
       // When rendered with fixed rows
-      const fixed = await render(<GridTable style={{ rowHeight: "fixed" }} columns={columns} rows={subTextRows} />);
+      const r = await render(<GridTable style={{ rowHeight: "fixed" }} columns={subTextColumns} rows={subTextRows} />);
       // Then the subText truncates, with the full text in its title
-      const fixedSubText = within(cell(fixed, 1, 0)).getByText("Updated today");
-      expect(fixedSubText).toHaveStyle({ whiteSpace: "nowrap", textOverflow: "ellipsis" });
-      expect(fixedSubText).toHaveAttribute("title", "Updated today");
-      fixed.unmount();
-      // And when rendered with flexible rows, it wraps instead
-      const flexible = await render(
-        <GridTable style={{ rowHeight: "flexible" }} columns={columns} rows={subTextRows} />,
+      const subText = within(cell(r, 1, 0)).getByText("Updated today");
+      expect(subText).toHaveStyle({ whiteSpace: "nowrap", textOverflow: "ellipsis" });
+      expect(subText).toHaveAttribute("title", "Updated today");
+    });
+
+    it("wraps subText in flexible rows", async () => {
+      // Given a column with subText
+      // When rendered with flexible rows
+      const r = await render(
+        <GridTable style={{ rowHeight: "flexible" }} columns={subTextColumns} rows={subTextRows} />,
       );
-      const flexibleSubText = within(cell(flexible, 1, 0)).getByText("Updated today");
-      expect(flexibleSubText).not.toHaveStyle({ whiteSpace: "nowrap" });
-      expect(flexibleSubText).not.toHaveAttribute("title");
+      // Then the subText wraps, with no title
+      const subText = within(cell(r, 1, 0)).getByText("Updated today");
+      expect(subText).not.toHaveStyle({ whiteSpace: "nowrap" });
+      expect(subText).not.toHaveAttribute("title");
     });
   });
 
