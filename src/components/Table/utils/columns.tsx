@@ -12,7 +12,7 @@ import {
   nonKindGridColumnKeys,
   type RowActionsColumnDef,
 } from "src/components/Table/types";
-import { defaultColumnName, withDefaultName } from "src/components/Table/utils/columnNames";
+import { getColumnNameOrHeader, withDefaultName } from "src/components/Table/utils/columnNames";
 import { beamRowActionsColumnId, isKindPinnable, resolveRowActions } from "src/components/Table/utils/rowActions";
 import { type DragData, emptyCell } from "src/components/Table/utils/utils";
 import { Css } from "src/Css";
@@ -39,7 +39,7 @@ export function groupColumns<T extends Kinded>(opts: {
         groupId: id,
         groupLabel: header,
         groupHeader: header,
-        name: prefixGroupColumnName(header, defaultColumnName(column)),
+        name: prefixGroupColumnName(header, getColumnNameOrHeader(column)),
       }) as GridColumn<T>,
   );
 }

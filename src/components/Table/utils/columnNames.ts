@@ -2,20 +2,19 @@ import { camelCase } from "change-case";
 import type { GridColumn, Kinded } from "src/components/Table/types";
 
 /**
- * A column's `name`, or else its `header` when that's a non-empty string.
+ * A column's `name` if it has one, or else its `header` when that's a non-empty string.
  *
  * Only a string `name` counts: on method-missing proxies like `selectColumn`, reading `name` returns a cell renderer.
  */
-export function defaultColumnName(column: { name?: unknown }): string | undefined {
+export function getColumnNameOrHeader(column: { name?: unknown; header?: unknown }): string | undefined {
   if (typeof column.name === "string") return column.name;
-  const header = (column as { header?: unknown }).header;
-  return typeof header === "string" && header.length > 0 ? header : undefined;
+  return typeof column.header === "string" && column.header.length > 0 ? column.header : undefined;
 }
 
 /** `{ name }` to assign when `name` is unset but a string `header` can stand in, otherwise nothing. */
-export function withDefaultName(column: { name?: unknown }): { name?: string } {
+export function withDefaultName(column: { name?: unknown; header?: unknown }): { name?: string } {
   if (typeof column.name === "string") return {};
-  const name = defaultColumnName(column);
+  const name = getColumnNameOrHeader(column);
   // Never assign `name: undefined`, it would shadow a proxy's method-missing fallback
   return name === undefined ? {} : { name };
 }
@@ -32,14 +31,17 @@ export function deriveColumnIds<T extends Kinded>(columns: GridColumn<T>[]): Gri
   for (const column of columns) {
     Object.assign(column, withDefaultName(column));
     if (column.id) continue;
-    const name = defaultColumnName(column);
-    const id = name && camelCase(name);
-    if (!id) continue;
-    if (usedIds.has(id)) {
-      throw new Error(`Column "${name}" derives the id "${id}", which another column already uses. Set its \`id\`.`);
+    const name = getColumnNameOrHeader(column);
+    const derivedId = name ? camelCase(name) : undefined;
+    // No usable name (or one like "%" that camelCases to ""), so leave it for GridTableLayout's validation error
+    if (!derivedId) continue;
+    if (usedIds.has(derivedId)) {
+      throw new Error(
+        `Column "${name}" derives the id "${derivedId}", which another column already uses. Set its \`id\`.`,
+      );
     }
-    usedIds.add(id);
-    column.id = id;
+    usedIds.add(derivedId);
+    column.id = derivedId;
   }
   return columns;
 }
