@@ -15,16 +15,18 @@ export type EntityLockupProps = {
   right?: ReactNode;
   /** Forces the compact layout at any width, e.g. in sidebars. It applies anyway when the lockup is 400px wide or less. */
   compact?: boolean;
+  /** Wraps the lockup in a rounded, padded border on a white background. */
+  bordered?: boolean;
 };
 
 /** Image thumbnail beside a title and description, identifying an entity such as a product or option. */
 export function EntityLockup(props: EntityLockupProps) {
-  const { imgSrc, title, eyebrow, description, right, compact = false } = props;
+  const { imgSrc, title, eyebrow, description, right, compact = false, bordered = false } = props;
   const tid = useTestIds(props, "entityLockup");
   const styles = compact ? compactStyles : defaultStyles;
   return (
     // `defaultStyles` query this container's width to switch to compact.
-    <div css={Css.w100.mw0.ctis.cn("entityLockup").$} {...tid}>
+    <div css={{ ...Css.w100.mw0.ctis.cn("entityLockup").$, ...(bordered && borderedStyles) }} {...tid}>
       <div css={styles.container}>
         <div css={styles.image}>
           <img src={imgSrc} alt={title} loading="lazy" css={Css.w100.h100.objectCover.db.$} {...tid.image} />
@@ -57,6 +59,8 @@ export function EntityLockup(props: EntityLockupProps) {
     </div>
   );
 }
+
+const borderedStyles = Css.ba.br8.bc(Tokens.FieldBorderDefault).p2.bgColor(Tokens.Surface).$;
 
 // Matches `compactStyles` when the lockup is 400px wide or less. Truss only accepts literals in `ifContainer`.
 const defaultStyles = {
