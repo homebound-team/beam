@@ -71,9 +71,11 @@ export function avatarCell(
 
 /**
  * Builds a body cell with a small photo beside a semibold title, e.g. a plan's elevation photo and name, with any
- * `subText` (e.g. the plan's product type) under the title. Unlike other cells, the `subText` is regular text at the
- * cell's size, not smaller and muted. It identifies the row, so it's usually the table's first
+ * `subText` (e.g. the plan's product type) under the title. It identifies the row, so it's usually the table's first
  * column.
+ *
+ * - Unlike other cells, the `subText` is regular text at the cell's size, not smaller and muted. It stays regular in
+ *   `aiMode`, which only styles the title.
  *
  * - `null` and `undefined` render the table's `emptyCell` ("-").
  * - `value` (and so sorting, filtering and CSV) is the title.
@@ -104,7 +106,10 @@ type ImageCellLayoutProps = {
   image: ReactNode;
   title: string;
   subText?: ReactNode;
-  /** `lockupCell`'s styling: a semibold title, and `subText` in the cell's typography rather than smaller and muted. */
+  /**
+   * `lockupCell`'s styling: a semibold title, and `subText` as regular text at the cell's size rather than smaller and
+   * muted. The `subText` keeps that regular styling in `aiMode`, per the design.
+   */
   lockup?: boolean;
 };
 
@@ -132,7 +137,7 @@ function ImageCellLayout({ image, title, subText, lockup }: ImageCellLayoutProps
         </span>
         {hasSubText && (
           <span
-            css={{ ...Css.if(!lockup).xs.color(Tokens.OnSurfaceMuted).$, ...lineCss }}
+            css={{ ...Css.if(!lockup).xs.color(Tokens.OnSurfaceMuted).else.fw4.color(Tokens.OnSurface).$, ...lineCss }}
             title={fixed && typeof subText === "string" ? subText : undefined}
           >
             {subText}
