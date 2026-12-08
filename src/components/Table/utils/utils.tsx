@@ -169,7 +169,7 @@ function withSubText(content: ReactNode, subText: ReactNode, alignment: GridCell
     <div css={Css.df.fdc.w100.mw0.$}>
       <div css={Css.df.w100.mw0.jc(alignmentToJustify[alignment]).$}>{content}</div>
       <div
-        css={Css.xs.color(Tokens.OnSurfaceMuted).mw0.maxw100.if(fixed).truncate.else.add("overflowWrap", "anywhere").$}
+        css={Css.xs.color(Tokens.OnSurfaceMuted).mw0.maxw100.if(fixed).truncate.else.ovwa.$}
         title={fixed && typeof subText === "string" ? subText : undefined}
       >
         {subText}
