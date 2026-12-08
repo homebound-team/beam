@@ -24,6 +24,7 @@ import { GridTableApiImpl } from "src/components/Table/GridTableApi";
 import type { GridTableEmptyStateProps } from "src/components/Table/GridTableEmptyState";
 import { type GridStyle, type GridStyleDef, isGridStyleDef } from "src/components/Table/TableStyles";
 import type { GridTableXss, Kinded } from "src/components/Table/types";
+import { deriveColumnIds } from "src/components/Table/utils/columnNames";
 import type { Only } from "src/Css";
 import { useComputed } from "src/hooks/useComputed";
 import { useFilter, type UseFilterProps } from "src/hooks/useFilter";
@@ -141,7 +142,11 @@ function GridTableLayoutComponent<
   const host = useGridTableLayoutHost();
   const insetHandled = useContentInsetHandled();
   const includeColumnGutters = host.kind === "document-scroll" || host.kind === "modal";
-  const columns = tableProps.columns;
+  // Edit Columns needs a stable id on every column, so derive missing ones from the header
+  const columns = useMemo(
+    () => (hideEditColumns ? tableProps.columns : deriveColumnIds(tableProps.columns)),
+    [tableProps.columns, hideEditColumns],
+  );
 
   const hasHideableColumns = useMemo(() => {
     if (hideEditColumns) return false;
@@ -236,6 +241,7 @@ function GridTableLayoutComponent<
       {isGridTableProps(tableProps) ? (
         <GridTable
           {...tableProps}
+          columns={columns}
           {...(cardAs ? { as: cardAs } : {})}
           api={api}
           emptyState={emptyState}
@@ -249,6 +255,7 @@ function GridTableLayoutComponent<
       ) : (
         <QueryTable
           {...(tableProps as QueryTableProps<R, QData, X>)}
+          columns={columns}
           {...(cardAs ? { as: cardAs } : {})}
           api={api}
           emptyState={emptyState}
@@ -314,7 +321,9 @@ function getDefaultStyle(style: GridStyle | GridStyleDef | undefined, insetHandl
 function validateColumns(columns: readonly { id?: string; name?: string }[]): void {
   for (const col of columns) {
     if (!col.id || !col.name) {
-      throw new Error("Columns must have id and name properties when EditColumnsButtons is enabled");
+      throw new Error(
+        "Columns need an id and name when Edit Columns is enabled: use a string `header`, or set `name` (and `id`)",
+      );
     }
   }
 }

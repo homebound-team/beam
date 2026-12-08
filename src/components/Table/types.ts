@@ -93,9 +93,14 @@ export type GridColumn<R extends Kinded> = {
   isField?: true;
   /** Injected layout gutter column; excluded from content-column behavior (indent, resize, CSV). */
   isLayoutGutter?: true;
-  /** Column id that will be used to generate an unique identifier for every row cell */
+  /**
+   * Stable identifier for sorting, column visibility (and its storage), resizing and cell ids.
+   *
+   * Defaults to `beamColumn_<index>`. In a GridTableLayout with Edit Columns, it defaults to `camelCase(name)`
+   * instead, i.e. "Plan Code" -> `planCode`. Set it when the id must survive a header rename.
+   */
   id?: string;
-  /** String identifier of the column. Typically the same text content as in column header. This is used to in things like the Edit Columns Button */
+  /** Plain-text label for the column, used by the Edit Columns button. Defaults to `header` when that's a string. */
   name?: string;
   /** Flag that will allow to know which columns are hide-able */
   canHide?: boolean;

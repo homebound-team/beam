@@ -148,24 +148,80 @@ describe("GridTableLayout", () => {
       expect(r.query.editColumnsButton).not.toBeInTheDocument();
     });
 
-    it("throws error when columns missing id and hideEditColumns is false", async () => {
-      // Given columns without id property
-      const columnsWithoutId = [column<Row>({ header: () => "Name", data: (row) => row.name, name: "Name" })];
+    it("derives id and name from a string header when Edit Columns is enabled", async () => {
+      // Given header-only columns with no id or name
+      const api = new GridTableApiImpl<Row>();
+      const columns = [
+        column<Row>({ header: "Plan Code", data: (row) => row.name }),
+        numericColumn<Row>({ header: "Sqft", data: (row) => row.value }),
+      ];
 
+      // When rendered in a GridTableLayout with Edit Columns
       const r = await render(
+        <TestWrapper layoutStateProps={{}} tableProps={{ api, columns, rows: [simpleHeader, ...getRows()] }} />,
+        withRouter(),
+      );
+      click(r.columns);
+
+      // Then the ids come from the headers and Edit Columns labels the columns by header
+      expect(api.getVisibleColumnIds()).toEqual(["planCode", "sqft"]);
+      expect(r.getByRole("switch", { name: "Plan Code" })).toBeInTheDocument();
+      // And toggling a column goes through its derived id
+      click(r.columns_optionsqft);
+      expect(api.getVisibleColumnIds()).toEqual(["planCode"]);
+    });
+
+    it("derives the id from an explicit name when the header is not a string", async () => {
+      // Given a column with a function header and a name, but no id
+      const api = new GridTableApiImpl<Row>();
+      const columns = [column<Row>({ header: () => "Name", data: (row) => row.name, name: "Plan Code" })];
+
+      // When rendered in a GridTableLayout with Edit Columns
+      await render(
+        <TestWrapper layoutStateProps={{}} tableProps={{ api, columns, rows: [simpleHeader, ...getRows()] }} />,
+        withRouter(),
+      );
+
+      // Then the id comes from the name
+      expect(api.getVisibleColumnIds()).toEqual(["planCode"]);
+    });
+
+    it("throws error when two headers derive the same id", async () => {
+      // Given two columns whose headers both derive "price"
+      const columns = [
+        column<Row>({ header: "Price", data: (row) => row.name }),
+        column<Row>({ header: "Price", data: (row) => row.value }),
+      ];
+
+      // When rendered in a GridTableLayout with Edit Columns
+      const r = await render(
+        <TestWrapper layoutStateProps={{}} tableProps={{ columns, rows: [simpleHeader, ...getRows()] }} />,
+        withRouter(),
+      );
+
+      // Then it asks for an explicit id
+      expect(r.baseElement).toHaveTextContent(
+        'Column "Price" derives the id "price", which another column already uses',
+      );
+    });
+
+    it("keeps generated ids for header-only columns when hideEditColumns is true", async () => {
+      // Given header-only columns and hideEditColumns
+      const api = new GridTableApiImpl<Row>();
+      const columns = [column<Row>({ header: "Plan Code", data: (row) => row.name })];
+
+      // When rendered in a GridTableLayout
+      await render(
         <TestWrapper
           layoutStateProps={{}}
-          tableProps={{
-            columns: columnsWithoutId,
-            rows: [simpleHeader, ...getRows()],
-          }}
+          hideEditColumns
+          tableProps={{ api, columns, rows: [simpleHeader, ...getRows()] }}
         />,
         withRouter(),
       );
 
-      expect(r.baseElement).toHaveTextContent(
-        "Columns must have id and name properties when EditColumnsButtons is enabled",
-      );
+      // Then the id stays position-based, as before
+      expect(api.getVisibleColumnIds()).toEqual(["beamColumn_0"]);
     });
 
     it("throws error when columns missing name and hideEditColumns is false", async () => {
@@ -184,7 +240,7 @@ describe("GridTableLayout", () => {
       );
 
       expect(r.baseElement).toHaveTextContent(
-        "Columns must have id and name properties when EditColumnsButtons is enabled",
+        "Columns need an id and name when Edit Columns is enabled: use a string `header`, or set `name` (and `id`)",
       );
     });
 

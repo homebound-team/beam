@@ -374,6 +374,83 @@ describe("GridTable", () => {
     expect(cell(r, 1, 0)).toHaveStyle({ backgroundColor: Palette.Red100 });
   });
 
+  describe("subText", () => {
+    const subTextRows: GridDataRow<Row>[] = [
+      simpleHeader,
+      { kind: "data", id: "1", data: { name: "foo", value: 1 } },
+      { kind: "data", id: "2", data: { name: "", value: 2 } },
+    ];
+    const subTextColumns: GridColumn<Row>[] = [
+      { header: "Name", data: ({ name }) => ({ content: name, subText: "Updated today" }) },
+    ];
+
+    it("shows muted text under body cell content, but not in the header", async () => {
+      // Given a column whose header and body cells both set subText
+      const columns: GridColumn<Row>[] = [
+        {
+          header: { content: "Name", subText: "Header sub" },
+          data: ({ name }) => ({ content: name, subText: "Updated today" }),
+        },
+      ];
+      // When rendered
+      const r = await render(<GridTable columns={columns} rows={subTextRows} />);
+      // Then the body cell shows the content with the subText under it, in small muted text
+      expect(cell(r, 1, 0)).toHaveTextContent("fooUpdated today");
+      expect(within(cell(r, 1, 0)).getByText("Updated today")).toHaveStyle({
+        fontSize: "12px",
+        color: maybeCssVar(Tokens.OnSurfaceMuted),
+      });
+      // And the header ignores it
+      expect(cell(r, 0, 0)).toHaveTextContent(/^Name$/);
+    });
+
+    it("hides subText when the content is empty", async () => {
+      // Given a column with subText on every row
+      // When rendered with a row whose name is empty
+      const r = await render(<GridTable columns={subTextColumns} rows={subTextRows} />);
+      // Then that row shows only the empty cell
+      expect(cell(r, 2, 0)).toHaveTextContent(/^-$/);
+    });
+
+    it("keeps subText out of the cell's onClick link", async () => {
+      // Given a linked cell with subText
+      const columns: GridColumn<Row>[] = [
+        { header: "Name", data: ({ name }) => ({ content: name, onClick: "/foo", subText: "Updated today" }) },
+      ];
+      // When rendered
+      const r = await render(<GridTable columns={columns} rows={subTextRows} />, withRouter());
+      // Then the link wraps only the content
+      expect(cell(r, 1, 0).querySelector("a")).toHaveTextContent(/^foo$/);
+      expect(
+        within(cell(r, 1, 0))
+          .getByText("Updated today")
+          .closest("a"),
+      ).toBeNull();
+    });
+
+    it("clamps subText to one line in fixed rows", async () => {
+      // Given a column with subText
+      // When rendered with fixed rows
+      const r = await render(<GridTable style={{ rowHeight: "fixed" }} columns={subTextColumns} rows={subTextRows} />);
+      // Then the subText truncates, with the full text in its title
+      const subText = within(cell(r, 1, 0)).getByText("Updated today");
+      expect(subText).toHaveStyle({ whiteSpace: "nowrap", textOverflow: "ellipsis" });
+      expect(subText).toHaveAttribute("title", "Updated today");
+    });
+
+    it("wraps subText in flexible rows", async () => {
+      // Given a column with subText
+      // When rendered with flexible rows
+      const r = await render(
+        <GridTable style={{ rowHeight: "flexible" }} columns={subTextColumns} rows={subTextRows} />,
+      );
+      // Then the subText wraps, with no title
+      const subText = within(cell(r, 1, 0)).getByText("Updated today");
+      expect(subText).not.toHaveStyle({ whiteSpace: "nowrap" });
+      expect(subText).not.toHaveAttribute("title");
+    });
+  });
+
   describe("aiMode", () => {
     it("paints data row cells with AiFieldBg", async () => {
       // Given one data row with aiMode and one without
