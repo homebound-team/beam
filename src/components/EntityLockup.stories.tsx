@@ -83,6 +83,38 @@ export function Examples() {
           ),
         },
         {
+          label: "Bordered",
+          children: (
+            <div css={Css.w100.maxwPx(480).$}>
+              <EntityLockup
+                bordered
+                imgSrc="plan-exterior.png"
+                title="Blue"
+                description={
+                  <div css={Css.df.fdc.$}>
+                    <span>Location: Building</span>
+                    <span>Code: Blue</span>
+                  </div>
+                }
+              />
+            </div>
+          ),
+        },
+        {
+          label: "Bordered compact",
+          children: (
+            <div css={Css.w100.maxwPx(332).$}>
+              <EntityLockup
+                bordered
+                compact
+                imgSrc="plan-exterior.png"
+                title="Modern Tudor (B)"
+                description="Exterior"
+              />
+            </div>
+          ),
+        },
+        {
           label: "Compact",
           children: <EntityLockup compact imgSrc="plan-exterior.png" title="Modern Tudor (B)" description="Exterior" />,
         },

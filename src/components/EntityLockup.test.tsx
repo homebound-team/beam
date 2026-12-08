@@ -47,6 +47,27 @@ describe("EntityLockup", () => {
     expect(r.query.entityLockup_eyebrow).not.toBeInTheDocument();
   });
 
+  it("has no border by default", async () => {
+    // Given a lockup without bordered
+    // When rendered
+    const r = await render(<EntityLockup imgSrc="fridge.jpeg" title="Refrigerator" />);
+    // Then it has no border
+    expect(r.entityLockup).not.toHaveStyle({ borderStyle: "solid" });
+  });
+
+  it("can be bordered", async () => {
+    // Given a bordered lockup
+    // When rendered
+    const r = await render(<EntityLockup bordered imgSrc="fridge.jpeg" title="Refrigerator" />);
+    // Then it has a rounded border and is still a container for the compact layout
+    expect(r.entityLockup).toHaveStyle({
+      borderStyle: "solid",
+      borderWidth: "1px",
+      borderRadius: "8px",
+      containerType: "inline-size",
+    });
+  });
+
   it("is a container for the compact layout", async () => {
     // Given a lockup
     // When rendered
