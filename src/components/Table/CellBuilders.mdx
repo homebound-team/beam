@@ -17,7 +17,7 @@ Cell builders return a `GridCellContent` for a column's `data`, so the same kind
 const columns: GridColumn<Row>[] = [
   column<Row>({
     header: "Plan",
-    data: ({ name, photoUrl, productType }) => lockupCell({ imgSrc: photoUrl, title: name, description: productType }),
+    data: ({ name, photoUrl, productType }) => lockupCell({ imgSrc: photoUrl, title: name }, { subText: productType }),
   }),
   column<Row>({ header: "Owner", data: ({ owner }) => avatarCell(owner) }),
   column<Row>({ header: "Rooms", data: ({ rooms }) => tagsCell(rooms) }),
@@ -41,8 +41,8 @@ const columns: GridColumn<Row>[] = [
         <code>lockupCell</code>
       </td>
       <td>
-        Identifying the row with a photo, title and optional description, e.g. a plan's elevation, name and product
-        type. It's always the table's first column. Without a photo, use a <code>textCell</code>.
+        Identifying the row with a photo and title, e.g. a plan's elevation and name, with its product type as the{" "}
+        <code>subText</code>. It's always the table's first column. Without a photo, use a <code>textCell</code>.
       </td>
       <td>
         <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=4881-4645">Photo + Text</a>
@@ -172,6 +172,15 @@ Every builder's last argument takes the common options, passed straight through 
     </tr>
     <tr>
       <td>
+        <code>subText</code>
+      </td>
+      <td>
+        A second line of smaller, muted text, e.g. a date under a name. <code>avatarCell</code> and{" "}
+        <code>lockupCell</code> put it beside the image, under the title. Avatar groups don't show it.
+      </td>
+    </tr>
+    <tr>
+      <td>
         <code>sticky</code>
       </td>
       <td>
@@ -212,4 +221,4 @@ Every builder's last argument takes the common options, passed straight through 
 
 ## How to use
 
-The **Table QA → Cell Builders** story shows every builder's variants (empty, long text, AI mode, etc.), then every builder side by side, to check they line up on the first line of text.
+The **Playground → GridTable QA → Cell Builders** story shows every builder's variants (empty, long text, AI mode, etc.) and each builder with `subText`, then every builder side by side, to check they line up on the first line of text.

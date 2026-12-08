@@ -6,9 +6,8 @@ import { Button } from "src";
 import { Chips } from "src/components/Chips";
 import { Icon } from "src/components/Icon";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
-import { avatarCell } from "src/components/Table/components/cells/avatarCell";
 import { dateCell } from "src/components/Table/components/cells/dateCell";
-import { lockupCell } from "src/components/Table/components/cells/lockupCell";
+import { avatarCell, lockupCell } from "src/components/Table/components/cells/imageCells";
 import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import { progressCell } from "src/components/Table/components/cells/progressCell";
 import { tagsCell } from "src/components/Table/components/cells/tagsCell";
@@ -979,7 +978,7 @@ const kitchen = "Kitchen remodel";
 type CellAlignmentRows = SimpleHeaderAndData<{ id: string; text: string }>;
 const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
   // First, since a lockup usually identifies the row.
-  column<CellAlignmentRows>({ header: "lockupCell", data: () => lockupCell(kendall) }),
+  column<CellAlignmentRows>({ header: "lockupCell", data: () => lockupCell(kendall, singleFamily) }),
   column<CellAlignmentRows>({ header: "textCell", data: ({ text }) => textCell(text) }),
   column<CellAlignmentRows>({
     header: "textCell (status, link, icon)",
@@ -1170,15 +1169,16 @@ const subTextVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   },
 ];
 
-const kendall = { imgSrc: "plan-exterior.png", title: "The Kendall", description: "Single Family" };
+const kendall = { imgSrc: "plan-exterior.png", title: "The Kendall" };
+const singleFamily = { subText: "Single Family" };
 const lockupCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
-  { variant: "Title and description", cell: () => lockupCell(kendall) },
-  { variant: "Title only", cell: () => lockupCell({ imgSrc: kendall.imgSrc, title: kendall.title }) },
-  { variant: "Long text", cell: () => lockupCell({ ...kendall, title: longText, description: longText }) },
-  { variant: "No image", cell: () => lockupCell({ title: kendall.title, description: kendall.description }) },
-  { variant: "Broken image", cell: () => lockupCell({ ...kendall, imgSrc: "missing.png" }) },
-  { variant: "Empty", cell: () => lockupCell(null) },
-  { variant: "AI mode", cell: () => lockupCell(kendall, { aiMode: true }) },
+  { variant: "Title and subText", cell: () => lockupCell(kendall, singleFamily) },
+  { variant: "Title only", cell: () => lockupCell(kendall) },
+  { variant: "Long text", cell: () => lockupCell({ ...kendall, title: longText }, { subText: longText }) },
+  { variant: "No image", cell: () => lockupCell({ title: kendall.title }, singleFamily) },
+  { variant: "Broken image", cell: () => lockupCell({ ...kendall, imgSrc: "missing.png" }, singleFamily) },
+  { variant: "Empty", cell: () => lockupCell(null, singleFamily) },
+  { variant: "AI mode", cell: () => lockupCell(kendall, { aiMode: true, ...singleFamily }) },
 ];
 
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [

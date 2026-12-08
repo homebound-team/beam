@@ -1,4 +1,10 @@
-import { avatarCell, type AvatarCellAvatar } from "src/components/Table/components/cells/avatarCell";
+import { fireEvent } from "@testing-library/react";
+import {
+  avatarCell,
+  type AvatarCellAvatar,
+  lockupCell,
+  type LockupCellLockup,
+} from "src/components/Table/components/cells/imageCells";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
 import type { GridColumn } from "src/components/Table/types";
@@ -95,6 +101,76 @@ describe("avatarCell", () => {
   });
 });
 
+describe("lockupCell", () => {
+  it("puts subText under the title, beside the photo", async () => {
+    // Given a row with a photo, title and subText
+    const rows = lockupRowsWith({ imgSrc: "/kendall.png", title: "The Kendall" }, "Single Family");
+    // When rendered
+    const r = await render(<GridTable columns={lockupColumns} rows={rows} />);
+    // Then the cell shows the photo, and the subText once, in the same column as the title
+    expect(cell(r, 1, 0).querySelector("img")).toHaveAttribute("src", "/kendall.png");
+    expect(cell(r, 1, 0)).toHaveTextContent(/^The KendallSingle Family$/);
+    expect(r.getByText("Single Family").parentElement).toBe(r.getByText("The Kendall").parentElement);
+  });
+
+  it("renders just the title when there's no subText", async () => {
+    // Given a row with no subText
+    const rows = lockupRowsWith({ imgSrc: "/kendall.png", title: "The Kendall" });
+    // When rendered
+    const r = await render(<GridTable columns={lockupColumns} rows={rows} />);
+    // Then the cell shows only the title
+    expect(cell(r, 1, 0)).toHaveTextContent(/^The Kendall$/);
+  });
+
+  it("shows a placeholder when there's no image", async () => {
+    // Given a row with no image
+    const rows = lockupRowsWith({ title: "The Kendall" });
+    // When rendered
+    const r = await render(<GridTable columns={lockupColumns} rows={rows} />);
+    // Then the cell shows the placeholder instead of a photo
+    expect(cell(r, 1, 0).querySelector("[data-icon=image]")).toBeInTheDocument();
+    expect(cell(r, 1, 0).querySelector("img")).toBeNull();
+  });
+
+  it("shows a placeholder when the image fails to load", async () => {
+    // Given a row whose image is broken
+    const rows = lockupRowsWith({ imgSrc: "/missing.png", title: "The Kendall" });
+    const r = await render(<GridTable columns={lockupColumns} rows={rows} />);
+    // When the image fails to load
+    fireEvent.error(cell(r, 1, 0).querySelector("img")!);
+    // Then the cell swaps it for the placeholder
+    expect(cell(r, 1, 0).querySelector("[data-icon=image]")).toBeInTheDocument();
+    expect(cell(r, 1, 0).querySelector("img")).toBeNull();
+  });
+
+  it("uses the title as the cell's value", () => {
+    // When building a lockup cell
+    const content = lockupCell({ imgSrc: "/kendall.png", title: "The Kendall" });
+    // Then the title drives sorting, filtering and CSV
+    expect(content.value).toBe("The Kendall");
+  });
+
+  it("shows the table's empty cell when there's no lockup", async () => {
+    // Given a row with no lockup
+    const rows = lockupRowsWith(null);
+    // When rendered
+    const r = await render(<GridTable columns={lockupColumns} rows={rows} />);
+    // Then the cell shows "-", no photo, and has no value to sort on
+    expect(cell(r, 1, 0)).toHaveTextContent(/^-$/);
+    expect(cell(r, 1, 0).querySelector("img")).toBeNull();
+    expect(lockupCell(undefined).value).toBeUndefined();
+  });
+
+  it("passes the common options through to the cell", () => {
+    // Given the common options
+    const opts = { aiMode: true, sticky: "left", colspan: 2, tooltip: "Tip", css: Css.bgRed100.$ } as const;
+    // When building a lockup cell with them
+    const content = lockupCell({ imgSrc: "/kendall.png", title: "The Kendall" }, opts);
+    // Then the cell keeps them
+    expect(content).toMatchObject(opts);
+  });
+});
+
 type Data = { avatars: AvatarCellAvatar | AvatarCellAvatar[] | null };
 type Row = SimpleHeaderAndData<Data>;
 
@@ -106,4 +182,15 @@ function rowsWith(avatars: Data["avatars"]): GridDataRow<Row>[] {
 
 function people(count: number): AvatarCellAvatar[] {
   return zeroTo(count).map((i) => ({ name: `Person ${i}` }));
+}
+
+type LockupData = { lockup: LockupCellLockup | null; subText?: string };
+type LockupRow = SimpleHeaderAndData<LockupData>;
+
+const lockupColumns: GridColumn<LockupRow>[] = [
+  { header: "Plan", data: ({ lockup, subText }) => lockupCell(lockup, { subText }) },
+];
+
+function lockupRowsWith(lockup: LockupData["lockup"], subText?: string): GridDataRow<LockupRow>[] {
+  return [simpleHeader, { kind: "data", id: "1", data: { lockup, subText } }];
 }
