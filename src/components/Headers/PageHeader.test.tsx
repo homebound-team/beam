@@ -79,6 +79,30 @@ describe("PageHeader", () => {
     expect(r.query.verticalDots).toBeNull();
   });
 
+  it("renders a status tag after the title", async () => {
+    // Given a PageHeader with a status tag and actions
+    // When rendered
+    const r = await render(
+      <PageHeader
+        title="Documents"
+        tag={{ kind: "status", text: "Active", type: "info" }}
+        actions={[{ label: "Upload", onClick: noop }]}
+      />,
+    );
+    // Then the tag follows the title and sits outside the actions slot
+    expect(r.header_title.compareDocumentPosition(r.header_tag)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(r.header_tag).toHaveTextContent("Active");
+    expect(r.header_actions).not.toContainElement(r.header_tag);
+  });
+
+  it("omits the tag when none is provided", async () => {
+    // Given a PageHeader without a tag
+    // When rendered
+    const r = await render(<PageHeader title="Documents" />);
+    // Then no tag is rendered
+    expect(r.query.header_tag).toBeNull();
+  });
+
   it("hides AutoSaveIndicator while idle", async () => {
     // Given a PageHeader with no in-flight auto-save
     // When rendered

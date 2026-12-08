@@ -2,7 +2,7 @@ import { BaseHeader, type BaseHeaderProps } from "src/components/Headers/BaseHea
 import { StepperTabs, type StepperTabsProps } from "src/components/StepperTabs/StepperTabs";
 import { useTestIds } from "src/utils/useTestIds";
 
-export type WorkflowHeaderProps = Omit<BaseHeaderProps, "bottomSlot"> & {
+export type WorkflowHeaderProps = Omit<BaseHeaderProps, "bottomSlot" | "tag"> & {
   /** Omit on focused-form pages — the header then has no step strip. */
   stepperTabs?: StepperTabsProps;
 };

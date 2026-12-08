@@ -157,6 +157,25 @@ export function WithTabs() {
   );
 }
 
+/** `tag` sits 16px after the title: a status `Tag` with `kind: "status"`, otherwise a `ContextTag`. */
+export function WithTag() {
+  return (
+    <LabeledExamples
+      direction="column"
+      examples={[
+        {
+          label: "Status tag",
+          children: <PageHeader title="Product Changes" tag={{ kind: "status", text: "Active", type: "info" }} />,
+        },
+        {
+          label: "Context tag",
+          children: <PageHeader title="Trade Partners" tag={{ icon: "wrench", text: "Labor" }} />,
+        },
+      ]}
+    />
+  );
+}
+
 export function WithBreadcrumbs() {
   const breadcrumbs: Breadcrumb[] = [
     { label: "Test 1", href: "" },
