@@ -31,6 +31,7 @@ import { useGroupBy } from "src/hooks/useGroupBy";
 import { useSessionStorage } from "src/hooks/useSessionStorage";
 import { useContentInsetHandled } from "src/layouts/ContentInsetContext";
 import { useTestIds } from "src/utils/useTestIds";
+import { useDebouncedCallback } from "use-debounce";
 import { StringParam, useQueryParams } from "use-query-params";
 
 // GridTableLayout-specific query props extend the shared base with display extras.
@@ -181,9 +182,8 @@ function GridTableLayoutComponent<
   const visibleColumnsStorageKey = layoutState?.persistedColumnsStorageKey;
 
   const filterSearchProps = useMemo(
-    () =>
-      layoutState?.search ? { value: layoutState.searchString, onSearch: layoutState.setSearchString } : undefined,
-    [layoutState?.search, layoutState?.searchString, layoutState?.setSearchString],
+    () => (layoutState?.search ? { value: layoutState.searchText, onChange: layoutState.setSearchText } : undefined),
+    [layoutState?.search, layoutState?.searchText, layoutState?.setSearchText],
   );
 
   const scrollToTopRef = useRef<(() => void) | undefined>(undefined);
@@ -341,14 +341,34 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
   // A modal table must not read or write the page's `search` query param.
   const syncsQueryString = !!search && !inModal;
   const [{ search: searchParam }, setQueryParams] = useQueryParams({ search: StringParam });
-  const [searchString, setSearchStringState] = useState<string | undefined>(syncsQueryString ? searchParam || "" : "");
-  // Mirrored to `?search=` however it's set, so a reload restores what the table and search box show
-  const setSearchString = useCallback(
+  const initialSearch = syncsQueryString ? searchParam || "" : "";
+  // What the search box shows. Typing reaches `searchString` 300ms after the last keystroke.
+  const [searchText, setSearchTextState] = useState(initialSearch);
+  const [searchString, setSearchStringState] = useState<string | undefined>(initialSearch);
+  // Mirrored to `?search=`, so a reload restores the search
+  const applySearch = useCallback(
     (value: string | undefined) => {
       setSearchStringState(value);
       if (syncsQueryString) setQueryParams({ search: value || undefined }, "replaceIn");
     },
     [syncsQueryString, setQueryParams],
+  );
+  const applySearchDebounced = useDebouncedCallback(applySearch, 300);
+  const setSearchText = useCallback(
+    (value: string) => {
+      setSearchTextState(value);
+      applySearchDebounced(value);
+    },
+    [applySearchDebounced],
+  );
+  // Applies at once and drops typing that hasn't searched yet, e.g. for a "clear filters" outside the layout
+  const setSearchString = useCallback(
+    (value: string | undefined) => {
+      applySearchDebounced.cancel();
+      setSearchTextState(value ?? "");
+      applySearch(value);
+    },
+    [applySearchDebounced, applySearch],
   );
 
   const columnsFallback = "unset-columns";
@@ -368,6 +388,8 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
     filter,
     setFilter,
     filterDefs: filterProps?.filterDefs,
+    searchText,
+    setSearchText,
     searchString,
     setSearchString,
     search,

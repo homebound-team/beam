@@ -1803,10 +1803,25 @@ describe("GridTableLayout", () => {
       expect(new Set(searchStrings)).toEqual(new Set(["alpha"]));
     });
 
+    it("writes the typed search to the search query param", async () => {
+      // Given a page with no search yet
+      const r = await render(
+        <TestPage
+          layoutStateProps={{ search: "client" }}
+          tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
+        />,
+        withRouter(),
+      );
+      // When the user types
+      await typeAndWait(r.search, "beta");
+      // Then the page query param holds the search, so a reload restores it
+      expect(r.locationSearch.textContent).toBe("?search=beta");
+    });
+
     it("empties the search box when the search is cleared from outside the layout", async () => {
       // Given a page searching for "alpha"
       const r = await render(
-        <OutsideClearWrapper
+        <TestPage
           layoutStateProps={{ search: "client" }}
           tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
         />,
@@ -1817,7 +1832,7 @@ describe("GridTableLayout", () => {
       click(r.outsideClear);
       // Then the search box empties and the page drops the search query param
       expect(r.search).toHaveValue("");
-      expect(r.locationSearch).not.toHaveTextContent("search=");
+      expect(r.locationSearch).toBeEmptyDOMElement();
       // And every row shows
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
@@ -1831,13 +1846,13 @@ describe("GridTableLayout", () => {
     });
 
     it("drops typing that hasn't searched yet when the search is cleared from outside the layout", async () => {
-      // Given a page searching for "alpha", and newer typing whose debounced search hasn't run
+      // Given a page with no search yet, and typing whose debounced search hasn't run
       const r = await render(
-        <OutsideClearWrapper
+        <TestPage
           layoutStateProps={{ search: "client" }}
           tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
         />,
-        withRouter("/?search=alpha"),
+        withRouter(),
       );
       type(r.search, "beta");
       // When something outside the layout clears the filters
@@ -1845,7 +1860,7 @@ describe("GridTableLayout", () => {
       // Then the typed text never searches, even after the debounce would have run
       await wait();
       expect(r.search).toHaveValue("");
-      expect(r.locationSearch).not.toHaveTextContent("search=");
+      expect(r.locationSearch).toBeEmptyDOMElement();
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
         | Name  | Value | Action  |
@@ -1866,7 +1881,7 @@ describe("GridTableLayout", () => {
             layoutStateProps={{ search: "client" }}
             tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
           />
-          <SearchLocation />
+          <TestSearchLocation />
         </ModalProvider>,
         withRouter("/?search=alpha"),
       );
@@ -1884,7 +1899,7 @@ describe("GridTableLayout", () => {
       // When the user types
       await typeAndWait(r.search, "beta");
       // Then the page query param is unchanged
-      expect(r.locationSearch).toHaveTextContent("search=alpha");
+      expect(r.locationSearch.textContent).toBe("?search=alpha");
     });
   });
 });
@@ -1916,19 +1931,19 @@ function TestWrapper(props: TestWrapperProps) {
   return <GridTableLayoutComponent {...props} layoutState={layoutState} />;
 }
 
-/** The layout plus a clear button outside it, and the page's query string. */
-function OutsideClearWrapper(props: TestWrapperProps) {
+/** The layout on a page, with a clear button outside it and the page's query string. */
+function TestPage(props: TestWrapperProps) {
   const layoutState = useGridTableLayoutState(props.layoutStateProps);
   return (
     <>
       <Button label="Clear" onClick={() => layoutState.clearFilters()} data-testid="outsideClear" />
       <GridTableLayoutComponent {...props} layoutState={layoutState} />
-      <SearchLocation />
+      <TestSearchLocation />
     </>
   );
 }
 
-function SearchLocation() {
+function TestSearchLocation() {
   const { search } = useLocation();
   return <div data-testid="locationSearch">{search}</div>;
 }

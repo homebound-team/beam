@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { BulkActionButton } from "src/components/BulkActionButton/BulkActionButton";
 import { Button } from "src/components/Button";
 import { ButtonGroup, type ButtonGroupButton } from "src/components/ButtonGroup";
@@ -25,15 +25,13 @@ import { useDocumentScrollLayout } from "src/layouts/DocumentScrollLayoutContext
 import { pageContentPaddingX } from "src/layouts/layoutSpacing";
 import { maybeCall, pluralize } from "src/utils/helpers";
 import { useTestIds } from "src/utils/useTestIds";
-import { useDebouncedCallback } from "use-debounce";
 import { buildFilterControls, buildFilterImpls, FilterPanel, getFilterPills } from "./FilterPanel";
 import { GroupByField, type GroupByFieldProps } from "./GroupByField";
 import { useToolbarCompact } from "./useToolbarCompact";
 
 export type SearchBoxProps = {
-  /** The current search. The box shows it whenever it changes from outside the box. */
-  value?: string;
-  onSearch: (filter: string) => void;
+  value: string;
+  onChange: (value: string) => void;
 };
 
 export type GridTableBulkCta<R extends Kinded> = {
@@ -124,22 +122,6 @@ function GridTableLayoutActionsComponent<
   const [showSearch, setShowSearch] = useState(false);
   const [showFilters, setShowFilters] = useState(defaultFiltersExpanded);
 
-  const search = searchProps?.value ?? "";
-  const [searchValue, setSearchValue] = useState(search);
-  // The search this box last sent, so getting it back as `value` isn't mistaken for a change from outside
-  const sentSearchRef = useRef(search);
-  const handleSearchDebounced = useDebouncedCallback((value: string) => {
-    sentSearchRef.current = value;
-    searchProps?.onSearch(value);
-  }, 300);
-  // A search changed outside the box (e.g. a "clear filters" elsewhere on the page) replaces what's typed
-  useEffect(() => {
-    if (search === sentSearchRef.current) return;
-    sentSearchRef.current = search;
-    handleSearchDebounced.cancel();
-    setSearchValue(search);
-  }, [search, handleSearchDebounced]);
-
   const hasSearch = !!searchProps;
   const filterCount = Object.keys(filterDefs ?? {}).length;
   const hasGroupBy = !!groupBy;
@@ -160,15 +142,12 @@ function GridTableLayoutActionsComponent<
   // In the mobile format the toggle moves to the top of the columns menu, unless there's no columns menu to hold it
   const viewModeToggleInColumnsMenu = !!viewModeToggle?.length && sm && showEditColumns;
 
-  const searchTextField = (
+  const searchTextField = searchProps && (
     <TextField
       label="Search"
       labelStyle="hidden"
-      value={searchValue}
-      onChange={(v) => {
-        setSearchValue(v ?? "");
-        handleSearchDebounced(v ?? "");
-      }}
+      value={searchProps.value}
+      onChange={(v) => searchProps.onChange(v ?? "")}
       placeholder="Search"
       clearable
       fullWidth
@@ -195,7 +174,7 @@ function GridTableLayoutActionsComponent<
           {sm && hasSearch && (
             <IconButton
               variant="outline"
-              icon={searchValue ? "searchBadged" : "search"}
+              icon={searchProps?.value ? "searchBadged" : "search"}
               label="Search"
               onClick={() => setShowSearch(!showSearch)}
               active={showSearch}
