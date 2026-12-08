@@ -71,7 +71,8 @@ export function avatarCell(
 
 /**
  * Builds a body cell with a small photo beside a semibold title, e.g. a plan's elevation photo and name, with any
- * `subText` (e.g. the plan's product type) under the title. It identifies the row, so it's usually the table's first
+ * `subText` (e.g. the plan's product type) under the title. Unlike other cells, the `subText` is regular text at the
+ * cell's size, not smaller and muted. It identifies the row, so it's usually the table's first
  * column.
  *
  * - `null` and `undefined` render the table's `emptyCell` ("-").
@@ -92,7 +93,7 @@ export function lockupCell(lockup: LockupCellLockup | null | undefined, opts: Ce
         image={<Photo key={imgSrc} src={imgSrc} />}
         title={title}
         subText={subText}
-        bold
+        lockup
       />
     ),
     value: title,
@@ -103,8 +104,8 @@ type ImageCellLayoutProps = {
   image: ReactNode;
   title: string;
   subText?: ReactNode;
-  /** Sets the title in semibold. */
-  bold?: boolean;
+  /** `lockupCell`'s styling: a semibold title, and `subText` in the cell's typography rather than smaller and muted. */
+  lockup?: boolean;
 };
 
 /**
@@ -117,7 +118,7 @@ type ImageCellLayoutProps = {
  * Renders the text itself rather than using e.g. `Avatar`'s `showName`, which has its own typography and doesn't wrap
  * or clamp. This way it matches the cell's typography, like a `textCell`.
  */
-function ImageCellLayout({ image, title, subText, bold }: ImageCellLayoutProps) {
+function ImageCellLayout({ image, title, subText, lockup }: ImageCellLayoutProps) {
   const { wrap } = usePresentationContext();
   const fixed = wrap === false;
   const lineCss = Css.mw0.if(fixed).lineClamp1.wbba.else.ovwa.$;
@@ -126,12 +127,12 @@ function ImageCellLayout({ image, title, subText, bold }: ImageCellLayoutProps) 
     <span css={Css.df.gap1.mw0.maxw100.$}>
       {hasSubText ? <span css={Css.fs0.df.asc.$}>{image}</span> : <CenterOnFirstLine>{image}</CenterOnFirstLine>}
       <span css={Css.df.fdc.mw0.$}>
-        <span css={{ ...Css.if(!!bold).fw6.$, ...lineCss }} title={fixed ? title : undefined}>
+        <span css={{ ...Css.if(!!lockup).fw6.$, ...lineCss }} title={fixed ? title : undefined}>
           {title}
         </span>
         {hasSubText && (
           <span
-            css={{ ...Css.xs.color(Tokens.OnSurfaceMuted).$, ...lineCss }}
+            css={{ ...Css.if(!lockup).xs.color(Tokens.OnSurfaceMuted).$, ...lineCss }}
             title={fixed && typeof subText === "string" ? subText : undefined}
           >
             {subText}
