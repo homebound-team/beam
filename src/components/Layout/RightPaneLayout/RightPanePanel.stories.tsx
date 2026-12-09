@@ -13,10 +13,7 @@ export default {
   decorators: [withBeamDecorator],
 } satisfies Meta;
 
-/**
- * Side Panel footer variations. Frames shrink with the viewport; the 380px one compacts `Delete (3)` to `(3)`.
- * The first frame's long body scrolls under a pinned footer, even with a visually hidden input at the end.
- */
+/** Side Panel footer variations. Frames shrink with the viewport; the 380px one compacts `Delete (3)` to `(3)`. */
 export function FooterVariations() {
   return (
     <div css={Css.df.fdc.gap3.$}>
