@@ -13,7 +13,10 @@ export default {
   decorators: [withBeamDecorator],
 } satisfies Meta;
 
-/** Side Panel footer variations. Frames shrink with the viewport; the 380px one compacts `Delete (3)` to `(3)`. */
+/**
+ * Side Panel footer variations. Frames shrink with the viewport; the 380px one compacts `Delete (3)` to `(3)`.
+ * The first frame's long body scrolls under a pinned footer, even with a visually hidden input at the end.
+ */
 export function FooterVariations() {
   return (
     <div css={Css.df.fdc.gap3.$}>
@@ -87,55 +90,39 @@ export function HeaderVariations() {
   );
 }
 
-/**
- * A long body that ends with a select card. The card's react-aria input is visually hidden with absolute positioning.
- * The frame scrolls like the real pane does, so the footer should stay at the bottom and the frame should never scroll.
- */
-export function LongBodyWithSelectCard() {
-  return (
-    <PanelFrame
-      title="Install Doors & Trim"
-      secondaryAction={createCancel()}
-      primaryAction={{ label: "Save", onClick: action("save") }}
-    >
-      {zeroTo(30).map((i) => (
-        <p key={i} css={Css.sm.color(Tokens.OnSurfaceMuted).mb1.$}>
-          Body row {i + 1}
-        </p>
-      ))}
-      <MultiSelectCardGroup
-        label="Pin Date"
-        labelStyle="hidden"
-        view="list"
-        options={[{ label: "Pin Date", description: "This task won't be moved by schedule changes.", value: "pin" }]}
-        values={[]}
-        onChange={action("change")}
-      />
-    </PanelFrame>
-  );
-}
-
 function PanelFrame(
   props: Omit<RightPanePanelProps, "children"> & {
-    children?: ReactNode;
     width?: number;
     height?: number;
     longBody?: boolean;
     banner?: ReactNode;
   },
 ) {
-  const { width = 450, height = 480, longBody = false, banner, children, ...panelProps } = props;
+  const { width = 450, height = 480, longBody = false, banner, ...panelProps } = props;
   return (
     // `oya` matches the real pane's scroller, `rightPaneContent`
     <div css={Css.w100.maxwPx(width).hPx(height).oya.bl.bt.bc(Tokens.SurfaceSeparator).bgColor(Tokens.Surface).$}>
       <RightPanePanel {...panelProps}>
         {banner && <RightPaneBanner>{banner}</RightPaneBanner>}
-        {children ??
-          zeroTo(longBody ? 30 : 3).map((i) => (
-            <p key={i} css={Css.sm.color(Tokens.OnSurfaceMuted).mb1.$}>
-              Body row {i + 1}
-            </p>
-          ))}
+        {zeroTo(longBody ? 30 : 3).map((i) => (
+          <p key={i} css={Css.sm.color(Tokens.OnSurfaceMuted).mb1.$}>
+            Body row {i + 1}
+          </p>
+        ))}
+        {/* The card's react-aria input and the hidden label are absolutely positioned. They must stay inside
+            the body's scroll, so the frame never scrolls and the footer stays at the bottom. */}
+        {longBody && (
+          <MultiSelectCardGroup
+            label="Pin Date"
+            labelStyle="hidden"
+            view="list"
+            options={[
+              { label: "Pin Date", description: "This task won't be moved by schedule changes.", value: "pin" },
+            ]}
+            values={[]}
+            onChange={action("change")}
+          />
+        )}
       </RightPanePanel>
     </div>
   );
