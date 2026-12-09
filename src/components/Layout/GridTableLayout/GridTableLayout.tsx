@@ -7,7 +7,6 @@ import type { HeaderAction } from "src/components/Headers/HeaderActions";
 import {
   type GridTableBulkCta,
   GridTableLayoutActions,
-  type SearchBoxApi,
 } from "src/components/Layout/GridTableLayout/GridTableLayoutActions";
 import { GridTableLayoutHost } from "src/components/Layout/GridTableLayout/GridTableLayoutHost";
 import { QueryTable, type QueryTableProps } from "src/components/Layout/GridTableLayout/QueryTable";
@@ -33,6 +32,7 @@ import { useGroupBy } from "src/hooks/useGroupBy";
 import { useSessionStorage } from "src/hooks/useSessionStorage";
 import { useContentInsetHandled } from "src/layouts/ContentInsetContext";
 import { useTestIds } from "src/utils/useTestIds";
+import { useDebouncedCallback } from "use-debounce";
 import { StringParam, useQueryParams } from "use-query-params";
 
 // GridTableLayout-specific query props extend the shared base with display extras.
@@ -187,17 +187,14 @@ function GridTableLayoutComponent<
   const visibleColumnsStorageKey = layoutState?.persistedColumnsStorageKey;
 
   const filterSearchProps = useMemo(
-    () => (layoutState?.search ? { onSearch: layoutState.setSearchString } : undefined),
-    [layoutState?.search, layoutState?.setSearchString],
+    () =>
+      layoutState?.search
+        ? { value: layoutState.searchInputValue, onChange: layoutState.setSearchInputValue }
+        : undefined,
+    [layoutState?.search, layoutState?.searchInputValue, layoutState?.setSearchInputValue],
   );
 
-  // Imperative handle into GridTableLayoutActions' search box, so `clearFilters` can reset the search
-  // input directly even when triggered from outside GridTableLayoutActions (e.g. the empty state below).
-  const searchApiRef = useRef<SearchBoxApi | undefined>(undefined);
-  const clearFilters = useCallback(() => {
-    layoutState?.clearFilters();
-    searchApiRef.current?.clear();
-  }, [layoutState]);
+  const clearFilters = useCallback(() => layoutState?.clearFilters(), [layoutState]);
 
   const scrollToTopRef = useRef<(() => void) | undefined>(undefined);
   useScrollToTopOnFilterChange({
@@ -227,7 +224,6 @@ function GridTableLayoutComponent<
       view={view}
       setView={setView}
       clearFilters={clearFilters}
-      searchApi={searchApiRef}
       actions={actions}
       viewModeToggle={viewModeToggle}
       selectionSummary={selectionSummary}
@@ -356,10 +352,33 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
   const groupBy = useGroupBy(maybeGroupBy ?? { none: "none" });
 
   const { inModal } = useModalContext();
-  const [{ search: searchParam }] = useQueryParams({ search: StringParam });
-  // The search box restores its text from the `search` query param, so the initial search string must match it.
-  // A modal table does not read the page's `search` query param, so it must be ignored here.
-  const [searchString, setSearchString] = useState<string | undefined>(search && !inModal ? searchParam || "" : "");
+  // A modal table must not read or write the page's `search` query param.
+  const syncsQueryString = !!search && !inModal;
+  const [{ search: searchParam }, setQueryParams] = useQueryParams({ search: StringParam });
+  const initialSearch = syncsQueryString ? searchParam || "" : "";
+  // What the search box shows. It reaches `searchString` and `?search=` 300ms after the last keystroke.
+  const [searchInputValue, setSearchInputValueState] = useState(initialSearch);
+  const [searchString, setSearchStringState] = useState<string | undefined>(initialSearch);
+  const applySearch = useDebouncedCallback((value: string | undefined) => {
+    setSearchStringState(value);
+    if (syncsQueryString) setQueryParams({ search: value || undefined }, "replaceIn");
+  }, 300);
+  const setSearchInputValue = useCallback(
+    (value: string) => {
+      setSearchInputValueState(value);
+      applySearch(value);
+    },
+    [applySearch],
+  );
+  // Applies at once (`flush`), replacing typing that hasn't searched yet, e.g. a "clear filters" outside the layout
+  const setSearchString = useCallback(
+    (value: string | undefined) => {
+      setSearchInputValueState(value ?? "");
+      applySearch(value);
+      applySearch.flush();
+    },
+    [applySearch],
+  );
 
   const columnsFallback = "unset-columns";
   const [visibleColumnIds, setVisibleColumnIds] = useSessionStorage<string[] | undefined>(
@@ -372,12 +391,14 @@ export function useGridTableLayoutState<F extends Record<string, unknown>>({
   const clearFilters = useCallback(() => {
     setFilter({} as F);
     setSearchString("");
-  }, [setFilter]);
+  }, [setFilter, setSearchString]);
 
   return {
     filter,
     setFilter,
     filterDefs: filterProps?.filterDefs,
+    searchInputValue,
+    setSearchInputValue,
     searchString,
     setSearchString,
     search,
