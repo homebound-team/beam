@@ -59,7 +59,8 @@ export function Tag<X extends Only<Xss<TagXss>, X>>(props: TagProps<X>) {
     },
   });
 
-  const tooltipTitle = !preventTooltip ? (tooltip ?? (isIconOnly || showTooltip ? text : undefined)) : undefined;
+  const tooltipContent = tooltip ?? (isIconOnly || showTooltip ? text : undefined);
+  const tooltipTitle = !preventTooltip ? tooltipContent : undefined;
 
   return maybeTooltip({
     ...tid.tooltip,
