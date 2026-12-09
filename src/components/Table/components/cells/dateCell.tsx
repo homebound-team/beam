@@ -1,6 +1,6 @@
 import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
 import { dateFormats } from "src/inputs/DateFields/utils";
-import type { PlainDate } from "src/types";
+import type { Maybe, PlainDate } from "src/types";
 import { isDefined } from "src/utils/helpers";
 import { formatPlainDate, isPlainDate, jsDateToPlainDate } from "src/utils/plainDate";
 import { Temporal } from "temporal-polyfill";
@@ -14,7 +14,7 @@ import { Temporal } from "temporal-polyfill";
  * - `value` (filtering and CSV) is the formatted text, and `sortValue` is the date, so sorting is chronological.
  */
 export function dateCell(
-  value: Date | PlainDate | Temporal.ZonedDateTime | null | undefined,
+  value: Maybe<Date | PlainDate | Temporal.ZonedDateTime>,
   opts: CellBuilderOpts = {},
 ): GridCellContent {
   if (!isDefined(value) || (value instanceof Date && Number.isNaN(value.getTime()))) {

@@ -1,4 +1,4 @@
-import { memo, type MutableRefObject, useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { BulkActionButton } from "src/components/BulkActionButton/BulkActionButton";
 import { Button } from "src/components/Button";
 import { ButtonGroup, type ButtonGroupButton } from "src/components/ButtonGroup";
@@ -25,18 +25,13 @@ import { useDocumentScrollLayout } from "src/layouts/DocumentScrollLayoutContext
 import { pageContentPaddingX } from "src/layouts/layoutSpacing";
 import { maybeCall, pluralize } from "src/utils/helpers";
 import { useTestIds } from "src/utils/useTestIds";
-import { useDebouncedCallback } from "use-debounce";
-import { StringParam, useQueryParams } from "use-query-params";
 import { buildFilterControls, buildFilterImpls, FilterPanel, getFilterPills } from "./FilterPanel";
 import { GroupByField, type GroupByFieldProps } from "./GroupByField";
 import { useToolbarCompact } from "./useToolbarCompact";
 
 export type SearchBoxProps = {
-  onSearch: (filter: string) => void;
-};
-
-export type SearchBoxApi = {
-  clear: VoidFunction;
+  value: string;
+  onChange: (value: string) => void;
 };
 
 export type GridTableBulkCta<R extends Kinded> = {
@@ -68,7 +63,6 @@ type GridTableLayoutActionsProps<
   view?: TableView;
   setView?: (v: TableView) => void;
   clearFilters?: () => void;
-  searchApi?: MutableRefObject<SearchBoxApi | undefined>;
   actions?: HeaderAction[];
   viewModeToggle?: ButtonGroupButton[];
   /** Shows the selection summary pill while any rows are selected. */
@@ -98,7 +92,6 @@ function GridTableLayoutActionsComponent<
     view,
     setView,
     clearFilters,
-    searchApi,
     actions,
     viewModeToggle,
     selectionSummary = false,
@@ -129,16 +122,6 @@ function GridTableLayoutActionsComponent<
   const [showSearch, setShowSearch] = useState(false);
   const [showFilters, setShowFilters] = useState(defaultFiltersExpanded);
 
-  const [{ search: initialValue }, setQueryParams] = useQueryParams({ search: StringParam });
-  // A modal table must not read or write the page's `search` query param.
-  const [searchValue, setSearchValue] = useState<string>(inModal ? "" : initialValue || "");
-  const handleSearchDebounced = useDebouncedCallback((value: string) => {
-    if (searchProps) {
-      searchProps.onSearch(value);
-      if (!inModal) setQueryParams({ search: value || undefined }, "replaceIn");
-    }
-  }, 300);
-
   const hasSearch = !!searchProps;
   const filterCount = Object.keys(filterDefs ?? {}).length;
   const hasGroupBy = !!groupBy;
@@ -159,33 +142,18 @@ function GridTableLayoutActionsComponent<
   // In the mobile format the toggle moves to the top of the columns menu, unless there's no columns menu to hold it
   const viewModeToggleInColumnsMenu = !!viewModeToggle?.length && sm && showEditColumns;
 
-  const searchTextField = (
+  const searchTextField = searchProps && (
     <TextField
       label="Search"
       labelStyle="hidden"
-      value={searchValue}
-      onChange={(v) => {
-        setSearchValue(v ?? "");
-        handleSearchDebounced(v ?? "");
-      }}
+      value={searchProps.value}
+      onChange={(v) => searchProps.onChange(v ?? "")}
       placeholder="Search"
       clearable
       fullWidth
       startAdornment={<Icon icon="search" color={Tokens.OnSurfaceMuted} />}
     />
   );
-
-  // Construct our SearchBoxApi to give callers (e.g. the empty state's "Clear Filters" button, which
-  // lives outside this component) an imperative way to reset the search box.
-  if (searchApi) {
-    searchApi.current = {
-      clear: () => {
-        handleSearchDebounced.cancel(); // discard any in-flight debounce so it can't reintroduce the stale value
-        setSearchValue("");
-        if (!inModal) setQueryParams({ search: undefined }, "replaceIn");
-      },
-    };
-  }
 
   return (
     <div css={Css.df.fdc.gap1.pt3.pb2.if(view === "card").pb3.$}>
@@ -206,7 +174,7 @@ function GridTableLayoutActionsComponent<
           {sm && hasSearch && (
             <IconButton
               variant="outline"
-              icon={searchValue ? "searchBadged" : "search"}
+              icon={searchProps?.value ? "searchBadged" : "search"}
               label="Search"
               onClick={() => setShowSearch(!showSearch)}
               active={showSearch}

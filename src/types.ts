@@ -14,6 +14,9 @@ export type HasIdIsh<V = string> = { id: V } | { code: V };
 export type HasNameIsh = { name: string } | { displayName: string } | { label: string };
 export type HasIdAndName<V = string> = { id: V; name: string };
 
+/** A value that may be missing, as either `null` or `undefined`, e.g. a nullable GraphQL field. */
+export type Maybe<T> = T | null | undefined;
+
 export type Optional<T, K extends keyof T> = Omit<T, K> & Partial<T>;
 export type CheckFn = () => boolean;
 export type CanCloseCheck = { check: CheckFn; discardText?: string; continueText?: string } | CheckFn;

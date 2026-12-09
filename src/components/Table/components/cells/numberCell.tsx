@@ -3,6 +3,7 @@ import { usePresentationContext } from "src/components/PresentationContext";
 import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
 import { Css, Palette } from "src/Css";
 import type { NumberFieldType } from "src/inputs/NumberField";
+import type { Maybe } from "src/types";
 import { getNumberFactor, getNumberFormatOptions } from "src/utils/numberFormat";
 
 /**
@@ -23,7 +24,7 @@ export type CellDelta = {
 } & (
   | {
       /** The earlier value, in the same units as the cell's value. The delta is hidden when it's missing. */
-      previousValue: number | null | undefined;
+      previousValue: Maybe<number>;
       change?: never;
     }
   | {
@@ -31,7 +32,7 @@ export type CellDelta = {
        * The change itself: in the cell's units (i.e. cents) for `format: "value"`, or a whole percent (`8` for 8%) for
        * `format: "percent"`. The delta is hidden when it's missing.
        */
-      change: number | null | undefined;
+      change: Maybe<number>;
       previousValue?: never;
     }
 );
@@ -58,7 +59,7 @@ export type PercentCellOpts = DeltaCellOpts;
  * - `null`, `undefined` and `NaN` render the table's `emptyCell` ("-").
  * - `value` (filtering and CSV) is the formatted text, and `sortValue` is the number, so sorting is numeric.
  */
-export function numberCell(value: number | null | undefined, opts: NumberCellOpts = {}): GridCellContent {
+export function numberCell(value: Maybe<number>, opts: NumberCellOpts = {}): GridCellContent {
   return buildNumberCell(value, opts, numberFormatters, "left");
 }
 
@@ -68,7 +69,7 @@ export function numberCell(value: number | null | undefined, opts: NumberCellOpt
  * Behaves like `numberCell`, except it's always right-aligned and can show a `delta`. A `"value"` delta is also in
  * cents, and shows as i.e. `$12.00 ↑`. The delta is hidden for an empty value, and is never sorted on.
  */
-export function priceCell(valueInCents: number | null | undefined, opts: PriceCellOpts = {}): GridCellContent {
+export function priceCell(valueInCents: Maybe<number>, opts: PriceCellOpts = {}): GridCellContent {
   return buildNumberCell(valueInCents, opts, priceFormatters, "right");
 }
 
@@ -78,7 +79,7 @@ export function priceCell(valueInCents: number | null | undefined, opts: PriceCe
  * Behaves like `numberCell`, except it's always right-aligned and can show a `delta`. A `"value"` delta is also a
  * whole percent, and shows as i.e. `2% ↑`. The delta is hidden for an empty value, and is never sorted on.
  */
-export function percentCell(percent: number | null | undefined, opts: PercentCellOpts = {}): GridCellContent {
+export function percentCell(percent: Maybe<number>, opts: PercentCellOpts = {}): GridCellContent {
   return buildNumberCell(percent, opts, percentFormatters, "right");
 }
 
@@ -105,7 +106,7 @@ const percentFormatters = formattersFor("percent");
 
 /** The empty check, formatting, sort value and (for price and percent) delta shared by the number cells. */
 function buildNumberCell(
-  value: number | null | undefined,
+  value: Maybe<number>,
   opts: DeltaCellOpts,
   formatters: Formatters,
   alignment: "left" | "right",
@@ -146,18 +147,17 @@ function buildNumberCell(
  * `undefined` when there's nothing to compare against, nothing changed, or a percent change from `0`.
  */
 function resolveChange(value: number, delta: CellDelta): number | undefined {
-  const { previousValue, change } = delta;
-  const resolved =
-    previousValue === undefined
-      ? change
-      : isEmpty(previousValue)
-        ? undefined
-        : delta.format === "percent"
-          ? previousValue === 0
-            ? undefined
-            : ((value - previousValue) / Math.abs(previousValue)) * 100
-          : value - previousValue;
+  const { previousValue, change, format } = delta;
+  const resolved = previousValue === undefined ? change : changeFromPrevious(value, previousValue, format);
   return isEmpty(resolved) || resolved === 0 ? undefined : resolved;
+}
+
+/** The change from `previousValue`, or `undefined` when it's missing or a percent change would divide by `0`. */
+function changeFromPrevious(value: number, previousValue: Maybe<number>, format: CellDelta["format"]): Maybe<number> {
+  if (isEmpty(previousValue)) return undefined;
+  if (format !== "percent") return value - previousValue;
+  if (previousValue === 0) return undefined;
+  return ((value - previousValue) / Math.abs(previousValue)) * 100;
 }
 
 /** The unsigned change, since the arrow already shows its direction. */
@@ -166,7 +166,7 @@ function formatChange(change: number, delta: CellDelta, formatters: Formatters):
   return value.format(Math.abs(change) / factor);
 }
 
-function isEmpty(value: number | null | undefined): value is null | undefined {
+function isEmpty(value: Maybe<number>): value is null | undefined {
   return value === null || value === undefined || Number.isNaN(value);
 }
 

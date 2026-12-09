@@ -51,7 +51,7 @@ export function AllFeatures() {
   const [viewMode, setViewMode] = useState<ViewMode>("cost");
   return (
     <GridTableLayoutActions
-      searchProps={{ onSearch: () => {} }}
+      searchProps={{ value: "", onChange: () => {} }}
       filterDefs={filterDefs}
       filter={filter}
       setFilter={setFilter}

@@ -31,7 +31,7 @@ import {
 } from "src/layouts/layoutVars";
 import { setViewport } from "src/tests/viewport";
 import { noop } from "src/utils/helpers";
-import { cell, click, clickAndWait, render, tableSnapshot, typeAndWait, withRouter } from "src/utils/rtl";
+import { cell, click, clickAndWait, render, tableSnapshot, type, typeAndWait, withRouter } from "src/utils/rtl";
 import { vi } from "vitest";
 import {
   GridTableLayout as GridTableLayoutComponent,
@@ -1858,9 +1858,81 @@ describe("GridTableLayout", () => {
       expect(new Set(searchStrings)).toEqual(new Set(["alpha"]));
     });
 
-    it("does not apply the page search query param in a modal", async () => {
+    it("writes the typed search to the search query param", async () => {
+      // Given a page with no search yet
+      const router = withRouter();
+      const r = await render(
+        <TestPage
+          layoutStateProps={{ search: "client" }}
+          tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
+        />,
+        router,
+      );
+      // When the user types
+      await typeAndWait(r.search, "beta");
+      // Then the page query param holds the search, so a reload restores it
+      expect(router.location.search).toBe("?search=beta");
+    });
+
+    it("empties the search box when the search is cleared from outside the layout", async () => {
+      // Given a page searching for "alpha"
+      const router = withRouter("/?search=alpha");
+      const r = await render(
+        <TestPage
+          layoutStateProps={{ search: "client" }}
+          tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
+        />,
+        router,
+      );
+      expect(r.search).toHaveValue("alpha");
+      // When something outside the layout clears the filters, e.g. a toast's action
+      click(r.outsideClear);
+      // Then the search box empties and the page drops the search query param
+      expect(r.search).toHaveValue("");
+      expect(router.location.search).toBe("");
+      // And every row shows
+      expect(tableSnapshot(r)).toMatchInlineSnapshot(`
+        "
+        | Name  | Value | Action  |
+        | ----- | ----- | ------- |
+        | Alpha | 10    | Actions |
+        | Beta  | 20    | Actions |
+        | Gamma | 30    | Actions |
+        "
+      `);
+    });
+
+    it("drops typing that hasn't searched yet when the search is cleared from outside the layout", async () => {
+      // Given a page with no search yet, and typing whose debounced search hasn't run
+      const router = withRouter();
+      const r = await render(
+        <TestPage
+          layoutStateProps={{ search: "client" }}
+          tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
+        />,
+        router,
+      );
+      type(r.search, "beta");
+      // When something outside the layout clears the filters, and the debounce would have run
+      await clickAndWait(r.outsideClear);
+      // Then the typed text never searches
+      expect(r.search).toHaveValue("");
+      expect(router.location.search).toBe("");
+      expect(tableSnapshot(r)).toMatchInlineSnapshot(`
+        "
+        | Name  | Value | Action  |
+        | ----- | ----- | ------- |
+        | Alpha | 10    | Actions |
+        | Beta  | 20    | Actions |
+        | Gamma | 30    | Actions |
+        "
+      `);
+    });
+
+    it("does not read or write the page search query param in a modal", async () => {
       // Given a page search query param but the table is used in a modal
       // When the table is mounted
+      const router = withRouter("/?search=alpha");
       const r = await render(
         <ModalProvider>
           <TestWrapper
@@ -1868,7 +1940,7 @@ describe("GridTableLayout", () => {
             tableProps={{ columns: getColumns(), rows: [simpleHeader, ...getRows()] }}
           />
         </ModalProvider>,
-        withRouter("/?search=alpha"),
+        router,
       );
       // Then the search box is empty and all rows are shown in the table
       expect(r.search).toHaveValue("");
@@ -1881,6 +1953,10 @@ describe("GridTableLayout", () => {
         |  | Gamma | 30    | Actions |  |
         "
       `);
+      // When the user types
+      await typeAndWait(r.search, "beta");
+      // Then the page query param is unchanged
+      expect(router.location.search).toBe("?search=alpha");
     });
   });
 });
@@ -1910,6 +1986,17 @@ type TestWrapperProps = Omit<GridTableLayoutProps<any, Row, any, any>, "layoutSt
 function TestWrapper(props: TestWrapperProps) {
   const layoutState = useGridTableLayoutState(props.layoutStateProps);
   return <GridTableLayoutComponent {...props} layoutState={layoutState} />;
+}
+
+/** The layout on a page, with a clear button outside it. */
+function TestPage(props: TestWrapperProps) {
+  const layoutState = useGridTableLayoutState(props.layoutStateProps);
+  return (
+    <>
+      <Button label="Clear" onClick={() => layoutState.clearFilters()} data-testid="outsideClear" />
+      <GridTableLayoutComponent {...props} layoutState={layoutState} />
+    </>
+  );
 }
 
 function getThreeFilterDefs() {

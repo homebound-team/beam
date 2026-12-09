@@ -5,9 +5,10 @@ import { GridTable } from "src/components/Table/GridTable";
 import type { GridColumn } from "src/components/Table/types";
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { Palette } from "src/Css";
+import type { Maybe } from "src/types";
 import { cell, render } from "src/utils/rtl";
 
-type Data = { count: number | null | undefined };
+type Data = { count: Maybe<number> };
 type Row = SimpleHeaderAndData<Data>;
 
 describe("numberCell", () => {
@@ -253,10 +254,12 @@ describe("priceCell", () => {
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
     // Then none shows a delta
-    [0, 1, 2].forEach((col) => {
-      expect(cell(r, 1, col)).toHaveTextContent(/^\$10\.00$/);
-      expect(cell(r, 1, col).querySelector("svg")).toBeNull();
-    });
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00$/);
+    expect(cell(r, 1, 2)).toHaveTextContent(/^\$10\.00$/);
+    expect(cell(r, 1, 0).querySelector("svg")).toBeNull();
+    expect(cell(r, 1, 1).querySelector("svg")).toBeNull();
+    expect(cell(r, 1, 2).querySelector("svg")).toBeNull();
   });
 
   it("shows a signed change as the value with displayDirection", async () => {

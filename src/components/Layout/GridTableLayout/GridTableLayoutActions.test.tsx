@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useLocation } from "react-router-dom";
 import { checkboxFilter } from "src/components/Filters/CheckboxFilter";
 import { multiFilter } from "src/components/Filters/MultiFilter";
 import type { FilterDefs } from "src/components/Filters/types";
@@ -11,7 +10,6 @@ import type { SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpe
 import { setViewport } from "src/tests/viewport";
 import { noop } from "src/utils/helpers";
 import { click, render, select, withRouter } from "src/utils/rtl";
-import { typeAndWait } from "src/utils/rtlUtils";
 import { vi } from "vitest";
 import { GridTableLayoutActions } from "./GridTableLayoutActions";
 
@@ -19,7 +17,7 @@ describe("GridTableLayoutActions", () => {
   describe("search", () => {
     it("renders the search field when searchProps is provided", async () => {
       // Given searchProps is provided
-      const r = await render(<GridTableLayoutActions searchProps={{ onSearch: vi.fn() }} />, withRouter());
+      const r = await render(<GridTableLayoutActions searchProps={{ value: "", onChange: noop }} />, withRouter());
       // Then the search field is shown
       expect(r.search).toBeInTheDocument();
     });
@@ -29,37 +27,6 @@ describe("GridTableLayoutActions", () => {
       const r = await render(<GridTableLayoutActions />, withRouter());
       // Then the search field is not shown
       expect(r.query.search).not.toBeInTheDocument();
-    });
-
-    it("does not read or write the search query param inside a modal", async () => {
-      // Given a page search param and a table rendered in a modal
-      const onSearch = vi.fn();
-      const r = await render(
-        <ModalProvider>
-          <GridTableLayoutActions searchProps={{ onSearch }} />
-          <SearchLocation />
-        </ModalProvider>,
-        withRouter("/?search=alpha"),
-      );
-      // Then the modal search starts empty and leaves the page param alone
-      expect(r.search).toHaveValue("");
-      expect(r.locationSearch).toHaveTextContent("search=alpha");
-      // When the user types
-      await typeAndWait(r.search, "beta");
-      // Then search runs in memory and the page query param is unchanged
-      expect(onSearch).toHaveBeenCalledWith("beta");
-      expect(r.locationSearch).toHaveTextContent("search=alpha");
-      expect(r.locationSearch.textContent).not.toContain("beta");
-    });
-
-    it("calls onSearch after typing a value", async () => {
-      // Given the search field is rendered
-      const onSearch = vi.fn();
-      const r = await render(<GridTableLayoutActions searchProps={{ onSearch }} />, withRouter());
-      // When the user types a value
-      await typeAndWait(r.search, "alpha");
-      // Then onSearch is called with the typed value
-      expect(onSearch).toHaveBeenCalledWith("alpha");
     });
   });
 
@@ -438,7 +405,7 @@ describe("compact format", () => {
     // When rendering with search, filters, and an action on the right
     const r = await render(
       <GridTableLayoutActions
-        searchProps={{ onSearch: vi.fn() }}
+        searchProps={{ value: "", onChange: noop }}
         filterDefs={createMultiFilterDefs()}
         filter={{}}
         setFilter={vi.fn()}
@@ -459,7 +426,7 @@ describe("compact format", () => {
     // When rendering with only search and filters
     const r = await render(
       <GridTableLayoutActions
-        searchProps={{ onSearch: vi.fn() }}
+        searchProps={{ value: "", onChange: noop }}
         filterDefs={createMultiFilterDefs()}
         filter={{}}
         setFilter={vi.fn()}
@@ -489,11 +456,6 @@ function createSingleFilterDefs(): FilterDefs<SingleFilter> {
   return {
     needsRevision: checkboxFilter({ label: "Needs Revision" }),
   };
-}
-
-function SearchLocation() {
-  const { search } = useLocation();
-  return <div data-testid="locationSearch">{search}</div>;
 }
 
 /** Two filters: few enough to show inline on desktop. */
