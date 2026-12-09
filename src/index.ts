@@ -2,7 +2,7 @@
 export * from "./Css";
 export * from "./css/CssReset";
 export type { BeamColor } from "./colors";
-export type { CheckFn, DateMatcher, DateRange, HasIdAndName, Optional, PlainDate } from "./types";
+export type { CheckFn, DateMatcher, DateRange, HasIdAndName, Maybe, Optional, PlainDate } from "./types";
 // ./components
 export * from "./components/Chip";
 export * from "./components/Chips";
@@ -228,7 +228,7 @@ export type { ProgressCellOpts } from "./components/Table/components/cells/progr
 export { numberCell, percentCell, priceCell } from "./components/Table/components/cells/numberCell";
 export type { CellDelta, PercentCellOpts, PriceCellOpts } from "./components/Table/components/cells/numberCell";
 export { avatarCell, lockupCell } from "./components/Table/components/cells/imageCells";
-export type { AvatarCellAvatar, LockupCellLockup } from "./components/Table/components/cells/imageCells";
+export type { ImageCellItem } from "./components/Table/components/cells/imageCells";
 export { dateCell } from "./components/Table/components/cells/dateCell";
 export { tagsCell } from "./components/Table/components/cells/tagsCell";
 export type { TagsCellOpts, TagsCellSingleTag, TagsCellTag } from "./components/Table/components/cells/tagsCell";

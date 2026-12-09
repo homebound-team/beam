@@ -3,6 +3,7 @@ import { usePresentationContext } from "src/components/PresentationContext";
 import type { GridCellContent } from "src/components/Table/components/cell";
 import { Tag, tagHeightPx, type TagType } from "src/components/Tag";
 import { Css } from "src/Css";
+import type { Maybe } from "src/types";
 import { isDefined } from "src/utils/helpers";
 
 /** One tag in a `tagsCell`: its text, or an object to mark it as AI, e.g. a suggested option. */
@@ -46,9 +47,9 @@ export function tagsCell(tags: TagsCellTag[], opts?: TagsCellOpts): GridCellCont
  * - `null`, `undefined` and `""` render the table's `emptyCell` ("-").
  * - `value` (and so sorting, filtering and CSV) is the tag's text.
  */
-export function tagsCell(tag: TagsCellSingleTag | null | undefined, opts?: TagsCellOpts): GridCellContent;
+export function tagsCell(tag: Maybe<TagsCellSingleTag>, opts?: TagsCellOpts): GridCellContent;
 export function tagsCell(
-  tagOrTags: TagsCellTag[] | TagsCellSingleTag | null | undefined,
+  tagOrTags: Maybe<TagsCellTag[] | TagsCellSingleTag>,
   opts: TagsCellOpts = {},
 ): GridCellContent {
   const tags = Array.isArray(tagOrTags)

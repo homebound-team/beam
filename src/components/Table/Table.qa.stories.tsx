@@ -1169,14 +1169,14 @@ const subTextVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   },
 ];
 
-const kendall = { imgSrc: "plan-exterior.png", title: "The Kendall" };
+const kendall = { src: "plan-exterior.png", name: "The Kendall" };
 const singleFamily = { subText: "Single Family" };
 const lockupCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
-  { variant: "Title and subText", cell: () => lockupCell(kendall, singleFamily) },
-  { variant: "Title only", cell: () => lockupCell(kendall) },
-  { variant: "Long text", cell: () => lockupCell({ ...kendall, title: longText }, { subText: longText }) },
-  { variant: "No image", cell: () => lockupCell({ title: kendall.title }, singleFamily) },
-  { variant: "Broken image", cell: () => lockupCell({ ...kendall, imgSrc: "missing.png" }, singleFamily) },
+  { variant: "Name and subText", cell: () => lockupCell(kendall, singleFamily) },
+  { variant: "Name only", cell: () => lockupCell(kendall) },
+  { variant: "Long text", cell: () => lockupCell({ ...kendall, name: longText }, { subText: longText }) },
+  { variant: "No image", cell: () => lockupCell({ name: kendall.name }, singleFamily) },
+  { variant: "Broken image", cell: () => lockupCell({ ...kendall, src: "missing.png" }, singleFamily) },
   { variant: "Empty", cell: () => lockupCell(null, singleFamily) },
   { variant: "AI mode", cell: () => lockupCell(kendall, { aiMode: true, ...singleFamily }) },
 ];

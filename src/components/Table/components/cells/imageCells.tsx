@@ -6,14 +6,14 @@ import { usePresentationContext } from "src/components/PresentationContext";
 import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
 import { CenterOnFirstLine } from "src/components/Table/components/cells/CenterOnFirstLine";
 import { Css, Tokens } from "src/Css";
+import type { Maybe } from "src/types";
 import { isDefined } from "src/utils/helpers";
 
-export type AvatarCellAvatar = { src?: string; name: string };
-
-export type LockupCellLockup = {
-  /** Thumbnail image URL, e.g. a photo of a home or product. Missing or broken images show a placeholder. */
-  imgSrc?: string;
-  title: string;
+/** One image and the name beside it, e.g. a person for `avatarCell`, or a plan and its photo for `lockupCell`. */
+export type ImageCellItem = {
+  /** Image URL. Missing or broken images fall back to initials (`avatarCell`) or a placeholder (`lockupCell`). */
+  src?: string;
+  name: string;
 };
 
 /**
@@ -25,7 +25,7 @@ export type LockupCellLockup = {
  * - `value` (and so sorting, filtering and CSV) is the names, joined with ", ".
  */
 export function avatarCell(
-  avatars: AvatarCellAvatar | AvatarCellAvatar[] | null | undefined,
+  avatars: Maybe<ImageCellItem | ImageCellItem[]>,
   opts: CellBuilderOpts = {},
 ): GridCellContent {
   const list = !isDefined(avatars) ? [] : Array.isArray(avatars) ? avatars : [avatars];
@@ -70,21 +70,20 @@ export function avatarCell(
 }
 
 /**
- * Builds a body cell with a small photo beside a semibold title, e.g. a plan's elevation photo and name, with any
- * `subText` (e.g. the plan's product type) under the title. It identifies the row, so it's usually the table's first
+ * Builds a body cell with a small photo beside a semibold name, e.g. a plan's elevation photo and name, with any
+ * `subText` (e.g. the plan's product type) under the name. It identifies the row, so it's usually the table's first
  * column.
  *
  * - Unlike other cells, the `subText` is regular text at the cell's size, not smaller and muted. It stays regular in
- *   `aiMode`, which only styles the title.
- *
+ *   `aiMode`, which only styles the name.
  * - `null` and `undefined` render the table's `emptyCell` ("-").
- * - `value` (and so sorting, filtering and CSV) is the title.
+ * - `value` (and so sorting, filtering and CSV) is the name.
  */
-export function lockupCell(lockup: LockupCellLockup | null | undefined, opts: CellBuilderOpts = {}): GridCellContent {
-  if (!isDefined(lockup)) {
+export function lockupCell(item: Maybe<ImageCellItem>, opts: CellBuilderOpts = {}): GridCellContent {
+  if (!isDefined(item)) {
     return { ...opts, content: "" };
   }
-  const { imgSrc, title } = lockup;
+  const { src, name } = item;
   // Like `avatarCell`, `ImageCellLayout` puts the `subText` beside the photo rather than under the whole cell.
   const { subText, ...rest } = opts;
   return {
@@ -92,13 +91,13 @@ export function lockupCell(lockup: LockupCellLockup | null | undefined, opts: Ce
     content: () => (
       <ImageCellLayout
         // Keyed so a new image gets another chance to load after a broken one.
-        image={<Photo key={imgSrc} src={imgSrc} />}
-        title={title}
+        image={<Photo key={src} src={src} />}
+        title={name}
         subText={subText}
         lockup
       />
     ),
-    value: title,
+    value: name,
   };
 }
 
