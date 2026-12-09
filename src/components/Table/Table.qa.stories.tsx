@@ -6,8 +6,8 @@ import { Button } from "src";
 import { Chips } from "src/components/Chips";
 import { Icon } from "src/components/Icon";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
-import { avatarCell } from "src/components/Table/components/cells/avatarCell";
 import { dateCell } from "src/components/Table/components/cells/dateCell";
+import { avatarCell, lockupCell } from "src/components/Table/components/cells/imageCells";
 import { numberCell, percentCell, priceCell } from "src/components/Table/components/cells/numberCell";
 import { progressCell } from "src/components/Table/components/cells/progressCell";
 import { tagsCell } from "src/components/Table/components/cells/tagsCell";
@@ -977,6 +977,8 @@ const kitchen = "Kitchen remodel";
 /** One column per builder. A new builder adds its own column here. */
 type CellAlignmentRows = SimpleHeaderAndData<{ id: string; text: string }>;
 const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
+  // First, since a lockup usually identifies the row.
+  column<CellAlignmentRows>({ header: "lockupCell", data: () => lockupCell(kendall, singleFamily) }),
   column<CellAlignmentRows>({ header: "textCell", data: ({ text }) => textCell(text) }),
   column<CellAlignmentRows>({
     header: "textCell (status, link, icon)",
@@ -1167,6 +1169,18 @@ const subTextVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   },
 ];
 
+const kendall = { src: "plan-exterior.png", name: "The Kendall" };
+const singleFamily = { subText: "Single Family" };
+const lockupCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "Name and subText", cell: () => lockupCell(kendall, singleFamily) },
+  { variant: "Name only", cell: () => lockupCell(kendall) },
+  { variant: "Long text", cell: () => lockupCell({ ...kendall, name: longText }, { subText: longText }) },
+  { variant: "No image", cell: () => lockupCell({ name: kendall.name }, singleFamily) },
+  { variant: "Broken image", cell: () => lockupCell({ ...kendall, src: "missing.png" }, singleFamily) },
+  { variant: "Empty", cell: () => lockupCell(null, singleFamily) },
+  { variant: "AI mode", cell: () => lockupCell(kendall, { aiMode: true, ...singleFamily }) },
+];
+
 const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
   simpleHeader,
   ...Object.entries({
@@ -1179,6 +1193,7 @@ const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
     dateCell: dateCellVariants,
     tagsCell: tagsCellVariants,
     subText: subTextVariants,
+    lockupCell: lockupCellVariants,
   })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),

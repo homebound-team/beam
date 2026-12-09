@@ -83,4 +83,28 @@ describe("Tag", () => {
     // Then text is not transformed to uppercase
     expect(r.tag).not.toHaveStyle({ textTransform: "uppercase" });
   });
+
+  it("renders custom tooltip", async () => {
+    // Given a tag with a custom tooltip
+    const r = await render(<Tag text="Status" tooltip="Custom tooltip" />);
+
+    // Then the custom tooltip is rendered
+    expect(r.tag_tooltip).toHaveAttribute("title", "Custom tooltip");
+  });
+
+  it("custom tooltip overrides iconOnly text tooltip", async () => {
+    // Given an icon-only tag with a custom tooltip
+    const r = await render(<Tag text="Information" icon="infoCircle" iconOnly tooltip="More details" />);
+
+    // Then the custom tooltip is used instead of the text
+    expect(r.tag_tooltip).toHaveAttribute("title", "More details");
+  });
+
+  it("custom tooltip respects preventTooltip", async () => {
+    // Given a tag with a custom tooltip and preventTooltip
+    const r = await render(<Tag text="Status" tooltip="Custom tooltip" preventTooltip />);
+
+    // Then no tooltip wrapper is rendered
+    expect(r.query.tag_tooltip).toBeNull();
+  });
 });

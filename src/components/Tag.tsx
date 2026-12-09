@@ -20,6 +20,8 @@ type TagPropsBase<X> = {
   /** Defaults to "primary". Secondary is intended for use in TagGroup. Bold is a darker fill with white text. */
   variant?: TagVariant;
   xss?: X;
+  /** Custom tooltip content. Overrides the automatic truncation / iconOnly tooltip. */
+  tooltip?: ReactNode;
   /** A tooltip will automatically be displayed if the text is truncated. Set to true to prevent this behavior.
    * @default false */
   preventTooltip?: boolean;
@@ -30,7 +32,17 @@ export type TagProps<X> = TagPropsBase<X> & ({ iconOnly?: false; icon?: IconKey 
 
 /** Tag used for indicating a status */
 export function Tag<X extends Only<Xss<TagXss>, X>>(props: TagProps<X>) {
-  const { text, type, variant = "primary", xss, preventTooltip = false, iconOnly, icon, ...otherProps } = props;
+  const {
+    text,
+    type,
+    variant = "primary",
+    xss,
+    tooltip,
+    preventTooltip = false,
+    iconOnly,
+    icon,
+    ...otherProps
+  } = props;
   const isIconOnly = !!iconOnly && !!icon;
   const isAiStar = icon === "aiStar";
   const isStrikethrough = type === "strikethrough";
@@ -47,7 +59,8 @@ export function Tag<X extends Only<Xss<TagXss>, X>>(props: TagProps<X>) {
     },
   });
 
-  const tooltipTitle = !preventTooltip ? (isIconOnly ? text : showTooltip ? text : undefined) : undefined;
+  const tooltipContent = tooltip ?? (isIconOnly || showTooltip ? text : undefined);
+  const tooltipTitle = !preventTooltip ? tooltipContent : undefined;
 
   return maybeTooltip({
     ...tid.tooltip,
