@@ -3,12 +3,13 @@ import { usePresentationContext } from "src/components/PresentationContext";
 import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
 import { Css, Palette } from "src/Css";
 import type { NumberFieldType } from "src/inputs/NumberField";
+import type { Maybe } from "src/types";
 import { getNumberFactor, getNumberFormatOptions } from "src/utils/numberFormat";
 
 /** Compares a cell's number with an earlier one, e.g. the last revision, and shows the change. */
 export type CellDelta = {
   /** The earlier value, in the same units as the cell's value. The delta is hidden when it's missing. */
-  previousValue: number | null | undefined;
+  previousValue: Maybe<number>;
   /** Whether an increase is good (green) or bad (red). A decrease gets the other color. */
   increaseIsGood: boolean;
 };
@@ -29,7 +30,7 @@ export type PercentCellOpts = DeltaCellOpts;
  * - `null`, `undefined` and `NaN` render the table's `emptyCell` ("-").
  * - `value` (filtering and CSV) is the formatted text, and `sortValue` is the number, so sorting is numeric.
  */
-export function numberCell(value: number | null | undefined, opts: CellBuilderOpts = {}): GridCellContent {
+export function numberCell(value: Maybe<number>, opts: CellBuilderOpts = {}): GridCellContent {
   return buildNumberCell(value, opts, numberFormatters, "left");
 }
 
@@ -39,7 +40,7 @@ export function numberCell(value: number | null | undefined, opts: CellBuilderOp
  * Behaves like `numberCell`, except it's always right-aligned and can show a `delta`. `delta.previousValue` is also in
  * cents, and the change shows as i.e. `+$12.00`. The delta is hidden for an empty value, and is never sorted on.
  */
-export function priceCell(valueInCents: number | null | undefined, opts: PriceCellOpts = {}): GridCellContent {
+export function priceCell(valueInCents: Maybe<number>, opts: PriceCellOpts = {}): GridCellContent {
   return buildNumberCell(valueInCents, opts, priceFormatters, "right");
 }
 
@@ -49,7 +50,7 @@ export function priceCell(valueInCents: number | null | undefined, opts: PriceCe
  * Behaves like `numberCell`, except it's always right-aligned and can show a `delta`. `delta.previousValue` is also a
  * whole percent, and the change shows as i.e. `+2%`. The delta is hidden for an empty value, and is never sorted on.
  */
-export function percentCell(percent: number | null | undefined, opts: PercentCellOpts = {}): GridCellContent {
+export function percentCell(percent: Maybe<number>, opts: PercentCellOpts = {}): GridCellContent {
   return buildNumberCell(percent, opts, percentFormatters, "right");
 }
 
@@ -71,7 +72,7 @@ const percentFormatters = formattersFor("percent");
 
 /** The empty check, formatting, sort value and (for price and percent) delta shared by the number cells. */
 function buildNumberCell(
-  value: number | null | undefined,
+  value: Maybe<number>,
   opts: DeltaCellOpts,
   formatters: Formatters,
   alignment: "left" | "right",

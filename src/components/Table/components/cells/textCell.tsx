@@ -4,6 +4,7 @@ import { cardStatusSlot } from "src/components/Table/cardSlots";
 import type { CellBuilderOpts, GridCellContent } from "src/components/Table/components/cell";
 import { CenterOnFirstLine } from "src/components/Table/components/cells/CenterOnFirstLine";
 import { Css, Palette, Tokens } from "src/Css";
+import type { Maybe } from "src/types";
 import { getButtonOrLink } from "src/utils/getInteractiveElement";
 
 /** Colors for the status dot. A subset of `TagType`, so a status maps onto a card's status tag. */
@@ -30,7 +31,7 @@ export type TextCellOpts = CellBuilderOpts & {
  * - `value` (and so sorting, filtering and CSV) is the text.
  * - A cell with `onClick` is left out of the row's `rowLink` / `onClick`, so links don't nest.
  */
-export function textCell(value: string | null | undefined, opts: TextCellOpts = {}): GridCellContent {
+export function textCell(value: Maybe<string>, opts: TextCellOpts = {}): GridCellContent {
   const { onClick, openInNew, download, status, endIcon, cardSlot, ...common } = opts;
 
   if (value === null || value === undefined || value === "") {
