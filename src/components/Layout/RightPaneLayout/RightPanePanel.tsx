@@ -66,7 +66,9 @@ export function RightPanePanel(props: RightPanePanelProps) {
           {tag && titleEl}
         </div>
         <div ref={setBannerSlot} css={Css.fs0.$} {...tid.banner} />
-        <div css={Css.fg1.mh0.oya.p3.$} {...tid.body}>
+        {/* `relative` makes the body the containing block for absolute descendants, such as react-aria's
+            visually hidden checkbox inputs. Otherwise they escape the body's overflow and scroll the pane. */}
+        <div css={Css.relative.fg1.mh0.oya.p3.$} {...tid.body}>
           {children}
         </div>
         {(deleteAction || secondaryAction || primaryAction) && (

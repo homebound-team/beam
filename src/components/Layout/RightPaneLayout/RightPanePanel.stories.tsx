@@ -2,6 +2,7 @@ import type { Meta } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { AiSlimBanner } from "src/components/AiSlimBanner";
 import { Css, Tokens } from "src/Css";
+import { MultiSelectCardGroup } from "src/inputs/SelectCard/MultiSelectCardGroup";
 import { withBeamDecorator, zeroTo } from "src/utils/sb";
 import { action } from "storybook/actions";
 import { RightPaneBanner, RightPanePanel, type RightPanePanelProps } from "./RightPanePanel";
@@ -86,24 +87,55 @@ export function HeaderVariations() {
   );
 }
 
+/**
+ * A long body that ends with a select card. The card's react-aria input is visually hidden with absolute positioning.
+ * The frame scrolls like the real pane does, so the footer should stay at the bottom and the frame should never scroll.
+ */
+export function LongBodyWithSelectCard() {
+  return (
+    <PanelFrame
+      title="Install Doors & Trim"
+      secondaryAction={createCancel()}
+      primaryAction={{ label: "Save", onClick: action("save") }}
+    >
+      {zeroTo(30).map((i) => (
+        <p key={i} css={Css.sm.color(Tokens.OnSurfaceMuted).mb1.$}>
+          Body row {i + 1}
+        </p>
+      ))}
+      <MultiSelectCardGroup
+        label="Pin Date"
+        labelStyle="hidden"
+        view="list"
+        options={[{ label: "Pin Date", description: "This task won't be moved by schedule changes.", value: "pin" }]}
+        values={[]}
+        onChange={action("change")}
+      />
+    </PanelFrame>
+  );
+}
+
 function PanelFrame(
   props: Omit<RightPanePanelProps, "children"> & {
+    children?: ReactNode;
     width?: number;
     height?: number;
     longBody?: boolean;
     banner?: ReactNode;
   },
 ) {
-  const { width = 450, height = 480, longBody = false, banner, ...panelProps } = props;
+  const { width = 450, height = 480, longBody = false, banner, children, ...panelProps } = props;
   return (
-    <div css={Css.w100.maxwPx(width).hPx(height).bl.bt.bc(Tokens.SurfaceSeparator).bgColor(Tokens.Surface).$}>
+    // `oya` matches the real pane's scroller, `rightPaneContent`
+    <div css={Css.w100.maxwPx(width).hPx(height).oya.bl.bt.bc(Tokens.SurfaceSeparator).bgColor(Tokens.Surface).$}>
       <RightPanePanel {...panelProps}>
         {banner && <RightPaneBanner>{banner}</RightPaneBanner>}
-        {zeroTo(longBody ? 30 : 3).map((i) => (
-          <p key={i} css={Css.sm.color(Tokens.OnSurfaceMuted).mb1.$}>
-            Body row {i + 1}
-          </p>
-        ))}
+        {children ??
+          zeroTo(longBody ? 30 : 3).map((i) => (
+            <p key={i} css={Css.sm.color(Tokens.OnSurfaceMuted).mb1.$}>
+              Body row {i + 1}
+            </p>
+          ))}
       </RightPanePanel>
     </div>
   );
