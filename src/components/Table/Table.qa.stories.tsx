@@ -12,6 +12,7 @@ import { numberCell, percentCell, priceCell } from "src/components/Table/compone
 import { progressCell } from "src/components/Table/components/cells/progressCell";
 import { tagsCell } from "src/components/Table/components/cells/tagsCell";
 import { textCell } from "src/components/Table/components/cells/textCell";
+import { EditColumnsButton } from "src/components/Table/components/EditColumnsButton";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { type GridSortConfig, GridTable, type GridTableProps } from "src/components/Table/GridTable";
 import { useGridTableApi } from "src/components/Table/GridTableApi";
@@ -29,7 +30,7 @@ import {
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { emptyCell } from "src/components/Table/utils/utils";
 import { Tag } from "src/components/Tag";
-import { Css, Palette } from "src/Css";
+import { Css, Palette, type Properties } from "src/Css";
 import { BoundDateField } from "src/forms/BoundDateField";
 import { BoundMenuMultiSelectField } from "src/forms/BoundMenuMultiSelectField";
 import { BoundMenuSelectField } from "src/forms/BoundMenuSelectField";
@@ -940,10 +941,25 @@ type CellBuilderRows = SimpleHeaderAndData<CellBuilderVariant>;
 /**
  * Each cell builder's variants, then every builder side by side to check they line up on the first line of text.
  * Rows link to `/row`, so cells with `onClick` show they stay out of it.
+ *
+ * The alignment table can hide columns to compare just a few builders. "Show content boxes" tints each alignment cell's content box, i.e. inside its padding. Content taller than a line
+ * (avatars, photos, tags) spills out of the tint on purpose: it's centered on the first line and bleeds into the
+ * padding. Content that can grow, like a field, shrinks the cell's padding instead (`fieldCell`), so it stays inside.
  */
 export function CellBuilders() {
   const style = getTableStyles({});
   const rowStyles = { data: { rowLink: () => "/row" } };
+  const [fixed, setFixed] = useState(false);
+  const [sm, setSm] = useState(false);
+  const [showBoxes, setShowBoxes] = useState(false);
+  const alignmentApi = useGridTableApi<CellAlignmentRows>();
+  const alignmentStyle = getTableStyles({ rowHeight: fixed ? "fixed" : "flexible", cellTypography: sm ? "sm" : "xs" });
+  const alignmentColumns = useMemo(() => cellAlignmentColumns(showBoxes), [showBoxes]);
+  const toggles = [
+    { label: "Fixed rows", checked: fixed, onChange: setFixed },
+    { label: "sm cell typography", checked: sm, onChange: setSm },
+    { label: "Show content boxes", checked: showBoxes, onChange: setShowBoxes },
+  ];
   return (
     <>
       <h2 css={Css.mb1.$}>Variants</h2>
@@ -954,9 +970,19 @@ export function CellBuilders() {
         rowStyles={rowStyles}
       />
       <h2 css={Css.mt5.mb1.$}>Alignment</h2>
+      <div css={Css.df.aic.gap3.mb1.$}>
+        <EditColumnsButton api={alignmentApi} columns={alignmentColumns} placement="right" />
+        {toggles.map(({ label, checked, onChange }) => (
+          <label key={label} css={Css.df.aic.gap1.sm.$}>
+            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+            {label}
+          </label>
+        ))}
+      </div>
       <GridTable<CellAlignmentRows>
-        style={style}
-        columns={cellAlignmentColumns}
+        api={alignmentApi}
+        style={alignmentStyle}
+        columns={alignmentColumns}
         rows={cellAlignmentRows}
         rowStyles={rowStyles}
       />
@@ -975,43 +1001,64 @@ const longText = "A longer value that wraps onto more lines in flexible rows";
 const kitchen = "Kitchen remodel";
 
 /** One column per builder. A new builder adds its own column here. */
-type CellAlignmentRows = SimpleHeaderAndData<{ id: string; text: string }>;
-const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
-  // First, since a lockup usually identifies the row.
-  column<CellAlignmentRows>({ header: "lockupCell", data: () => lockupCell(kendall, singleFamily) }),
-  column<CellAlignmentRows>({ header: "textCell", data: ({ text }) => textCell(text) }),
-  column<CellAlignmentRows>({
-    header: "textCell (status, link, icon)",
-    data: ({ text }) =>
-      textCell(text, {
-        status: "success",
-        onClick: "/projects/1",
-        endIcon: { icon: "error", tooltip: "Needs review" },
-      }),
-  }),
-  column<CellAlignmentRows>({
-    header: "textCell (subText)",
-    data: ({ text }) => textCell(text, { subText: "Updated 2 days ago" }),
-  }),
-  column<CellAlignmentRows>({ header: "progressCell", data: () => progressCell(40) }),
-  column<CellAlignmentRows>({ header: "numberCell", data: () => numberCell(1234) }),
-  column<CellAlignmentRows>({
-    header: "priceCell (delta)",
-    data: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
-  }),
-  column<CellAlignmentRows>({ header: "avatarCell", data: () => avatarCell(carol) }),
-  column<CellAlignmentRows>({ header: "avatarCell (group)", data: () => avatarCell(avengers.slice(0, 3)) }),
-  column<CellAlignmentRows>({ header: "dateCell", data: () => dateCell(jan2) }),
-  column<CellAlignmentRows>({ header: "tagsCell", data: () => tagsCell(roomTags.slice(0, 2)) }),
-  column<CellAlignmentRows>({
-    header: "tagsCell (primary)",
-    data: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }),
-  }),
-  column<CellAlignmentRows>({
-    header: "fieldCell",
-    data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
-  }),
-];
+type CellAlignmentData = { id: string; text: string };
+type CellAlignmentRows = SimpleHeaderAndData<CellAlignmentData>;
+function cellAlignmentColumns(showBoxes: boolean): GridColumn<CellAlignmentRows>[] {
+  const col = (c: { header: string; data: (data: CellAlignmentData) => GridCellContent }) =>
+    column<CellAlignmentRows>({
+      id: c.header,
+      name: c.header,
+      header: c.header,
+      canHide: true,
+      data: (data) => (showBoxes ? withContentBox(c.data(data)) : c.data(data)),
+    });
+  return [
+    // First, since a lockup usually identifies the row.
+    col({ header: "lockupCell", data: () => lockupCell(kendall, singleFamily) }),
+    col({ header: "textCell", data: ({ text }) => textCell(text) }),
+    col({
+      header: "textCell (status, link, icon)",
+      data: ({ text }) =>
+        textCell(text, {
+          status: "success",
+          onClick: "/projects/1",
+          endIcon: { icon: "error", tooltip: "Needs review" },
+        }),
+    }),
+    col({
+      header: "textCell (subText)",
+      data: ({ text }) => textCell(text, { subText: "Updated 2 days ago" }),
+    }),
+    col({ header: "progressCell", data: () => progressCell(40) }),
+    col({ header: "numberCell", data: () => numberCell(1234) }),
+    col({
+      header: "priceCell (delta)",
+      data: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
+    }),
+    col({ header: "avatarCell", data: () => avatarCell(carol) }),
+    col({ header: "avatarCell (group)", data: () => avatarCell(avengers.slice(0, 3)) }),
+    col({ header: "dateCell", data: () => dateCell(jan2) }),
+    col({ header: "tagsCell", data: () => tagsCell(roomTags.slice(0, 2)) }),
+    col({
+      header: "tagsCell (primary)",
+      data: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }),
+    }),
+    col({
+      header: "fieldCell",
+      data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
+    }),
+  ];
+}
+
+/** Tints the cell's content box, so anything outside the tint is in the cell's padding. */
+function withContentBox(cell: GridCellContent): GridCellContent {
+  const tint: Properties = Css.add("backgroundImage", `linear-gradient(${Palette.Blue100}, ${Palette.Blue100})`).add(
+    "backgroundClip",
+    "content-box",
+  ).$;
+  return { ...cell, css: { ...cell.css, ...tint } };
+}
+
 // The second row wraps, so every other cell should still sit on its first line.
 const cellAlignmentRows: GridDataRow<CellAlignmentRows>[] = [
   simpleHeader,
