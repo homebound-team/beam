@@ -35,15 +35,24 @@ export function UnsavedChangesGuard() {
   const selectedIds = useComputed(() => api.getSelectedRowIds("data"), [api]);
   const { openRightPane, closeRightPane } = useRightPaneActions();
   const columns = useMemo(() => createBookColumns(), []);
-  const rows = useMemo(
-    () => [simpleHeader, ...books.map((b) => ({ kind: "data" as const, id: b.id, data: b }))],
-    [books],
-  );
-
   const saveBooks = useCallback((ids: string[], changes: BookChanges) => {
     setBooks((prev) => prev.map((b) => (ids.includes(b.id) ? { ...b, ...changes } : b)));
   }, []);
   const deleteBook = useCallback((id: string) => setBooks((prev) => prev.filter((b) => b.id !== id)), []);
+
+  const rows = useMemo(
+    () => [
+      simpleHeader,
+      ...books.map((b) => ({
+        kind: "data" as const,
+        id: b.id,
+        data: b,
+        onClick: () =>
+          openRightPane({ content: <BookPanel key={b.id} book={b} onSave={saveBooks} onDelete={deleteBook} /> }),
+      })),
+    ],
+    [books, openRightPane, saveBooks, deleteBook],
+  );
 
   // One stable key, so checking more books updates the open Bulk Edit panel in place
   useEffect(() => {
@@ -64,14 +73,6 @@ export function UnsavedChangesGuard() {
           api,
           columns,
           rows,
-          rowStyles: {
-            data: {
-              onClick: (row) =>
-                openRightPane({
-                  content: <BookPanel key={row.id} book={row.data} onSave={saveBooks} onDelete={deleteBook} />,
-                }),
-            },
-          },
         }}
       />
     </PageChrome>

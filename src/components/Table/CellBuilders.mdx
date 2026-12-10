@@ -151,7 +151,7 @@ const columns: GridColumn<Row>[] = [
 - **Empty values:** `null` and `undefined` (and `""` for text) render the table's `emptyCell` ("-"), and hide any decorations like a link or status dot.
 - **Wrapping:** flexible rows wrap the text, breaking long words if needed. Fixed rows keep it to one line and show the full text on hover. `tagsCell` wraps its tags onto more lines in flexible rows, and shrinks them to fit one line in fixed rows.
 - **Sorting, filtering and CSV** use the cell's `value`, which is the text shown, e.g. the name in a `lockupCell` or the names in an `avatarCell`. Number and date cells also set a `sortValue`, so they sort numerically and chronologically.
-- **Links:** a `textCell` with `onClick` is left out of the row's `rowLink` / `onClick`, so links don't nest. The rest of the row stays clickable.
+- **Links:** a `textCell` with `onClick` is left out of the row's `onClick`, so links don't nest. The rest of the row stays clickable.
 - **Card view:** builders fill the card's slots where they can, e.g. a `textCell` status becomes the card's status tag and a `progressCell` its progress bar.
 
 Every builder's last argument takes the common options, passed straight through to the cell:

@@ -166,9 +166,8 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
   // Also applied on RowGroup for shared parent+companion hover; kept here too because
   // `as="table"` pinned rows render inside `<thead>` where RowGroup is a Fragment
   // (no `<tbody>` wrapper), so the group cannot own the hover class.
-  const hasRowAction = !!(rowStyle?.rowLink || rowStyle?.onClick);
-  const showRowHoverColor =
-    hasRowAction && !reservedRowKinds.includes(row.kind) && !omitRowHover && style.rowHoverColor !== "none";
+  const { hasRowAction, link: rowLink, hasOnClickFn } = rs;
+  const showRowHoverColor = hasRowAction && !omitRowHover && style.rowHoverColor !== "none";
 
   const rowStyleCellCss = maybeApplyFunction(row as any, rowStyle?.cellCss);
   const levelStyle = style.levels && (typeof style.levels === "function" ? style.levels(level) : style.levels[level]);
@@ -311,7 +310,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
             isGroupHeader && column.groupId
               ? column.groupLabel
               : applyRowFn(column as GridColumnWithId<R>, row, rowApi, level, isExpanded, dragData);
-          // A cell opts out of the row's `rowLink` / `onClick` with its own `wrapAction`, and a cell `onClick` always does, so links don't nest.
+          // A cell opts out of the row's `onClick` with its own `wrapAction`, and a cell `onClick` always does, so links don't nest.
           const cellOptsOutRowAction =
             isGridCellContent(maybeContent) && (maybeContent.wrapAction === false || !!maybeContent.onClick);
           const wrapAction = column.wrapAction !== false && !cellOptsOutRowAction;
@@ -392,8 +391,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
                 })
               : [];
           // Keep the collapse toggle and checkbox outside a row link so they do not navigate.
-          const contentRowLink =
-            controlNodes.length > 0 && wrapAction && rowStyle?.rowLink ? rowStyle.rowLink(row as any) : undefined;
+          const contentRowLink = controlNodes.length > 0 && wrapAction ? rowLink : undefined;
           const renderedContent = withRowControls(content, controlNodes, alignment, contentRowLink);
 
           ensureClientSideSortValueIsSortable(
@@ -569,24 +567,15 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
             ? isHeader || isTotals || isExpandableHeader || isGroupHeader
               ? headerRenderFn(column, as, currentColspan)
               : defaultRenderFn(as, currentColspan)
-            : (rowStyle?.renderCell || rowStyle?.rowLink) && wrapAction
-              ? rowLinkRenderFn(as, currentColspan)
+            : rowLink && wrapAction
+              ? rowLinkRenderFn(as, currentColspan, rowLink)
               : isHeader || isTotals || isExpandableHeader || isGroupHeader
                 ? headerRenderFn(column, as, currentColspan)
-                : rowStyle?.onClick && wrapAction
-                  ? rowClickRenderFn(as, api, currentColspan)
+                : hasOnClickFn && wrapAction
+                  ? rowClickRenderFn(as, currentColspan, () => rs.callOnClick())
                   : defaultRenderFn(as, currentColspan);
 
-          const cellElement = renderFn(
-            columnIndex,
-            cellCss,
-            renderedContent,
-            row,
-            rowStyle,
-            undefined,
-            cellOnClick,
-            tooltip,
-          );
+          const cellElement = renderFn(columnIndex, cellCss, renderedContent, row, undefined, cellOnClick, tooltip);
 
           // Add resize handle for header rows when resizing is enabled
           // Only add handle on the right border (not for the last column)
@@ -732,6 +721,16 @@ export type GridDataRow<R extends Kinded> = {
    * Full-width content with this row. Use `() => …` to read MobX without rebuilding `rows`; return `undefined` to hide.
    */
   companion?: MaybeFn<GridRowCompanion | null | undefined>;
+  /**
+   * Makes the row a link when it's a string URL, or calls it when it's a function, like `GridCellContent.onClick`.
+   *
+   * Clicking a cell with its own `onClick` or `wrapAction: false`, or in a column with `wrapAction: false`, does not
+   * fire the row's `onClick`. Throws on header, totals, and other reserved rows.
+   *
+   * Use `useGridTableApi` for the table's api. An `api: GridTableApi<R>` argument here would stop TypeScript
+   * from accepting a `GridDataRow<ChildRow>` in a `GridDataRow<Row>`'s `children`.
+   */
+  onClick?: string | VoidFunction;
 } & IfAny<R, AnyObject, DiscriminateUnion<R, "kind", R["kind"]>>;
 
 // Used by TextFieldBase to set a border when the row is being hovered over

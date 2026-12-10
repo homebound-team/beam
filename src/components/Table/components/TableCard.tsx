@@ -11,8 +11,6 @@ import type {
   CardCarouselThumbnail,
   CardInteractiveFooter,
 } from "src/components/Table/cardSlots";
-import type { GridTableApi } from "src/components/Table/GridTableApi";
-import type { RowStyle } from "src/components/Table/TableStyles";
 import type { GridColumnWithId, Kinded } from "src/components/Table/types";
 import type { RowState } from "src/components/Table/utils/RowState";
 import { applyRowFn, isGridCellContent } from "src/components/Table/utils/utils";
@@ -24,8 +22,6 @@ import { useTestIds } from "src/utils/useTestIds";
 export type TableCardProps<R extends Kinded> = {
   rs: RowState<R>;
   columns: GridColumnWithId<R>[];
-  rowStyle: RowStyle<any> | undefined;
-  api: GridTableApi<R>;
   /** Defaults to 430. */
   height?: number;
   /** Defaults to `"cover"`. */
@@ -33,7 +29,7 @@ export type TableCardProps<R extends Kinded> = {
 };
 
 function TableCardImpl<R extends Kinded>(props: TableCardProps<R>) {
-  const { rs, columns, rowStyle, api, height, imageFit } = props;
+  const { rs, columns, height, imageFit } = props;
   const tid = useTestIds(props, "tableCard");
 
   let title: string | ProposedValueProps | undefined;
@@ -83,7 +79,7 @@ function TableCardImpl<R extends Kinded>(props: TableCardProps<R>) {
 
   if (!title) return null;
 
-  const onClick = rowStyle?.onClick;
+  const { link, hasOnClickFn } = rs;
 
   return (
     <TableCardView
@@ -98,8 +94,8 @@ function TableCardImpl<R extends Kinded>(props: TableCardProps<R>) {
       data={dataBlocks}
       progress={progress}
       interactiveFooter={interactiveFooter}
-      to={rowStyle?.rowLink?.(rs.row)}
-      onClick={onClick ? () => onClick(rs.row, api) : undefined}
+      to={link}
+      onClick={hasOnClickFn ? () => rs.callOnClick() : undefined}
       height={height}
       imageFit={imageFit}
       aiMode={rs.aiMode}
