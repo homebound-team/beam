@@ -123,9 +123,9 @@ export function GridTableLayout() {
 /** Right pane starts open. `AiBanner` sits above the table, in the page column. */
 export function WithOpenRightPane() {
   const columns = useMemo(() => getColumns(false), []);
-  const rows = useMemo(() => [simpleHeader, ...makeNestedRows(3)], []);
   const { openRightPane, closeRightPane } = useRightPaneActions();
   const openPane = useCallback(() => openRightPane({ content: <OpenRightPaneDetail /> }), [openRightPane]);
+  const rows = useMemo(() => [simpleHeader, ...withOnClick(makeNestedRows(3), openPane)], [openPane]);
 
   useEffect(() => {
     openPane();
@@ -147,10 +147,6 @@ export function WithOpenRightPane() {
           columns,
           rows,
           sorting: { on: "client", initial: [columns[1].id!, "ASC"] },
-          rowStyles: {
-            data: { onClick: openPane },
-            parent: { onClick: openPane },
-          },
         }}
       />
     </TestProjectLayout>
@@ -648,6 +644,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "emerson-houston",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Emerson Houston",
                 planCode: "226",
@@ -666,6 +663,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "carriage-house-eaton-adu",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "Carriage House - Eaton ADU",
                 planCode: "526",
@@ -684,6 +682,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "the-conroy",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Conroy",
                 planCode: "001",
@@ -702,6 +701,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "plan-5-the-echo",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "Plan 5 - The Echo",
                 planCode: "2733",
@@ -720,6 +720,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "the-ryan-houston-pof2",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Ryan - Houston (POF2)",
                 planCode: "418",
@@ -738,6 +739,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "1",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Conroy",
                 planCode: "SFH-001",
@@ -756,6 +758,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "2",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Aldridge",
                 planCode: "SFH-002",
@@ -774,6 +777,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "3",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Waverly",
                 planCode: "TH-003",
@@ -792,6 +796,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "4",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Pemberton",
                 planCode: "SFH-004",
@@ -810,6 +815,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "5",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Harlow",
                 planCode: "TH-005",
@@ -828,6 +834,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "6",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Stanton",
                 planCode: "SFH-006",
@@ -846,6 +853,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "7",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Meridian",
                 planCode: "TH-007",
@@ -864,6 +872,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "8",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Calloway With a way longer title",
                 planCode: "SFH-008",
@@ -882,6 +891,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "9",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Ashford",
                 planCode: "SFH-009",
@@ -900,6 +910,7 @@ export function WithViewToggle() {
               kind: "data",
               id: "10",
               imgSrc: "plan-exterior.png",
+              onClick: "https://www.homebound.com",
               data: {
                 offeringName: "The Ellison",
                 planCode: "TH-010",
@@ -915,7 +926,6 @@ export function WithViewToggle() {
               },
             },
           ],
-          rowStyles: { data: { rowLink: () => "https://www.homebound.com" } },
         }}
         withCardView
         defaultView="card"
@@ -1186,6 +1196,15 @@ function PriorityModal(props: { onDone: VoidFunction }) {
       </ModalFooter>
     </>
   );
+}
+
+/** Copies `rows`, and their children, with `onClick` on each one. */
+function withOnClick(rows: GridDataRow<Row>[], onClick: VoidFunction): GridDataRow<Row>[] {
+  return rows.map((row) => ({
+    ...row,
+    onClick,
+    ...(row.children ? { children: withOnClick(row.children, onClick) } : {}),
+  }));
 }
 
 function makeNestedRows(repeat: number = 1): GridDataRow<Row>[] {

@@ -18,7 +18,7 @@ import { type GridSortConfig, GridTable, type GridTableProps } from "src/compone
 import { useGridTableApi } from "src/components/Table/GridTableApi";
 import { TableActions } from "src/components/Table/TableActions";
 import { getTableStyles, type GridStyleDef } from "src/components/Table/TableStyles";
-import type { GridColumn } from "src/components/Table/types";
+import type { GridColumn, Kinded } from "src/components/Table/types";
 import {
   collapseColumn,
   column,
@@ -949,7 +949,6 @@ type CellBuilderRows = SimpleHeaderAndData<CellBuilderVariant>;
  */
 export function CellBuilders() {
   const style = getTableStyles({});
-  const rowStyles = { data: { rowLink: () => "/row" } };
   const [fixed, setFixed] = useState(false);
   const [sm, setSm] = useState(false);
   const [showBoxes, setShowBoxes] = useState(false);
@@ -964,12 +963,7 @@ export function CellBuilders() {
   return (
     <>
       <h2 css={Css.mb1.$}>Variants</h2>
-      <GridTable<CellBuilderRows>
-        style={style}
-        columns={cellBuilderColumns}
-        rows={cellBuilderRows}
-        rowStyles={rowStyles}
-      />
+      <GridTable<CellBuilderRows> style={style} columns={cellBuilderColumns} rows={withRowLink(cellBuilderRows)} />
       <h2 css={Css.mt5.mb1.$}>Alignment</h2>
       <div css={Css.df.aic.gap3.mb1.$}>
         <EditColumnsButton api={alignmentApi} columns={alignmentColumns} placement="right" />
@@ -984,8 +978,7 @@ export function CellBuilders() {
         api={alignmentApi}
         style={alignmentStyle}
         columns={alignmentColumns}
-        rows={cellAlignmentRows}
-        rowStyles={rowStyles}
+        rows={withRowLink(cellAlignmentRows)}
       />
     </>
   );
@@ -1487,3 +1480,8 @@ const shapes = [
   { id: "sh:6", name: "Hexagon" },
   { id: "sh:7", name: "Octagon" },
 ];
+
+/** Links every row except the header to `/row`. */
+function withRowLink<R extends Kinded>(rows: GridDataRow<R>[]): GridDataRow<R>[] {
+  return rows.map((row) => (row.kind === "header" ? row : { ...row, onClick: "/row" }));
+}
