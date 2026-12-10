@@ -6766,13 +6766,13 @@ describe("GridTable", () => {
     expect(cell(r, 2, 0).querySelector("[data-testid='chevronDown']")).toBeNull();
   });
 
-  it("ignores a link on the header row", async () => {
+  it("rejects a link on the header row", async () => {
     // Given a header row with a link
     const linkRows: GridDataRow<Row>[] = [{ ...simpleHeader, link: "/header" }, ...rows.slice(1)];
     // When rendered
-    const r = await render(<GridTable columns={columns} rows={linkRows} />, withRouter());
-    // Then the header cells are not links
-    expect(cell(r, 0, 0).tagName).toBe("DIV");
+    const p = render(<GridTable columns={columns} rows={linkRows} />);
+    // Then we reject it
+    await expect(p).rejects.toThrow("Row header header is a reserved row kind, so it can't have a link or an onClick");
   });
 
   it("updates a row's link when only the link changes", async () => {

@@ -110,6 +110,10 @@ export class RowState<R extends Kinded> {
     if (row.link !== undefined && row.onClick) {
       throw new Error(`Row ${row.kind} ${row.id} has both a link and an onClick, only set one`);
     }
+    // Header, totals, and other reserved rows render as table chrome, not as clickable rows.
+    if (reservedRowKinds.includes(row.kind) && (row.link !== undefined || row.onClick)) {
+      throw new Error(`Row ${row.kind} ${row.id} is a reserved row kind, so it can't have a link or an onClick`);
+    }
     // If `_data` is a stable GraphQL fragment, but row is just a new literal around
     // it, this won't actually cause any reactivity changes. But once _data does change,
     // then anyone watching `.row` will see the new row instance + new data.
@@ -126,21 +130,17 @@ export class RowState<R extends Kinded> {
     if (this._hasOnClick !== !!row.onClick) this._hasOnClick = !!row.onClick;
   }
 
-  /** The row's `link`, or `undefined` for header, totals, and other `reservedRowKinds`. */
+  /** The row's `link`. */
   get link(): string | undefined {
-    return reservedRowKinds.includes(this.row.kind) ? undefined : this._link;
+    return this._link;
   }
 
-  /** True when the row has an `onClick`. False for header, totals, and other `reservedRowKinds`. */
+  /** True when the row has an `onClick`. */
   get hasOnClick(): boolean {
-    return this._hasOnClick && !reservedRowKinds.includes(this.row.kind);
+    return this._hasOnClick;
   }
 
-  /**
-   * True when the row has a `link` or `onClick`, which turns on the pointer cursor and the hover fill.
-   *
-   * Always false for `reservedRowKinds`, because `link` and `hasOnClick` leave them out.
-   */
+  /** True when the row has a `link` or `onClick`, which turns on the pointer cursor and the hover fill. */
   get hasRowAction(): boolean {
     return !!this.link || this.hasOnClick;
   }

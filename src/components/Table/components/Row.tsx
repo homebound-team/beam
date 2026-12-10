@@ -166,7 +166,6 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
   // Also applied on RowGroup for shared parent+companion hover; kept here too because
   // `as="table"` pinned rows render inside `<thead>` where RowGroup is a Fragment
   // (no `<tbody>` wrapper), so the group cannot own the hover class.
-  // Always false or undefined for `reservedRowKinds`, so headers and totals never link or hover
   const { hasRowAction, link: rowLink, hasOnClick } = rs;
   const showRowHoverColor = hasRowAction && !omitRowHover && style.rowHoverColor !== "none";
 
@@ -726,7 +725,7 @@ export type GridDataRow<R extends Kinded> = {
    * Makes the row a link to this URL. Throws if `onClick` is also set.
    *
    * Clicking a cell with its own `onClick` or `wrapAction: false`, or in a column with `wrapAction: false`, does not
-   * follow the link. Header, totals, and other reserved rows ignore it.
+   * follow the link. Throws on header, totals, and other reserved rows.
    */
   link?: string;
   /**
