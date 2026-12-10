@@ -942,9 +942,10 @@ type CellBuilderRows = SimpleHeaderAndData<CellBuilderVariant>;
  * Each cell builder's variants, then every builder side by side to check they line up on the first line of text.
  * Rows link to `/row`, so cells with `onClick` show they stay out of it.
  *
- * The alignment table can hide columns to compare just a few builders. "Show content boxes" tints each alignment cell's content box, i.e. inside its padding. Content taller than a line
- * (avatars, photos, tags) spills out of the tint on purpose: it's centered on the first line and bleeds into the
- * padding. Content that can grow, like a field, shrinks the cell's padding instead (`fieldCell`), so it stays inside.
+ * The alignment table can hide columns to compare just a few builders. "Show content boxes" tints each alignment
+ * cell's content box, i.e. inside its padding. Content taller than a line (avatars, photos, tags) spills out of the
+ * tint on purpose: it's centered on the first line and bleeds into the padding. Content that can grow, like a field,
+ * shrinks the cell's padding instead (`fieldCell`), so it stays inside.
  */
 export function CellBuilders() {
   const style = getTableStyles({});
