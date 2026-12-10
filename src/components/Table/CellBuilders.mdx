@@ -81,8 +81,8 @@ const columns: GridColumn<Row>[] = [
         <code>priceCell</code>
       </td>
       <td>
-        Money, in cents. Pass <code>delta</code> to show a change, either from an earlier value (e.g. the last revision)
-        or as a given amount. Set <code>format: "percent"</code> to show it as a percent.
+        Money, in cents. Pass a <code>delta</code> with the <code>change</code> (e.g. since the last revision) to show
+        it after the price. Set <code>percentChange</code> when the change is a percent.
       </td>
     </tr>
     <tr>
@@ -90,7 +90,8 @@ const columns: GridColumn<Row>[] = [
         <code>percentCell</code>
       </td>
       <td>
-        Whole percentages, e.g. <code>12</code> for 12%. Also takes a <code>delta</code>.
+        Percentages, e.g. <code>12</code> for 12%. Whole by default; <code>numFractionDigits</code> adds decimal places.
+        Also takes a <code>delta</code>.
       </td>
     </tr>
     <tr>
