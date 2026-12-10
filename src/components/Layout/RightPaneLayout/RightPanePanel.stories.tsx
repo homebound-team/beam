@@ -2,6 +2,7 @@ import type { Meta } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { AiSlimBanner } from "src/components/AiSlimBanner";
 import { Css, Tokens } from "src/Css";
+import { MultiSelectCardGroup } from "src/inputs/SelectCard/MultiSelectCardGroup";
 import { withBeamDecorator, zeroTo } from "src/utils/sb";
 import { action } from "storybook/actions";
 import { RightPaneBanner, RightPanePanel, type RightPanePanelProps } from "./RightPanePanel";
@@ -96,7 +97,8 @@ function PanelFrame(
 ) {
   const { width = 450, height = 480, longBody = false, banner, ...panelProps } = props;
   return (
-    <div css={Css.w100.maxwPx(width).hPx(height).bl.bt.bc(Tokens.SurfaceSeparator).bgColor(Tokens.Surface).$}>
+    // `oya` matches the real pane's scroller, `rightPaneContent`
+    <div css={Css.w100.maxwPx(width).hPx(height).oya.bl.bt.bc(Tokens.SurfaceSeparator).bgColor(Tokens.Surface).$}>
       <RightPanePanel {...panelProps}>
         {banner && <RightPaneBanner>{banner}</RightPaneBanner>}
         {zeroTo(longBody ? 30 : 3).map((i) => (
@@ -104,6 +106,20 @@ function PanelFrame(
             Body row {i + 1}
           </p>
         ))}
+        {/* The card's react-aria input and the hidden label are absolutely positioned. They must stay inside
+            the body's scroll, so the frame never scrolls and the footer stays at the bottom. */}
+        {longBody && (
+          <MultiSelectCardGroup
+            label="Pin Date"
+            labelStyle="hidden"
+            view="list"
+            options={[
+              { label: "Pin Date", description: "This task won't be moved by schedule changes.", value: "pin" },
+            ]}
+            values={[]}
+            onChange={action("change")}
+          />
+        )}
       </RightPanePanel>
     </div>
   );
