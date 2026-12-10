@@ -166,7 +166,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
   // Also applied on RowGroup for shared parent+companion hover; kept here too because
   // `as="table"` pinned rows render inside `<thead>` where RowGroup is a Fragment
   // (no `<tbody>` wrapper), so the group cannot own the hover class.
-  const { hasRowAction, link: rowLink, hasOnClick } = rs;
+  const { hasRowAction, link: rowLink, hasOnClickFn } = rs;
   const showRowHoverColor = hasRowAction && !omitRowHover && style.rowHoverColor !== "none";
 
   const rowStyleCellCss = maybeApplyFunction(row as any, rowStyle?.cellCss);
@@ -310,7 +310,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
             isGroupHeader && column.groupId
               ? column.groupLabel
               : applyRowFn(column as GridColumnWithId<R>, row, rowApi, level, isExpanded, dragData);
-          // A cell opts out of the row's `link` / `onClick` with its own `wrapAction`, and a cell `onClick` always does, so links don't nest.
+          // A cell opts out of the row's `onClick` with its own `wrapAction`, and a cell `onClick` always does, so links don't nest.
           const cellOptsOutRowAction =
             isGridCellContent(maybeContent) && (maybeContent.wrapAction === false || !!maybeContent.onClick);
           const wrapAction = column.wrapAction !== false && !cellOptsOutRowAction;
@@ -571,7 +571,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
               ? rowLinkRenderFn(as, currentColspan, rowLink)
               : isHeader || isTotals || isExpandableHeader || isGroupHeader
                 ? headerRenderFn(column, as, currentColspan)
-                : hasOnClick && wrapAction
+                : hasOnClickFn && wrapAction
                   ? rowClickRenderFn(as, currentColspan, () => rs.callOnClick())
                   : defaultRenderFn(as, currentColspan);
 
@@ -722,19 +722,15 @@ export type GridDataRow<R extends Kinded> = {
    */
   companion?: MaybeFn<GridRowCompanion | null | undefined>;
   /**
-   * Makes the row a link to this URL. Throws if `onClick` is also set.
+   * Makes the row a link when it's a string URL, or calls it when it's a function, like `GridCellContent.onClick`.
    *
    * Clicking a cell with its own `onClick` or `wrapAction: false`, or in a column with `wrapAction: false`, does not
-   * follow the link. Throws on header, totals, and other reserved rows.
-   */
-  link?: string;
-  /**
-   * Fires when the row is clicked, for an action on the page instead of navigation. Throws if `link` is also set.
+   * fire the row's `onClick`. Throws on header, totals, and other reserved rows.
    *
    * Use `useGridTableApi` for the table's api. An `api: GridTableApi<R>` argument here would stop TypeScript
    * from accepting a `GridDataRow<ChildRow>` in a `GridDataRow<Row>`'s `children`.
    */
-  onClick?: VoidFunction;
+  onClick?: string | VoidFunction;
 } & IfAny<R, AnyObject, DiscriminateUnion<R, "kind", R["kind"]>>;
 
 // Used by TextFieldBase to set a border when the row is being hovered over

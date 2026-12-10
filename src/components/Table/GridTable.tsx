@@ -664,7 +664,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
         : undefined;
       const children =
         position === "leading" && companionEl ? [companionEl, row] : companionEl ? [row, companionEl] : row;
-      // Hover fill only when the row has a `link` / `onClick` (same as Row cursor/hover).
+      // Hover fill only when the row has an `onClick` (same as Row cursor/hover).
       const showRowHover = rs.hasRowAction && !omitRowHover && style.rowHoverColor !== "none";
       return (
         <RowGroup key={rs.key} as={as} inHead={inHead} showRowHover={showRowHover} style={style}>

@@ -67,7 +67,7 @@ export type GridStyle = {
   lastRowLastCellCss?: Properties;
   /** Applied if there is a fallback/overflow message showing. */
   firstRowMessageCss?: Properties;
-  /** Applied on hover if a row has a `link` or `onClick` set. */
+  /** Applied on hover if a row has an `onClick` set. */
   rowHoverColor?: BeamColor | "none";
   /** Default content to put into an empty cell */
   emptyCell?: ReactNode;
@@ -118,7 +118,7 @@ export type GridStyleDef = {
    * `true` / `false` are shorthand for `"all"` / `"none"`. Defaults to `"none"`.
    */
   bordered?: boolean | "all" | "top" | "none";
-  /** Whether to show a hover effect on clickable rows (those with a `link` or `onClick`). Defaults to true */
+  /** Whether to show a hover effect on clickable rows (those with an `onClick`). Defaults to true */
   rowHover?: boolean;
   /** Vertical alignment of body cell content (not headers). Defaults to `top` for flexible rows and `center` for fixed rows. */
   vAlign?: "top" | "center" | "bottom";

@@ -38,9 +38,10 @@ export class RowState<R extends Kinded> {
   pinned = false;
   private _aiMode: MaybeFn<boolean> | undefined;
   private _companion: MaybeFn<GridRowCompanion | null | undefined> | undefined;
+  /** The row's `onClick` when it's a string, i.e. a link. */
   private _link: string | undefined = undefined;
-  /** Whether the row has an `onClick`; `callOnClick` reads the latest `row.onClick` itself. */
-  private _hasOnClick = false;
+  /** Whether the row's `onClick` is a function; `callOnClick` reads the latest `row.onClick` itself. */
+  private _hasOnClickFn = false;
   /** Whether we are dragged over. */
   isDraggedOver: DraggedOver = DraggedOver.None;
   /**
@@ -106,13 +107,9 @@ export class RowState<R extends Kinded> {
 
   /** Accepts a new unstable row, i.e. each `createRows` creates a new row literal. */
   set row(row: GridDataRow<R>) {
-    // A row is either a link or an in-page action, so both is a bug in the caller's `createRows`.
-    if (row.link !== undefined && row.onClick) {
-      throw new Error(`Row ${row.kind} ${row.id} has both a link and an onClick, only set one`);
-    }
     // Header, totals, and other reserved rows render as table chrome, not as clickable rows.
-    if (reservedRowKinds.includes(row.kind) && (row.link !== undefined || row.onClick)) {
-      throw new Error(`Row ${row.kind} ${row.id} is a reserved row kind, so it can't have a link or an onClick`);
+    if (reservedRowKinds.includes(row.kind) && row.onClick !== undefined) {
+      throw new Error(`Row ${row.kind} ${row.id} is a reserved row kind, so it can't have an onClick`);
     }
     // If `_data` is a stable GraphQL fragment, but row is just a new literal around
     // it, this won't actually cause any reactivity changes. But once _data does change,
@@ -125,33 +122,36 @@ export class RowState<R extends Kinded> {
     if (this._aiMode !== row.aiMode) this._aiMode = row.aiMode;
     if (this._companion !== row.companion) this._companion = row.companion;
     // Links are strings, so a rebuilt `rows` only notifies the rows whose URL changed.
-    if (this._link !== row.link) this._link = row.link;
+    const link = typeof row.onClick === "string" ? row.onClick : undefined;
+    if (this._link !== link) this._link = link;
     // Each `createRows` makes a new `onClick` closure, so only track whether there is one.
-    if (this._hasOnClick !== !!row.onClick) this._hasOnClick = !!row.onClick;
+    const hasOnClickFn = typeof row.onClick === "function";
+    if (this._hasOnClickFn !== hasOnClickFn) this._hasOnClickFn = hasOnClickFn;
   }
 
-  /** The row's `link`. */
+  /** The row's `onClick` when it's a string, i.e. the URL the row links to. */
   get link(): string | undefined {
     return this._link;
   }
 
-  /** True when the row has an `onClick`. */
-  get hasOnClick(): boolean {
-    return this._hasOnClick;
+  /** True when the row's `onClick` is a function. */
+  get hasOnClickFn(): boolean {
+    return this._hasOnClickFn;
   }
 
-  /** True when the row has a `link` or `onClick`, which turns on the pointer cursor and the hover fill. */
+  /** True when the row has an `onClick`, which turns on the pointer cursor and the hover fill. */
   get hasRowAction(): boolean {
-    return !!this.link || this.hasOnClick;
+    return !!this.link || this.hasOnClickFn;
   }
 
   /**
-   * Calls the latest `row.onClick`.
+   * Calls the latest `row.onClick`, when it's a function.
    *
    * Reads `_row` rather than `row`, because the `row` getter is cached until `data` changes, so it can hold an old closure.
    */
   callOnClick(): void {
-    this._row.onClick?.();
+    const onClick = this._row.onClick;
+    if (typeof onClick === "function") onClick();
   }
 
   /** True when `row.aiMode` is true or its function returns true. */

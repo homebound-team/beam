@@ -79,7 +79,7 @@ function TableCardImpl<R extends Kinded>(props: TableCardProps<R>) {
 
   if (!title) return null;
 
-  const { link, hasOnClick } = rs;
+  const { link, hasOnClickFn } = rs;
 
   return (
     <TableCardView
@@ -95,7 +95,7 @@ function TableCardImpl<R extends Kinded>(props: TableCardProps<R>) {
       progress={progress}
       interactiveFooter={interactiveFooter}
       to={link}
-      onClick={hasOnClick ? () => rs.callOnClick() : undefined}
+      onClick={hasOnClickFn ? () => rs.callOnClick() : undefined}
       height={height}
       imageFit={imageFit}
       aiMode={rs.aiMode}

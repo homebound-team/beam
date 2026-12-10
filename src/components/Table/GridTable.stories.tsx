@@ -521,9 +521,9 @@ export const AsTableWithRowLink = newStory(() => {
       columns={[nameColumn, valueColumn, actionColumn]}
       rows={[
         simpleHeader,
-        { kind: "data", id: "1", data: { name: "c", value: 1 }, link: "http://homebound.com" },
-        { kind: "data", id: "2", data: { name: "b", value: 2 }, link: "http://homebound.com" },
-        { kind: "data", id: "3", data: { name: "a", value: 3 }, link: "http://homebound.com" },
+        { kind: "data", id: "1", data: { name: "c", value: 1 }, onClick: "http://homebound.com" },
+        { kind: "data", id: "2", data: { name: "b", value: 2 }, onClick: "http://homebound.com" },
+        { kind: "data", id: "3", data: { name: "a", value: 3 }, onClick: "http://homebound.com" },
       ]}
     />
   );
@@ -2049,9 +2049,9 @@ function HoveringExample() {
       rowStyles={rowStyles}
       rows={[
         simpleHeader,
-        { kind: "data", id: "1", data: { name: "c", value: 1 }, link: "http://homebound.com" },
-        { kind: "data", id: "2", data: { name: "b", value: 2 }, link: "http://homebound.com" },
-        { kind: "data", id: "3", data: { name: "a", value: 3 }, link: "http://homebound.com" },
+        { kind: "data", id: "1", data: { name: "c", value: 1 }, onClick: "http://homebound.com" },
+        { kind: "data", id: "2", data: { name: "b", value: 2 }, onClick: "http://homebound.com" },
+        { kind: "data", id: "3", data: { name: "a", value: 3 }, onClick: "http://homebound.com" },
       ]}
     />
   );

@@ -1433,7 +1433,7 @@ const shapes = [
   { id: "sh:7", name: "Octagon" },
 ];
 
-/** Links every row to `/row`; the header row ignores its link. */
+/** Links every row except the header to `/row`. */
 function withRowLink<R extends Kinded>(rows: GridDataRow<R>[]): GridDataRow<R>[] {
-  return rows.map((row) => ({ ...row, link: "/row" }));
+  return rows.map((row) => (row.kind === "header" ? row : { ...row, onClick: "/row" }));
 }

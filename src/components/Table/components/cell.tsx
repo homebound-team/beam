@@ -35,11 +35,11 @@ export type GridCellContent = {
   /**
    * If provided, content of the cell will be wrapped within a <button /> or <a /> tag depending on if the value is a function or a string.
    *
-   * The cell is then left out of the row's `link` / `onClick` wrapper, so links don't nest.
+   * The cell is then left out of the row's `onClick` wrapper, so links don't nest.
    */
   onClick?: VoidFunction | string;
   /**
-   * Leaves this cell out of the row's `link` / `onClick`, while the column's other cells keep it.
+   * Leaves this cell out of the row's `onClick`, while the column's other cells keep it.
    *
    * Use it for a cell with its own controls (i.e. a field) in an otherwise clickable column.
    */
@@ -81,7 +81,7 @@ export type RenderCellFn<R extends Kinded> = (
   tooltip: ReactNode | undefined,
 ) => ReactNode;
 
-/** Renders our default cell element, i.e. if the row has no `link` or `onClick`. */
+/** Renders our default cell element, i.e. if the row has no `onClick`. */
 export const defaultRenderFn: (as: RenderAs, colSpan: number) => RenderCellFn<any> =
   (as: RenderAs, colSpan) => (key, css, content, row, classNames: string | undefined, onClick, tooltip) => {
     const Cell = as === "table" ? "td" : "div";
@@ -141,7 +141,7 @@ export function headerRenderFn<R extends Kinded>(
   };
 }
 
-/** Renders a cell as a link to the row's `link`. */
+/** Renders a cell as a link to the row's string `onClick`. */
 export const rowLinkRenderFn: (as: RenderAs, colSpan: number, to: string) => RenderCellFn<any> =
   (as: RenderAs, colSpan, to) => (key, css, content, row, classNames: string | undefined, onClick, tooltip) => {
     if (as === "table") {
