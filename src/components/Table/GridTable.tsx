@@ -167,7 +167,7 @@ export type GridTableProps<R extends Kinded, X> = {
   columns: GridColumn<R>[];
   /** The rows of data (including any header/footer rows), to be rendered by the column definitions. */
   rows: GridDataRow<R>[];
-  /** Optional row-kind-level styling. Row links and clicks are `GridDataRow.link` and `GridDataRow.onClick`. */
+  /** Optional row-kind-level styling. */
   rowStyles?: RowStyles<R>;
   /**
    * Allow looking up prev/next of a row i.e. for SuperDrawer navigation.
@@ -664,7 +664,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
         : undefined;
       const children =
         position === "leading" && companionEl ? [companionEl, row] : companionEl ? [row, companionEl] : row;
-      // Hover fill only when the row has a `link` / `onClick` (same as Row cursor/hover).
+      // Hover fill only when the row has a `link` / `onClick` (same as Row cursor/hover). Never for `reservedRowKinds`.
       const showRowHover = rs.hasRowAction && !omitRowHover && style.rowHoverColor !== "none";
       return (
         <RowGroup key={rs.key} as={as} inHead={inHead} showRowHover={showRowHover} style={style}>

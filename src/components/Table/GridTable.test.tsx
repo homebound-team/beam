@@ -6784,17 +6784,13 @@ describe("GridTable", () => {
     expect(cell(r, 1, 0)).toHaveAttribute("href", "/b");
   });
 
-  it("prefers a row's link over its onClick", async () => {
+  it("rejects a row with both a link and an onClick", async () => {
     // Given rows with both a link and an onClick
-    const onClick = vi.fn();
-    const r = await render(
-      <GridTable columns={columns} rows={withRowActions(() => ({ link: "/row", onClick }))} />,
-      withRouter(),
-    );
-    // When clicking a row
-    click(cell(r, 1, 0));
-    // Then the onClick does not fire, because the row is a link
-    expect(onClick).not.toHaveBeenCalled();
+    const bothRows = withRowActions(() => ({ link: "/row", onClick: noop }));
+    // When rendered
+    const p = render(<GridTable columns={columns} rows={bothRows} />);
+    // Then we reject it
+    await expect(p).rejects.toThrow("Row data 1 has both a link and an onClick, only set one");
   });
 
   it("calls the latest onClick after rows are rebuilt with the same data", async () => {

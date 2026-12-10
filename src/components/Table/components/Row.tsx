@@ -166,6 +166,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
   // Also applied on RowGroup for shared parent+companion hover; kept here too because
   // `as="table"` pinned rows render inside `<thead>` where RowGroup is a Fragment
   // (no `<tbody>` wrapper), so the group cannot own the hover class.
+  // Always false or undefined for `reservedRowKinds`, so headers and totals never link or hover
   const { hasRowAction, link: rowLink, hasOnClick } = rs;
   const showRowHoverColor = hasRowAction && !omitRowHover && style.rowHoverColor !== "none";
 
@@ -722,17 +723,17 @@ export type GridDataRow<R extends Kinded> = {
    */
   companion?: MaybeFn<GridRowCompanion | null | undefined>;
   /**
-   * Makes the row a link to this URL.
+   * Makes the row a link to this URL. Throws if `onClick` is also set.
    *
-   * A cell with its own `onClick` or `wrapAction: false`, and a column with `wrapAction: false`, stay out of the link.
-   * Header, totals, and other reserved rows ignore it.
+   * Clicking a cell with its own `onClick` or `wrapAction: false`, or in a column with `wrapAction: false`, does not
+   * follow the link. Header, totals, and other reserved rows ignore it.
    */
   link?: string;
   /**
-   * Fires when the row is clicked, for an action on the page instead of navigation. Ignored when `link` is set.
+   * Fires when the row is clicked, for an action on the page instead of navigation. Throws if `link` is also set.
    *
-   * Use `useGridTableApi` for the table's api. Taking an `api` argument here would stop a `GridDataRow<ChildRow>`
-   * child from fitting in a `GridDataRow<Row>`.
+   * Use `useGridTableApi` for the table's api. An `api: GridTableApi<R>` argument here would stop TypeScript
+   * from accepting a `GridDataRow<ChildRow>` in a `GridDataRow<Row>`'s `children`.
    */
   onClick?: VoidFunction;
 } & IfAny<R, AnyObject, DiscriminateUnion<R, "kind", R["kind"]>>;
