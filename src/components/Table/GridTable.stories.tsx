@@ -18,6 +18,7 @@ import {
 import { fieldCell } from "src/components/Table/components/cell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
+import { useGridTableApi } from "src/components/Table/GridTableApi";
 import { cardStyle, condensedStyle, defaultStyle, type RowStyles } from "src/components/Table/TableStyles";
 import type { GridCellAlignment, GridColumn } from "src/components/Table/types";
 import {
@@ -514,20 +515,15 @@ export const AsTableWithRowLink = newStory(() => {
   const nameColumn: GridColumn<Row> = { header: "Name", data: ({ name }) => name };
   const valueColumn: GridColumn<Row> = { header: "Value", data: ({ value }) => value };
   const actionColumn: GridColumn<Row> = { header: "Action", data: () => <div>Actions</div> };
-  const rowStyles: RowStyles<Row> = {
-    data: { rowLink: () => "http://homebound.com" },
-    header: {},
-  };
   return (
     <GridTable<Row>
       as="table"
       columns={[nameColumn, valueColumn, actionColumn]}
-      rowStyles={rowStyles}
       rows={[
         simpleHeader,
-        { kind: "data", id: "1", data: { name: "c", value: 1 } },
-        { kind: "data", id: "2", data: { name: "b", value: 2 } },
-        { kind: "data", id: "3", data: { name: "a", value: 3 } },
+        { kind: "data", id: "1", data: { name: "c", value: 1 }, link: "http://homebound.com" },
+        { kind: "data", id: "2", data: { name: "b", value: 2 }, link: "http://homebound.com" },
+        { kind: "data", id: "3", data: { name: "a", value: 3 }, link: "http://homebound.com" },
       ]}
     />
   );
@@ -2044,10 +2040,7 @@ function HoveringExample() {
   const valueColumn: GridColumn<Row> = { header: "Value", data: ({ value }) => value };
   const actionColumn: GridColumn<Row> = { header: "Action", data: () => <div>Actions</div> };
   const rowStyles: RowStyles<Row> = {
-    data: {
-      cellCss: (row) => (row.data.value === 3 ? Css.bgRed300.$ : {}),
-      rowLink: () => "http://homebound.com",
-    },
+    data: { cellCss: (row) => (row.data.value === 3 ? Css.bgRed300.$ : {}) },
     header: {},
   };
   return (
@@ -2056,9 +2049,9 @@ function HoveringExample() {
       rowStyles={rowStyles}
       rows={[
         simpleHeader,
-        { kind: "data", id: "1", data: { name: "c", value: 1 } },
-        { kind: "data", id: "2", data: { name: "b", value: 2 } },
-        { kind: "data", id: "3", data: { name: "a", value: 3 } },
+        { kind: "data", id: "1", data: { name: "c", value: 1 }, link: "http://homebound.com" },
+        { kind: "data", id: "2", data: { name: "b", value: 2 }, link: "http://homebound.com" },
+        { kind: "data", id: "3", data: { name: "a", value: 3 }, link: "http://homebound.com" },
       ]}
     />
   );
@@ -2068,27 +2061,18 @@ function ActiveCellExample() {
   const nameColumn: GridColumn<Row> = { id: "name", header: "Name", data: ({ name }) => name };
   const valueColumn: GridColumn<Row> = { id: "value", header: "Value", data: ({ value }) => value };
   const actionColumn: GridColumn<Row> = { id: "actions", header: "Action", data: () => <div>Actions</div> };
-  const rowStyles: RowStyles<Row> = useMemo(
-    () => ({
-      data: {
-        onClick: (row, api) => {
-          api.setActiveRowId(`data_${row.id}`);
-        },
-      },
-    }),
-    [],
-  );
+  const api = useGridTableApi<Row>();
   return (
     <GridTable<Row>
+      api={api}
       columns={[nameColumn, valueColumn, actionColumn]}
       activeCellId={"data_1_value"}
       style={{ cellHighlight: true }}
-      rowStyles={rowStyles}
       rows={[
         simpleHeader,
-        { kind: "data", id: "1", data: { name: "c", value: 1 } },
-        { kind: "data", id: "2", data: { name: "b", value: 2 } },
-        { kind: "data", id: "3", data: { name: "a", value: 3 } },
+        { kind: "data", id: "1", data: { name: "c", value: 1 }, onClick: () => api.setActiveRowId("data_1") },
+        { kind: "data", id: "2", data: { name: "b", value: 2 }, onClick: () => api.setActiveRowId("data_2") },
+        { kind: "data", id: "3", data: { name: "a", value: 3 }, onClick: () => api.setActiveRowId("data_3") },
       ]}
     />
   );
@@ -2556,29 +2540,20 @@ function ActiveRowExample() {
   const nameColumn: GridColumn<Row> = { header: "Name", data: ({ name }) => name, w: "200px" };
   const valueColumn: GridColumn<Row> = { header: "Value", data: ({ value }) => value, w: "200px" };
   const actionColumn: GridColumn<Row> = { header: "Actions", data: "Actions", w: "200px" };
-  const rowStyles: RowStyles<Row> = useMemo(
-    () => ({
-      data: {
-        onClick: (row, api) => {
-          api.setActiveRowId(`data_${row.id}`);
-        },
-      },
-    }),
-    [],
-  );
+  const api = useGridTableApi<Row>();
   const rows = useMemo(
     () => [
       simpleHeader,
-      { kind: "data" as const, id: "1", data: { name: "a", value: 1 } },
-      { kind: "data" as const, id: "2", data: { name: "b", value: 2 } },
-      { kind: "data" as const, id: "3", data: { name: "c", value: 3 } },
+      { kind: "data" as const, id: "1", data: { name: "a", value: 1 }, onClick: () => api.setActiveRowId("data_1") },
+      { kind: "data" as const, id: "2", data: { name: "b", value: 2 }, onClick: () => api.setActiveRowId("data_2") },
+      { kind: "data" as const, id: "3", data: { name: "c", value: 3 }, onClick: () => api.setActiveRowId("data_3") },
     ],
-    [],
+    [api],
   );
   // TODO: validate this eslint-disable. It was automatically ignored as part of https://app.shortcut.com/homebound-team/story/40033/enable-react-hooks-exhaustive-deps-for-react-projects
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const columns = useMemo(() => [nameColumn, valueColumn, actionColumn], []);
-  return <GridTable columns={columns} activeRowId="data_2" rowStyles={rowStyles} rows={rows} />;
+  return <GridTable api={api} columns={columns} activeRowId="data_2" rows={rows} />;
 }
 
 /** 100px columns: the label stays readable beside the tooltip and sort or expand icon. */

@@ -54,7 +54,6 @@ import {
   HEADER,
   isCursorBelowMidpoint,
   KEPT_GROUP,
-  reservedRowKinds,
   TOTALS,
 } from "src/components/Table/utils/utils";
 import { Css, type Only } from "src/Css";
@@ -168,7 +167,7 @@ export type GridTableProps<R extends Kinded, X> = {
   columns: GridColumn<R>[];
   /** The rows of data (including any header/footer rows), to be rendered by the column definitions. */
   rows: GridDataRow<R>[];
-  /** Optional row-kind-level styling / behavior like onClick/rowLinks. */
+  /** Optional row-kind-level styling. Row links and clicks are `GridDataRow.link` and `GridDataRow.onClick`. */
   rowStyles?: RowStyles<R>;
   /**
    * Allow looking up prev/next of a row i.e. for SuperDrawer navigation.
@@ -546,17 +545,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
     if (as === "card") {
       const cardElements = tableState.visibleRows
         .filter((rs) => ![HEADER, EXPANDABLE_HEADER, GROUP_HEADER, TOTALS, KEPT_GROUP].includes(rs.kind))
-        .map((rs) => (
-          <TableCard
-            key={rs.key}
-            rs={rs}
-            columns={columns}
-            rowStyle={rowStyles?.[rs.row.kind as R["kind"]]}
-            api={tableState.api}
-            height={cardHeight}
-            imageFit={cardImageFit}
-          />
-        ));
+        .map((rs) => <TableCard key={rs.key} rs={rs} columns={columns} height={cardHeight} imageFit={cardImageFit} />);
       // No pinned (sticky) section in card mode; the 4th slot is the empty `pinnedRows` bucket.
       return [[], cardElements, [], [], false];
     }
@@ -675,11 +664,8 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
         : undefined;
       const children =
         position === "leading" && companionEl ? [companionEl, row] : companionEl ? [row, companionEl] : row;
-      // Hover fill only when the row kind has a rowLink/onClick (same as Row cursor/hover).
-      const rowStyle = rowStyles?.[rs.row.kind];
-      const hasRowAction = !!(rowStyle?.rowLink || rowStyle?.onClick);
-      const showRowHover =
-        hasRowAction && !reservedRowKinds.includes(rs.kind) && !omitRowHover && style.rowHoverColor !== "none";
+      // Hover fill only when the row has a `link` / `onClick` (same as Row cursor/hover).
+      const showRowHover = rs.hasRowAction && !omitRowHover && style.rowHoverColor !== "none";
       return (
         <RowGroup key={rs.key} as={as} inHead={inHead} showRowHover={showRowHover} style={style}>
           {children}

@@ -85,7 +85,7 @@ export type GridColumn<R extends Kinded> = {
   sticky?: "left" | "right";
   /** Draws a border on this column's left or right edge for every rendered cell. */
   border?: GridColumnBorder;
-  /** Prevent column from supporting RowStyle.onClick/rowLink in order to avoid nested interactivity. Defaults to true */
+  /** Prevent column from supporting the row's `link` / `onClick` in order to avoid nested interactivity. Defaults to true */
   wrapAction?: false;
   /** Used as a signal to defer adding the row's level indentation styling */
   isAction?: true;

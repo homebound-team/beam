@@ -2162,7 +2162,7 @@ describe("GridTable", () => {
     });
 
     it("groups parent and companion in one row group for shared hover in div mode", async () => {
-      // Given a trailing companion followed by another data row, with a rowLink so hover applies
+      // Given a trailing companion followed by another data row, with a link so hover applies
       const r = await render(
         <GridTable<Row>
           columns={[nameColumn, valueColumn]}
@@ -2173,10 +2173,10 @@ describe("GridTable", () => {
               id: "1",
               data: { name: "foo", value: 1 },
               companion: () => <span>Companion</span>,
+              link: "/detail",
             },
-            { kind: "data", id: "2", data: { name: "bar", value: 2 } },
+            { kind: "data", id: "2", data: { name: "bar", value: 2 }, link: "/detail" },
           ]}
-          rowStyles={{ data: { rowLink: () => "/detail" } }}
         />,
         withRouter(),
       );
@@ -2548,15 +2548,18 @@ describe("GridTable", () => {
   });
 
   it("can handle onClick for rows", async () => {
-    const onClick = vi.fn() as any;
-    const rowStyles: RowStyles<Row> = { header: {}, data: { onClick } };
-    const r = await render(<GridTable {...{ columns, rows, rowStyles }} />);
+    // Given each data row has an onClick
+    const onClick = vi.fn();
+    const r = await render(
+      <GridTable columns={columns} rows={withRowActions((row) => ({ onClick: () => onClick(row.id) }))} />,
+    );
+    // When clicking foo's row
     click(cell(r, 1, 0));
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(onClick.mock.calls[0][0].data.name).toEqual("foo");
+    // Then foo's onClick fires
+    expect(onClick.mock.calls).toEqual([["1"]]);
   });
 
-  it("does not apply row hover class without rowLink or onClick", async () => {
+  it("does not apply row hover class without link or onClick", async () => {
     // Given a table without a row-level action
     // When rendered
     const r = await render(<GridTable {...{ columns, rows }} />);
@@ -2565,11 +2568,11 @@ describe("GridTable", () => {
     expect(row(r, 1).parentElement).not.toHaveClass("beam-row-hover");
   });
 
-  it("applies row hover class when rowLink is set", async () => {
-    // Given a table with a rowLink
+  it("applies row hover class when link is set", async () => {
+    // Given a table whose data rows have a link
     // When rendered
     const r = await render(
-      <GridTable {...{ columns, rows, rowStyles: { data: { rowLink: () => "/detail" } } }} />,
+      <GridTable columns={columns} rows={withRowActions(() => ({ link: "/detail" }))} />,
       withRouter(),
     );
     // Then the row group gets the hover class (body rows are wrapped in RowGroup)
@@ -2579,18 +2582,18 @@ describe("GridTable", () => {
   it("applies row hover class when onClick is set", async () => {
     // Given a table with an onClick row action
     // When rendered
-    const r = await render(<GridTable {...{ columns, rows, rowStyles: { data: { onClick: noop } } }} />);
+    const r = await render(<GridTable columns={columns} rows={withRowActions(() => ({ onClick: noop }))} />);
     // Then the row group gets the hover class
     expect(row(r, 1).parentElement).toHaveClass("beam-row-hover");
   });
 
   it("can omit onClick for columns", async () => {
-    // Given rowStyles that specify an action for each row
+    // Given rows that each have an onClick
     const onClick = vi.fn();
-    const rowStyles: RowStyles<Row> = { header: {}, data: { onClick } };
+    const actionRows = withRowActions(() => ({ onClick }));
     // And a table where one columns omits wrapping the action
     const r = await render(
-      <GridTable {...{ columns: [{ ...columns[0], wrapAction: false }, columns[1]], rows, rowStyles }} />,
+      <GridTable columns={[{ ...columns[0], wrapAction: false }, columns[1]]} rows={actionRows} />,
     );
     // When clicking on both columns
     click(cell(r, 1, 0));
@@ -2599,17 +2602,12 @@ describe("GridTable", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("can omit rowLink for columns", async () => {
-    // Given rowStyles that specify an action for each row
-    const rowStyles: RowStyles<Row> = {
-      header: {},
-      data: {
-        rowLink: () => "https://www.homebound.com",
-      },
-    };
+  it("can omit link for columns", async () => {
+    // Given rows that each have a link
+    const linkRows = withRowActions(() => ({ link: "https://www.homebound.com" }));
     // And a table where one columns omits wrapping the action
     const r = await render(
-      <GridTable {...{ columns: [{ ...columns[0], wrapAction: false }, columns[1]], rows, rowStyles }} />,
+      <GridTable columns={[{ ...columns[0], wrapAction: false }, columns[1]]} rows={linkRows} />,
       withRouter(),
     );
     // Then expect that only one column is wrapped in an anchor tag
@@ -2617,13 +2615,13 @@ describe("GridTable", () => {
     expect(cell(r, 1, 1).tagName).toBe("A");
   });
 
-  it("leaves a cell with its own onClick out of the rowLink", async () => {
-    // Given a rowLink on every data row
-    const rowStyles: RowStyles<Row> = { header: {}, data: { rowLink: () => "/row" } };
+  it("leaves a cell with its own onClick out of the row link", async () => {
+    // Given a link on every data row
+    const linkRows = withRowActions(() => ({ link: "/row" }));
     // And a name column whose cells link somewhere else
     const linkColumn: GridColumn<Row> = { ...nameColumn, data: ({ name }) => ({ content: name, onClick: "/cell" }) };
     // When rendered
-    const r = await render(<GridTable {...{ columns: [linkColumn, valueColumn], rows, rowStyles }} />, withRouter());
+    const r = await render(<GridTable columns={[linkColumn, valueColumn]} rows={linkRows} />, withRouter());
     // Then the linked cell isn't wrapped in the row link, so the links don't nest
     expect(cell(r, 1, 0).tagName).toBe("DIV");
     expect(r.getByText("foo")).toHaveAttribute("href", "/cell");
@@ -2634,14 +2632,14 @@ describe("GridTable", () => {
   it("leaves a cell with its own onClick out of the row onClick", async () => {
     // Given an onClick on every data row
     const rowOnClick = vi.fn();
-    const rowStyles: RowStyles<Row> = { header: {}, data: { onClick: rowOnClick } };
+    const actionRows = withRowActions(() => ({ onClick: rowOnClick }));
     // And a name column whose cells have their own onClick
     const cellOnClick = vi.fn();
     const buttonColumn: GridColumn<Row> = {
       ...nameColumn,
       data: ({ name }) => ({ content: name, onClick: cellOnClick }),
     };
-    const r = await render(<GridTable {...{ columns: [buttonColumn, valueColumn], rows, rowStyles }} />);
+    const r = await render(<GridTable columns={[buttonColumn, valueColumn]} rows={actionRows} />);
     // When clicking the cell's button
     click(r.getByText("foo"));
     // Then only the cell's onClick fires
@@ -2649,16 +2647,16 @@ describe("GridTable", () => {
     expect(rowOnClick).not.toHaveBeenCalled();
   });
 
-  it("can omit rowLink for a single cell", async () => {
-    // Given a rowLink on every data row
-    const rowStyles: RowStyles<Row> = { header: {}, data: { rowLink: () => "/row" } };
+  it("can omit link for a single cell", async () => {
+    // Given a link on every data row
+    const linkRows = withRowActions(() => ({ link: "/row" }));
     // And a name column where only foo's cell opts out
     const mixedColumn: GridColumn<Row> = {
       ...nameColumn,
       data: ({ name }) => (name === "foo" ? { content: name, wrapAction: false } : name),
     };
     // When rendered
-    const r = await render(<GridTable {...{ columns: [mixedColumn], rows, rowStyles }} />, withRouter());
+    const r = await render(<GridTable columns={[mixedColumn]} rows={linkRows} />, withRouter());
     // Then foo's cell isn't wrapped in the row link
     expect(cell(r, 1, 0).tagName).toBe("DIV");
     // And bar's cell, in the same column, still is
@@ -2668,19 +2666,18 @@ describe("GridTable", () => {
   it("can omit onClick for a single cell", async () => {
     // Given an onClick on every data row
     const onClick = vi.fn();
-    const rowStyles: RowStyles<Row> = { header: {}, data: { onClick } };
+    const actionRows = withRowActions((row) => ({ onClick: () => onClick(row.id) }));
     // And a name column where only foo's cell opts out
     const mixedColumn: GridColumn<Row> = {
       ...nameColumn,
       data: ({ name }) => (name === "foo" ? { content: name, wrapAction: false } : name),
     };
-    const r = await render(<GridTable {...{ columns: [mixedColumn], rows, rowStyles }} />);
+    const r = await render(<GridTable columns={[mixedColumn]} rows={actionRows} />);
     // When clicking both cells in the column
     click(cell(r, 1, 0));
     click(cell(r, 2, 0));
     // Then only bar's row fires
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(onClick.mock.calls[0][0].data.name).toEqual("bar");
+    expect(onClick.mock.calls).toEqual([["2"]]);
   });
 
   it("can handle onClick for GridCellContent", async () => {
@@ -4622,17 +4619,13 @@ describe("GridTable", () => {
   });
 
   it("reacts to setting activeRowId", async () => {
-    const activeRowIdRowStyles: RowStyles<Row> = {
-      data: {
-        onClick: (row, api) => {
-          api.setActiveRowId(`${row.kind}_${row.id}`);
-        },
-      },
-    };
+    // Given rows whose onClick makes them the active row
+    const api = new GridTableApiImpl<Row>();
+    const activeRows = withRowActions((row) => ({ onClick: () => api.setActiveRowId(`${row.kind}_${row.id}`) }));
 
-    // Given a table initially rendered without an active row id
+    // And a table initially rendered without an active row id
     const r = await render(
-      <GridTable columns={columns} rows={rows} rowStyles={activeRowIdRowStyles} style={{ cellCss: Css.bgWhite.$ }} />,
+      <GridTable api={api} columns={columns} rows={activeRows} style={{ cellCss: Css.bgWhite.$ }} />,
     );
     // And the first row/cell has the default background color
     expect(cell(r, 1, 1)).toHaveStyle({ backgroundColor: Palette.White });
@@ -6772,7 +6765,59 @@ describe("GridTable", () => {
     // Then there is no chevron. Indent and type for this case are covered by the nested stories.
     expect(cell(r, 2, 0).querySelector("[data-testid='chevronDown']")).toBeNull();
   });
+
+  it("ignores a link on the header row", async () => {
+    // Given a header row with a link
+    const linkRows: GridDataRow<Row>[] = [{ ...simpleHeader, link: "/header" }, ...rows.slice(1)];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={linkRows} />, withRouter());
+    // Then the header cells are not links
+    expect(cell(r, 0, 0).tagName).toBe("DIV");
+  });
+
+  it("updates a row's link when only the link changes", async () => {
+    // Given rows that link to /a
+    const r = await render(<GridTable columns={columns} rows={withRowActions(() => ({ link: "/a" }))} />, withRouter());
+    // When the rows are rebuilt with the same data but a new link
+    await r.rerender(<GridTable columns={columns} rows={withRowActions(() => ({ link: "/b" }))} />);
+    // Then the row links to /b
+    expect(cell(r, 1, 0)).toHaveAttribute("href", "/b");
+  });
+
+  it("prefers a row's link over its onClick", async () => {
+    // Given rows with both a link and an onClick
+    const onClick = vi.fn();
+    const r = await render(
+      <GridTable columns={columns} rows={withRowActions(() => ({ link: "/row", onClick }))} />,
+      withRouter(),
+    );
+    // When clicking a row
+    click(cell(r, 1, 0));
+    // Then the onClick does not fire, because the row is a link
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("calls the latest onClick after rows are rebuilt with the same data", async () => {
+    // Given rows with an onClick
+    const first = vi.fn();
+    const r = await render(<GridTable columns={columns} rows={withRowActions(() => ({ onClick: first }))} />);
+    // And the rows are rebuilt with the same data but a new onClick
+    const second = vi.fn();
+    await r.rerender(<GridTable columns={columns} rows={withRowActions(() => ({ onClick: second }))} />);
+    // When clicking a row
+    click(cell(r, 1, 0));
+    // Then the new onClick fires, not the first one
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
 });
+
+/** The shared `rows`, with a `link` or `onClick` from `actions` on each data row. */
+function withRowActions(
+  actions: (row: GridDataRow<Row>) => Pick<GridDataRow<Row>, "link" | "onClick">,
+): GridDataRow<Row>[] {
+  return rows.map((row) => (row.kind === "data" ? { ...row, ...actions(row) } : row));
+}
 
 function Collapse({ id }: { id: string }) {
   const { tableState } = useContext(TableStateContext);
@@ -7075,8 +7120,8 @@ describe("card view", () => {
     expect(r.query.tableCard).not.toBeInTheDocument();
   });
 
-  it("makes the card's content a Link when rowStyle.rowLink is set", async () => {
-    // Given a title column and a rowLink style
+  it("makes the card's content a Link when the row has a link", async () => {
+    // Given a title column
     const columns = [
       column<CardRow>({
         id: "address",
@@ -7084,31 +7129,28 @@ describe("card view", () => {
         data: ({ address }) => ({ content: address, value: address, cardSlot: cardTitleSlot(address) }),
       }),
     ];
+    // And two rows that each link to their own detail page
     const rows: GridDataRow<CardRow>[] = [
       simpleHeader,
       {
         kind: "data",
         id: "row1",
         data: { address: "123 Main St", city: "Austin", beds: "3", bidOut: 65, status: "Active" },
+        link: "/detail/1",
       },
       {
         kind: "data",
         id: "row2",
         data: { address: "456 Oak Ave", city: "Dallas", beds: "4", bidOut: 30, status: "Pending" },
+        link: "/detail/2",
       },
     ];
-    // When rendered as card with a rowLink
-    const r = await render(
-      <GridTable as="card" columns={columns} rows={rows} rowStyles={{ data: { rowLink: () => "/detail/1" } }} />,
-      withRouter(),
-    );
-    // Then each card's content is an anchor tag
-    const actions = r.queryAllByTestId("tableCard_action");
-    expect(actions).toHaveLength(2);
-    for (const action of actions) {
-      expect(action.tagName).toBe("A");
-      expect(action).toHaveAttribute("href", "/detail/1");
-    }
+    // When rendered as card
+    const r = await render(<GridTable as="card" columns={columns} rows={rows} />, withRouter());
+    // Then each card's content is an anchor tag to its row's link
+    const actions = r.getAllByTestId("tableCard_action");
+    expect(actions.map((action) => action.tagName)).toEqual(["A", "A"]);
+    expect(actions.map((action) => action.getAttribute("href"))).toEqual(["/detail/1", "/detail/2"]);
   });
 
   it("calls onClick handler when card is clicked", async () => {
@@ -7127,12 +7169,11 @@ describe("card view", () => {
         kind: "data",
         id: "row1",
         data: { address: "123 Main St", city: "Austin", beds: "3", bidOut: 65, status: "Active" },
+        onClick: handler,
       },
     ];
     // When a card is clicked
-    const r = await render(
-      <GridTable as="card" columns={columns} rows={rows} rowStyles={{ data: { onClick: handler } }} />,
-    );
+    const r = await render(<GridTable as="card" columns={columns} rows={rows} />);
     click(r.tableCard_action);
     // Then the handler is called
     expect(handler).toHaveBeenCalled();
@@ -7196,18 +7237,14 @@ describe("card view", () => {
     expect(r.tableCard.parentElement?.tagName).not.toBe("A");
   });
 
-  it("stretches rowLink across the whole carousel card instead of wrapping it", async () => {
-    // Given a carousel card with a rowLink
+  it("stretches the row link across the whole carousel card instead of wrapping it", async () => {
+    // Given a carousel card with a link
+    const rows: GridDataRow<CarouselRow>[] = [
+      simpleHeader,
+      { kind: "data", id: "row1", data: { name: "Showerhead" }, imgSrc: "hero.png", link: "/detail/1" },
+    ];
     // When rendered as card
-    const r = await render(
-      <GridTable
-        as="card"
-        columns={carouselColumns}
-        rows={carouselRows}
-        rowStyles={{ data: { rowLink: () => "/detail/1" } }}
-      />,
-      withRouter(),
-    );
+    const r = await render(<GridTable as="card" columns={carouselColumns} rows={rows} />, withRouter());
     // Then the card is not wrapped in an anchor (that would nest the thumbnail links)
     expect(r.tableCard.parentElement?.tagName).not.toBe("A");
     // And instead a card-level link covers everything but the thumbnails
@@ -7234,11 +7271,12 @@ describe("card view", () => {
   it("calls onClick from a carousel card's stretched button", async () => {
     // Given a carousel card with an onClick handler
     const handler = vi.fn();
+    const rows: GridDataRow<CarouselRow>[] = [
+      simpleHeader,
+      { kind: "data", id: "row1", data: { name: "Showerhead" }, imgSrc: "hero.png", onClick: handler },
+    ];
     // When rendered as card
-    const r = await render(
-      <GridTable as="card" columns={carouselColumns} rows={carouselRows} rowStyles={{ data: { onClick: handler } }} />,
-      withRouter(),
-    );
+    const r = await render(<GridTable as="card" columns={carouselColumns} rows={rows} />, withRouter());
     // Then the row action is a keyboard-reachable button
     expect(r.tableCard_action.tagName).toBe("BUTTON");
     // And clicking it calls the handler

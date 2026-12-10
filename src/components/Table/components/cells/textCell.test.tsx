@@ -1,7 +1,6 @@
 import { textCell } from "src/components/Table/components/cells/textCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
-import type { RowStyles } from "src/components/Table/TableStyles";
 import type { GridColumn } from "src/components/Table/types";
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { cell, click, render, withRouter } from "src/utils/rtl";
@@ -84,13 +83,16 @@ describe("textCell", () => {
   it("renders a button for a function onClick, outside the row's onClick", async () => {
     // Given a row onClick
     const rowOnClick = vi.fn();
-    const rowStyles: RowStyles<Row> = { header: {}, data: { onClick: rowOnClick } };
+    const clickRows: GridDataRow<Row>[] = [
+      simpleHeader,
+      { kind: "data", id: "1", data: { name: "Foo" }, onClick: rowOnClick },
+    ];
     // And a cell with its own onClick
     const cellOnClick = vi.fn();
     const columns: GridColumn<Row>[] = [
       { header: "Name", data: ({ name }) => textCell(name, { onClick: cellOnClick }) },
     ];
-    const r = await render(<GridTable columns={columns} rows={rows} rowStyles={rowStyles} />);
+    const r = await render(<GridTable columns={columns} rows={clickRows} />);
     // When clicking the text
     click(r.getByRole("button", { name: "Foo" }));
     // Then only the cell's onClick fires

@@ -38,6 +38,9 @@ export class RowState<R extends Kinded> {
   pinned = false;
   private _aiMode: MaybeFn<boolean> | undefined;
   private _companion: MaybeFn<GridRowCompanion | null | undefined> | undefined;
+  private _link: string | undefined = undefined;
+  /** Whether the row has an `onClick`; `callOnClick` reads the latest `row.onClick` itself. */
+  private _hasOnClick = false;
   /** Whether we are dragged over. */
   isDraggedOver: DraggedOver = DraggedOver.None;
   /**
@@ -113,6 +116,34 @@ export class RowState<R extends Kinded> {
     // Same boolean/fn identity across new row literals must not notify every row.
     if (this._aiMode !== row.aiMode) this._aiMode = row.aiMode;
     if (this._companion !== row.companion) this._companion = row.companion;
+    // Links are strings, so a rebuilt `rows` only notifies the rows whose URL changed.
+    if (this._link !== row.link) this._link = row.link;
+    // Each `createRows` makes a new `onClick` closure, so only track whether there is one.
+    if (this._hasOnClick !== !!row.onClick) this._hasOnClick = !!row.onClick;
+  }
+
+  /** The row's `link`. Header, totals, and other reserved rows never link. */
+  get link(): string | undefined {
+    return reservedRowKinds.includes(this.row.kind) ? undefined : this._link;
+  }
+
+  /** True when the row fires its `onClick`, i.e. it has one, no `link`, and is not a reserved row. */
+  get hasOnClick(): boolean {
+    return this._hasOnClick && !this._link && !reservedRowKinds.includes(this.row.kind);
+  }
+
+  /** True when the row has a `link` or `onClick`, which turns on the pointer cursor and the hover fill. */
+  get hasRowAction(): boolean {
+    return !!this.link || this.hasOnClick;
+  }
+
+  /**
+   * Calls the latest `row.onClick`.
+   *
+   * Reads `_row` rather than `row`, because the `row` getter is cached until `data` changes, so it can hold an old closure.
+   */
+  callOnClick(): void {
+    this._row.onClick?.();
   }
 
   /** True when `row.aiMode` is true or its function returns true. */

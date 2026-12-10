@@ -29,7 +29,7 @@ export type TextCellOpts = CellBuilderOpts & {
  * - Flexible rows wrap the text; fixed rows clamp it to one line.
  * - `null`, `undefined` and `""` render the table's `emptyCell` ("-"), and hide the link, dot and icon.
  * - `value` (and so sorting, filtering and CSV) is the text.
- * - A cell with `onClick` is left out of the row's `rowLink` / `onClick`, so links don't nest.
+ * - A cell with `onClick` is left out of the row's `link` / `onClick`, so links don't nest.
  */
 export function textCell(value: Maybe<string>, opts: TextCellOpts = {}): GridCellContent {
   const { onClick, openInNew, download, status, endIcon, cardSlot, ...common } = opts;

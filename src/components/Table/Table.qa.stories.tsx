@@ -17,7 +17,7 @@ import { type GridSortConfig, GridTable, type GridTableProps } from "src/compone
 import { useGridTableApi } from "src/components/Table/GridTableApi";
 import { TableActions } from "src/components/Table/TableActions";
 import { getTableStyles, type GridStyleDef } from "src/components/Table/TableStyles";
-import type { GridColumn } from "src/components/Table/types";
+import type { GridColumn, Kinded } from "src/components/Table/types";
 import {
   collapseColumn,
   column,
@@ -943,22 +943,15 @@ type CellBuilderRows = SimpleHeaderAndData<CellBuilderVariant>;
  */
 export function CellBuilders() {
   const style = getTableStyles({});
-  const rowStyles = { data: { rowLink: () => "/row" } };
   return (
     <>
       <h2 css={Css.mb1.$}>Variants</h2>
-      <GridTable<CellBuilderRows>
-        style={style}
-        columns={cellBuilderColumns}
-        rows={cellBuilderRows}
-        rowStyles={rowStyles}
-      />
+      <GridTable<CellBuilderRows> style={style} columns={cellBuilderColumns} rows={withRowLink(cellBuilderRows)} />
       <h2 css={Css.mt5.mb1.$}>Alignment</h2>
       <GridTable<CellAlignmentRows>
         style={style}
         columns={cellAlignmentColumns}
-        rows={cellAlignmentRows}
-        rowStyles={rowStyles}
+        rows={withRowLink(cellAlignmentRows)}
       />
     </>
   );
@@ -1439,3 +1432,8 @@ const shapes = [
   { id: "sh:6", name: "Hexagon" },
   { id: "sh:7", name: "Octagon" },
 ];
+
+/** Links every row to `/row`; the header row ignores its link. */
+function withRowLink<R extends Kinded>(rows: GridDataRow<R>[]): GridDataRow<R>[] {
+  return rows.map((row) => ({ ...row, link: "/row" }));
+}

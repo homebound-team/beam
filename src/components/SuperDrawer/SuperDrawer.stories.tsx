@@ -9,7 +9,6 @@ import { SuperDrawerContent } from "src/components/SuperDrawer/SuperDrawerConten
 import { useSuperDrawer } from "src/components/SuperDrawer/useSuperDrawer";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
-import type { RowStyles } from "src/components/Table/TableStyles";
 import type { GridColumn } from "src/components/Table/types";
 import type { GridRowLookup } from "src/components/Table/utils/GridRowLookup";
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
@@ -146,22 +145,19 @@ export function TableWithPrevNext() {
   const titleColumn: GridColumn<Row> = { header: "Title", data: ({ bookTitle }) => bookTitle };
   const authorColumn: GridColumn<Row> = { header: "Author", data: ({ authorName }) => authorName };
   // Example of triggering the drawer when clicking on a row
-  const rowStyles: RowStyles<Row> = {
-    header: {},
-    data: { onClick: openRow },
-  };
+  const rows: GridDataRow<Row>[] = [
+    simpleHeader,
+    ...Books.map((book, i) => {
+      const row: GridDataRow<Row> = { kind: "data", id: `${i}`, data: book, onClick: () => openRow(row) };
+      return row;
+    }),
+  ];
 
   return (
     <div>
       <h1 css={Css.xl2.mb5.$}>Books</h1>
       <p css={Css.md.mb3.$}>List of books from various authors</p>
-      <GridTable<Row>
-        as="table"
-        columns={[titleColumn, authorColumn]}
-        rowStyles={rowStyles}
-        rowLookup={rowLookup}
-        rows={[simpleHeader, ...Books.map((book, i) => ({ kind: "data" as const, id: `${i}`, data: book }))]}
-      />
+      <GridTable<Row> as="table" columns={[titleColumn, authorColumn]} rowLookup={rowLookup} rows={rows} />
     </div>
   );
 }
