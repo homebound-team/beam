@@ -963,7 +963,7 @@ export function CellBuilders() {
   return (
     <>
       <h2 css={Css.mb1.$}>Variants</h2>
-      <GridTable<CellBuilderRows> style={style} columns={cellBuilderColumns} rows={withRowLink(cellBuilderRows)} />
+      <GridTable<CellBuilderRows> style={style} columns={cellBuilderColumns} rows={cellBuilderRows} />
       <h2 css={Css.mt5.mb1.$}>Alignment</h2>
       <div css={Css.df.aic.gap3.mb1.$}>
         <EditColumnsButton api={alignmentApi} columns={alignmentColumns} placement="right" />
@@ -978,7 +978,7 @@ export function CellBuilders() {
         api={alignmentApi}
         style={alignmentStyle}
         columns={alignmentColumns}
-        rows={withRowLink(cellAlignmentRows)}
+        rows={cellAlignmentRows}
       />
     </>
   );
@@ -1039,7 +1039,11 @@ function cellAlignmentColumns(showBoxes: boolean): GridColumn<CellAlignmentRows>
     }),
     col({
       header: "fieldCell",
-      data: ({ text }) => fieldCell(<TextField label="Name" value={text} onChange={noop} />),
+      // Keep the field out of the row link, so clicking into it doesn't navigate.
+      data: ({ text }) => ({
+        ...fieldCell(<TextField label="Name" value={text} onChange={noop} />),
+        wrapAction: false,
+      }),
     }),
   ];
 }
@@ -1054,11 +1058,11 @@ function withContentBox(cell: GridCellContent): GridCellContent {
 }
 
 // The second row wraps, so every other cell should still sit on its first line.
-const cellAlignmentRows: GridDataRow<CellAlignmentRows>[] = [
+const cellAlignmentRows = withRowLink<CellAlignmentRows>([
   simpleHeader,
   { kind: "data", id: "short", data: { id: "short", text: kitchen } },
   { kind: "data", id: "long", data: { id: "long", text: longText } },
-];
+]);
 
 /** Each builder's block of rows. A new builder adds its own block here. */
 const textCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
@@ -1222,7 +1226,7 @@ const lockupCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "AI mode", cell: () => lockupCell(kendall, { aiMode: true, ...singleFamily }) },
 ];
 
-const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
+const cellBuilderRows = withRowLink<CellBuilderRows>([
   simpleHeader,
   ...Object.entries({
     textCell: textCellVariants,
@@ -1238,7 +1242,7 @@ const cellBuilderRows: GridDataRow<CellBuilderRows>[] = [
   })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),
-];
+]);
 
 /* Input Field Story and data */
 type InputFieldRows = SimpleHeaderAndData<AuthorInput>;
