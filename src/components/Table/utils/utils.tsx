@@ -16,6 +16,7 @@ import type {
 } from "src/components/Table/types";
 import { Css, type Properties, Tokens } from "src/Css";
 import { getButtonOrLink } from "src/utils/getInteractiveElement";
+import { isDefined } from "src/utils/helpers";
 
 /** If a column def return just string text for a given row, apply some default styling. */
 export function toContent<R extends Kinded>(
@@ -32,6 +33,13 @@ export function toContent<R extends Kinded>(
   isExpandable: boolean,
   minStickyLeftOffset: number,
 ): ReactNode {
+  if (
+    (isHeader || isExpandableHeader || isGroupHeader) &&
+    isGridCellContent(maybeContent) &&
+    isDefined(maybeContent.subText)
+  ) {
+    throw new Error(`Column ${column.id} sets subText on a header cell, but only body and totals cells show subText`);
+  }
   let content = isGridCellContent(maybeContent) ? maybeContent.content : maybeContent;
   if (typeof content === "function") {
     // Actually create the JSX by calling `content()` here (which should be as late as

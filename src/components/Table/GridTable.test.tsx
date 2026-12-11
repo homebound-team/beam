@@ -384,24 +384,46 @@ describe("GridTable", () => {
       { header: "Name", data: ({ name }) => ({ content: name, subText: "Updated today" }) },
     ];
 
-    it("shows muted text under body cell content, but not in the header", async () => {
-      // Given a column whose header and body cells both set subText
-      const columns: GridColumn<Row>[] = [
-        {
-          header: { content: "Name", subText: "Header sub" },
-          data: ({ name }) => ({ content: name, subText: "Updated today" }),
-        },
-      ];
+    it("shows muted text under body cell content", async () => {
+      // Given a column whose body cells set subText
       // When rendered
-      const r = await render(<GridTable columns={columns} rows={subTextRows} />);
+      const r = await render(<GridTable columns={subTextColumns} rows={subTextRows} />);
       // Then the body cell shows the content with the subText under it, in small muted text
       expect(cell(r, 1, 0)).toHaveTextContent("fooUpdated today");
       expect(within(cell(r, 1, 0)).getByText("Updated today")).toHaveStyle({
         fontSize: "12px",
         color: maybeCssVar(Tokens.OnSurfaceMuted),
       });
-      // And the header ignores it
-      expect(cell(r, 0, 0)).toHaveTextContent(/^Name$/);
+    });
+
+    it("throws when a header cell sets subText", async () => {
+      // Given a column whose header sets subText
+      const columns: GridColumn<Row>[] = [
+        { id: "name", header: { content: "Name", subText: "Header sub" }, data: ({ name }) => name },
+      ];
+      // When rendered
+      // Then it fails, since header cells don't show subText
+      await expect(render(<GridTable columns={columns} rows={subTextRows} />)).rejects.toThrow(
+        "Column name sets subText on a header cell, but only body and totals cells show subText",
+      );
+    });
+
+    it("shows subText under totals cell content", async () => {
+      // Given a totals row whose cell sets subText
+      type WithTotals = Row | TotalsRow;
+      const columns: GridColumn<WithTotals>[] = [
+        { header: "Name", totals: { content: "Total", subText: "Avg 2" }, data: ({ name }) => name },
+      ];
+      const rows: GridDataRow<WithTotals>[] = [
+        simpleHeader,
+        { kind: "totals", id: "totals", data: undefined },
+        { kind: "data", id: "1", data: { name: "foo", value: 1 } },
+      ];
+      // When rendered
+      const r = await render(<GridTable columns={columns} rows={rows} />);
+      // Then the totals cell shows the subText under its content
+      expect(cell(r, 1, 0)).toHaveTextContent("TotalAvg 2");
+      expect(within(cell(r, 1, 0)).getByText("Avg 2")).toHaveStyle({ fontSize: "12px" });
     });
 
     it("hides subText when the content is empty", async () => {
