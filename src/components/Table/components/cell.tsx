@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { CardSlot } from "src/components/Table/cardSlots";
-import type { GridTableApi } from "src/components/Table/GridTableApi";
-import type { RowStyle } from "src/components/Table/TableStyles";
+import type { GridDataRow } from "src/components/Table/components/Row";
 import type { GridCellAlignment, GridColumnWithId, Kinded, MaybeFn, RenderAs } from "src/components/Table/types";
 import { Css, type Properties, type Typography } from "src/Css";
 import { navLink } from "src/css/CssReset";
@@ -36,11 +35,11 @@ export type GridCellContent = {
   /**
    * If provided, content of the cell will be wrapped within a <button /> or <a /> tag depending on if the value is a function or a string.
    *
-   * The cell is then left out of the row's `rowLink` / `onClick` wrapper, so links don't nest.
+   * The cell is then left out of the row's `onClick` wrapper, so links don't nest.
    */
   onClick?: VoidFunction | string;
   /**
-   * Leaves this cell out of the row's `rowLink` / `onClick`, while the column's other cells keep it.
+   * Leaves this cell out of the row's `onClick`, while the column's other cells keep it.
    *
    * Use it for a cell with its own controls (i.e. a field) in an otherwise clickable column.
    */
@@ -76,16 +75,15 @@ export type RenderCellFn<R extends Kinded> = (
   idx: number,
   css: Properties,
   content: ReactNode,
-  row: R,
-  rowStyle: RowStyle<R> | undefined,
+  row: GridDataRow<R>,
   classNames: string | undefined,
   onClick: VoidFunction | undefined,
   tooltip: ReactNode | undefined,
 ) => ReactNode;
 
-/** Renders our default cell element, i.e. if no row links and no custom renderCell are used. */
+/** Renders our default cell element, i.e. if the row has no `onClick`. */
 export const defaultRenderFn: (as: RenderAs, colSpan: number) => RenderCellFn<any> =
-  (as: RenderAs, colSpan) => (key, css, content, row, rowStyle, classNames: string | undefined, onClick, tooltip) => {
+  (as: RenderAs, colSpan) => (key, css, content, row, classNames: string | undefined, onClick, tooltip) => {
     const Cell = as === "table" ? "td" : "div";
     return (
       <Cell
@@ -133,7 +131,7 @@ export function headerRenderFn<R extends Kinded>(
   as: RenderAs,
   colSpan: number,
 ): RenderCellFn<any> {
-  return (key, css, content, row, rowStyle, classNames: string | undefined, onClick, tooltip) => {
+  return (key, css, content, row, classNames: string | undefined, onClick, tooltip) => {
     const Cell = as === "table" ? "th" : "div";
     return (
       <Cell key={key} css={{ ...css }} className={classNames} {...(as === "table" && { colSpan })}>
@@ -143,10 +141,9 @@ export function headerRenderFn<R extends Kinded>(
   };
 }
 
-/** Renders a cell element when a row link is in play. */
-export const rowLinkRenderFn: (as: RenderAs, colSpan: number) => RenderCellFn<any> =
-  (as: RenderAs, colSpan) => (key, css, content, row, rowStyle, classNames: string | undefined, onClick, tooltip) => {
-    const to = rowStyle!.rowLink!(row);
+/** Renders a cell as a link to the row's string `onClick`. */
+export const rowLinkRenderFn: (as: RenderAs, colSpan: number, to: string) => RenderCellFn<any> =
+  (as: RenderAs, colSpan, to) => (key, css, content, row, classNames: string | undefined, onClick, tooltip) => {
     if (as === "table") {
       return (
         <td key={key} css={{ ...css }} className={classNames} colSpan={colSpan}>
@@ -163,10 +160,9 @@ export const rowLinkRenderFn: (as: RenderAs, colSpan: number) => RenderCellFn<an
     );
   };
 
-/** Renders a cell that will fire the RowStyle.onClick. */
-export const rowClickRenderFn: (as: RenderAs, api: GridTableApi<any>, colSpan: number) => RenderCellFn<any> =
-  (as: RenderAs, api: GridTableApi<any>, colSpan) =>
-  (key, css, content, row, rowStyle, classNames: string | undefined, onClick, tooltip) => {
+/** Renders a cell that fires `onRowClick`, i.e. the row's `onClick`. */
+export const rowClickRenderFn: (as: RenderAs, colSpan: number, onRowClick: VoidFunction) => RenderCellFn<any> =
+  (as: RenderAs, colSpan, onRowClick) => (key, css, content, row, classNames: string | undefined, onClick, tooltip) => {
     const Cell = as === "table" ? "td" : "div";
     return (
       <Cell
@@ -174,7 +170,7 @@ export const rowClickRenderFn: (as: RenderAs, api: GridTableApi<any>, colSpan: n
         css={{ ...css }}
         className={classNames}
         onClick={(e) => {
-          rowStyle!.onClick!(row, api);
+          onRowClick();
           onClick && onClick();
         }}
         {...(as === "table" && { colSpan })}

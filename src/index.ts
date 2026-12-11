@@ -213,14 +213,8 @@ export type {
   CardStatusSlot,
   CardTitleSlot,
 } from "./components/Table/cardSlots";
-export {
-  defaultRenderFn,
-  fieldCell,
-  headerRenderFn,
-  rowClickRenderFn,
-  rowLinkRenderFn,
-} from "./components/Table/components/cell";
-export type { CellBuilderOpts, GridCellContent, RenderCellFn } from "./components/Table/components/cell";
+export { fieldCell } from "./components/Table/components/cell";
+export type { CellBuilderOpts, GridCellContent } from "./components/Table/components/cell";
 export { textCell } from "./components/Table/components/cells/textCell";
 export type { StatusType, TextCellOpts } from "./components/Table/components/cells/textCell";
 export { progressCell } from "./components/Table/components/cells/progressCell";

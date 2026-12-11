@@ -68,6 +68,7 @@ export const Icon = (props: IconProps) => {
     "remove",
     "pin",
     "impersonate",
+    "condition",
   ];
   const alertIcons: IconProps["icon"][] = [
     "errorCircle",

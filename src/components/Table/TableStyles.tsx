@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 import type { BeamColor } from "src/colors";
 import type { PresentationContextProps, PresentationFieldProps } from "src/components/PresentationContext";
-import type { RenderCellFn } from "src/components/Table/components/cell";
-import type { GridDataRow } from "src/components/Table/components/Row";
-import type { GridTableApi } from "src/components/Table/GridTableApi";
 import type { DiscriminateUnion, Kinded } from "src/components/Table/types";
 import { Css, maybeCssVar, Palette, type Properties, Tokens, type Typography } from "src/Css";
 import { safeKeys } from "src/utils/helpers";
@@ -70,7 +67,7 @@ export type GridStyle = {
   lastRowLastCellCss?: Properties;
   /** Applied if there is a fallback/overflow message showing. */
   firstRowMessageCss?: Properties;
-  /** Applied on hover if a row has a rowLink/onClick set. */
+  /** Applied on hover if a row has an `onClick` set. */
   rowHoverColor?: BeamColor | "none";
   /** Default content to put into an empty cell */
   emptyCell?: ReactNode;
@@ -121,7 +118,7 @@ export type GridStyleDef = {
    * `true` / `false` are shorthand for `"all"` / `"none"`. Defaults to `"none"`.
    */
   bordered?: boolean | "all" | "top" | "none";
-  /** Whether to show a hover effect on clickable rows (those with rowLink/onClick). Defaults to true */
+  /** Whether to show a hover effect on clickable rows (those with an `onClick`). Defaults to true */
   rowHover?: boolean;
   /** Vertical alignment of body cell content (not headers). Defaults to `top` for flexible rows and `center` for fixed rows. */
   vAlign?: "top" | "center" | "bottom";
@@ -329,12 +326,6 @@ export type RowStyle<R extends Kinded> = {
   rowCss?: Properties | ((row: R) => Properties);
   /** Applies this css to each cell in the row. */
   cellCss?: Properties | ((row: R) => Properties);
-  /** Renders the cell element, i.e. a link to get whole-row links. */
-  renderCell?: RenderCellFn<R>;
-  /** Whether the row should be a link. */
-  rowLink?: (row: R) => string;
-  /** Fired when the row is clicked, similar to rowLink but for actions that aren't 'go to this link'. */
-  onClick?: (row: GridDataRow<R>, api: GridTableApi<R>) => void;
 };
 
 /** Our original table look & feel/style. */

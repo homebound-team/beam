@@ -207,8 +207,12 @@ export function GridTableLayoutExample({
 }) {
   const filterDefs = useMemo(() => createGridTableLayoutFilterDefs(), []);
   const columns = useMemo(() => createGridTableLayoutColumns(), []);
-  const rows = useMemo(() => [simpleHeader, ...createGridTableLayoutNestedRows(numNestedRows)], [numNestedRows]);
   const { openRightPane } = useRightPaneActions();
+  const rows = useMemo(() => {
+    const nested = createGridTableLayoutNestedRows(numNestedRows);
+    // Clicking a parent or child row opens its detail in the right pane
+    return [simpleHeader, ...(withRightPane ? withRightPaneOnClick(nested, openRightPane) : nested)];
+  }, [numNestedRows, withRightPane, openRightPane]);
 
   const layoutState = useGridTableLayoutState({
     filter: {
@@ -225,22 +229,8 @@ export function GridTableLayoutExample({
       rows,
       ...(style ? { style } : {}),
       sorting: { on: "client" as const, initial: [columns[1].id!, "ASC"] as [string, "ASC"] },
-      ...(withRightPane
-        ? {
-            rowStyles: {
-              data: {
-                onClick: (row: GridDataRow<GridTableLayoutRow>) =>
-                  openRightPane({ content: <GridTableLayoutRightPaneDetail name={rowDetailName(row)} /> }),
-              },
-              parent: {
-                onClick: (row: GridDataRow<GridTableLayoutRow>) =>
-                  openRightPane({ content: <GridTableLayoutRightPaneDetail name={rowDetailName(row)} /> }),
-              },
-            },
-          }
-        : {}),
     }),
-    [columns, openRightPane, rows, style, withRightPane],
+    [columns, rows, style],
   );
 
   return <GridTableLayout layoutState={layoutState} withRightPane={withRightPane} tableProps={tableProps} />;
@@ -248,6 +238,18 @@ export function GridTableLayoutExample({
 
 function rowDetailName(row: GridDataRow<GridTableLayoutRow>): string {
   return row.data?.name ?? row.id;
+}
+
+/** Copies `rows`, and their children, with an `onClick` that opens the row's detail in the right pane. */
+function withRightPaneOnClick(
+  rows: GridDataRow<GridTableLayoutRow>[],
+  openRightPane: ReturnType<typeof useRightPaneActions>["openRightPane"],
+): GridDataRow<GridTableLayoutRow>[] {
+  return rows.map((row) => ({
+    ...row,
+    onClick: () => openRightPane({ content: <GridTableLayoutRightPaneDetail name={rowDetailName(row)} /> }),
+    ...(row.children ? { children: withRightPaneOnClick(row.children, openRightPane) } : {}),
+  }));
 }
 
 function createGridTableLayoutFilterDefs() {
