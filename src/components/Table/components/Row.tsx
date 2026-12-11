@@ -1,15 +1,6 @@
 import { observer } from "mobx-react";
 import React, { type ReactElement, type ReactNode, useCallback, useContext, useRef } from "react";
-import { mergeProps } from "react-aria";
-import {
-  defaultRenderFn,
-  type GridCellContent,
-  headerRenderFn,
-  type RenderCellFn,
-  rowClickRenderFn,
-  rowLinkRenderFn,
-  withRowControls,
-} from "src/components/Table/components/cell";
+import { type GridCellContent, renderCellElement, withRowControls } from "src/components/Table/components/cell";
 import { showsCollapseToggle } from "src/components/Table/components/CollapseToggle";
 import { ColumnResizeHandle } from "src/components/Table/components/ColumnResizeHandle";
 import type { GridRowCompanion } from "src/components/Table/components/CompanionRow";
@@ -22,7 +13,15 @@ import {
   type RowStyles,
   tableRowPrintBreakCss,
 } from "src/components/Table/TableStyles";
-import type { DiscriminateUnion, FixedSort, IfAny, Kinded, MaybeFn, RenderAs } from "src/components/Table/types";
+import type {
+  DiscriminateUnion,
+  FixedSort,
+  GridColumnWithId,
+  IfAny,
+  Kinded,
+  MaybeFn,
+  RenderAs,
+} from "src/components/Table/types";
 import { cellCss, type CellCssRow } from "src/components/Table/utils/cellCss";
 import {
   beamCollapseColumnId,
@@ -336,72 +335,59 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     const applyCellHighlight = cellHighlight && !!column.id && !isHeader && !isTotals && !isGroupHeader;
     const isCellActive = tableState.activeCellId === cellId;
 
-    const css = cellCss(cellCssRow, cell, { alignment, isHighlighted: applyCellHighlight && isCellActive });
-
     const cellOnClick = applyCellHighlight ? () => api.setActiveCellId(cellId) : undefined;
-    const tooltip = isGridCellContent(maybeContent) ? maybeContent.tooltip : undefined;
+    // The row action applies unless the cell opts out, or the label inside the cell is already the link.
+    const rowAction = wrapAction && !contentRowLink;
 
-    // The link only wraps the label (so the checkbox and chevron don't navigate), so this cell can't also be the link.
-    const renderFn: RenderCellFn<any> = contentRowLink
-      ? isHeader || isTotals || isExpandableHeader || isGroupHeader
-        ? headerRenderFn(column, as, currentColspan)
-        : defaultRenderFn(as, currentColspan)
-      : rowLink && wrapAction
-        ? rowLinkRenderFn(as, currentColspan, rowLink)
-        : isHeader || isTotals || isExpandableHeader || isGroupHeader
-          ? headerRenderFn(column, as, currentColspan)
-          : hasOnClickFn && wrapAction
-            ? rowClickRenderFn(as, currentColspan, () => rs.callOnClick())
-            : defaultRenderFn(as, currentColspan);
-
-    const cellElement = renderFn(columnIndex, css, renderedContent, row, undefined, cellOnClick, tooltip);
-
-    // Add resize handle for header rows when resizing is enabled
-    // Only add handle on the right border (not for the last column)
-    // Skip action and layout gutter columns as they should not be resizable
-    if (
+    // Resizable header cells get a drag handle on their right border (except the last column, actions, and gutters).
+    const resizeHandle =
       !disableColumnResizing &&
       isHeader &&
       columnIndex < columns.length - 1 &&
       currentColspan === 1 &&
       isContentColumn(column)
-    ) {
-      // Parse current width - if not in pixels, use a fallback or skip resize handle
-      const currentSizeStr = columnSizes[columnIndex];
-      const minWidthPx = column.mw ? parseInt(column.mw.replace("px", ""), 10) : 100;
-      // This fallback shouldn't happen in practice: columns are locked to pixel widths on first resize,
-      // and resizedWidths should always contain the current width after that point. However, we handle
-      // the edge case of initial render with percentage/calc() columns before any resize has occurred.
-      const currentWidthPx = parseWidthToPx(currentSizeStr, undefined) ?? resizedWidths?.[column.id] ?? minWidthPx;
+        ? renderResizeHandle(column, columnIndex)
+        : undefined;
 
-      // The resize handle uses position:absolute, which needs a positioning context (relative/sticky/fixed).
-      // Only add position:relative if the cell isn't already sticky, since sticky provides its own positioning context.
-      // Overriding sticky with relative would break the sticky behavior and cause gaps in the header.
-      return React.cloneElement(
-        cellElement as React.ReactElement,
-        mergeProps(
-          (cellElement as React.ReactElement<{ children?: React.ReactNode }>).props,
-          Css.props({ ...(!maybeSticky && Css.relative.$) }),
-          {
-            children: (
-              <>
-                {(cellElement as React.ReactElement<{ children?: React.ReactNode }>).props.children}
-                <ColumnResizeHandle
-                  columnId={column.id}
-                  columnIndex={columnIndex}
-                  currentWidth={currentWidthPx}
-                  minWidth={minWidthPx}
-                  onResize={(colId, width) => setResizedWidth?.(colId, width, columnIndex)}
-                  calculatePreviewWidth={calculatePreviewWidth}
-                />
-              </>
-            ),
-          },
-        ),
-      );
-    }
+    const css = cellCss(cellCssRow, cell, { alignment, isHighlighted: applyCellHighlight && isCellActive });
 
-    return cellElement;
+    return renderCellElement({
+      key: columnIndex,
+      as,
+      head: isHeader || isTotals || isExpandableHeader || isGroupHeader,
+      colSpan: currentColspan,
+      // The handle is absolutely positioned, so the cell needs a positioning context. Sticky cells already have one.
+      css: resizeHandle && !maybeSticky ? { ...css, ...Css.relative.$ } : css,
+      content: resizeHandle ? (
+        <>
+          {renderedContent}
+          {resizeHandle}
+        </>
+      ) : (
+        renderedContent
+      ),
+      link: rowAction ? rowLink : undefined,
+      onRowClick: rowAction && hasOnClickFn ? () => rs.callOnClick() : undefined,
+      onClick: cellOnClick,
+    });
+  };
+
+  const renderResizeHandle = (column: GridColumnWithId<R>, columnIndex: number): ReactNode => {
+    const minWidthPx = column.mw ? parseInt(column.mw.replace("px", ""), 10) : 100;
+    // Columns are locked to pixel widths on first resize, so this only falls back on the first render of
+    // percentage/calc() columns.
+    const currentWidthPx =
+      parseWidthToPx(columnSizes[columnIndex], undefined) ?? resizedWidths?.[column.id] ?? minWidthPx;
+    return (
+      <ColumnResizeHandle
+        columnId={column.id}
+        columnIndex={columnIndex}
+        currentWidth={currentWidthPx}
+        minWidth={minWidthPx}
+        onResize={(colId, width) => setResizedWidth?.(colId, width, columnIndex)}
+        calculatePreviewWidth={calculatePreviewWidth}
+      />
+    );
   };
 
   const RowContent = () => (

@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { CardSlot } from "src/components/Table/cardSlots";
-import type { GridDataRow } from "src/components/Table/components/Row";
-import type { GridCellAlignment, GridColumnWithId, Kinded, MaybeFn, RenderAs } from "src/components/Table/types";
+import type { GridCellAlignment, MaybeFn, RenderAs } from "src/components/Table/types";
 import { Css, type Properties, type Typography } from "src/Css";
 import { navLink } from "src/css/CssReset";
 import type { Temporal } from "temporal-polyfill";
@@ -70,34 +69,6 @@ export function fieldCell(cell: ReactNode | Omit<GridCellContent, "field">): Gri
   return { content: cell, field: true };
 }
 
-/** Allows rendering a specific cell. */
-export type RenderCellFn<R extends Kinded> = (
-  idx: number,
-  css: Properties,
-  content: ReactNode,
-  row: GridDataRow<R>,
-  classNames: string | undefined,
-  onClick: VoidFunction | undefined,
-  tooltip: ReactNode | undefined,
-) => ReactNode;
-
-/** Renders our default cell element, i.e. if the row has no `onClick`. */
-export const defaultRenderFn: (as: RenderAs, colSpan: number) => RenderCellFn<any> =
-  (as: RenderAs, colSpan) => (key, css, content, row, classNames: string | undefined, onClick, tooltip) => {
-    const Cell = as === "table" ? "td" : "div";
-    return (
-      <Cell
-        key={key}
-        css={{ ...css, ...Css.cursor("default").$ }}
-        className={classNames}
-        onClick={onClick}
-        {...(as === "table" && { colSpan })}
-      >
-        {content}
-      </Cell>
-    );
-  };
-
 /** Puts the collapse toggle and select checkbox in front of the cell content, and follows that cell's alignment. */
 export function withRowControls(
   content: ReactNode,
@@ -122,60 +93,64 @@ export function withRowControls(
   );
 }
 
-/**
- * Sets up the `GridContext` so that header cells can access the current sort settings.
- * Used for the Header, Totals, and Expanded Header row's cells.
- * */
-export function headerRenderFn<R extends Kinded>(
-  column: GridColumnWithId<R>,
-  as: RenderAs,
-  colSpan: number,
-): RenderCellFn<any> {
-  return (key, css, content, row, classNames: string | undefined, onClick, tooltip) => {
-    const Cell = as === "table" ? "th" : "div";
-    return (
-      <Cell key={key} css={{ ...css }} className={classNames} {...(as === "table" && { colSpan })}>
-        {content}
-      </Cell>
-    );
-  };
-}
+export type CellElementProps = {
+  key: number;
+  as: RenderAs;
+  /** Header, totals, and expandable/group header cells render as `th` and ignore clicks. */
+  head: boolean;
+  colSpan: number;
+  css: Properties;
+  content: ReactNode;
+  /** The row's link. The whole cell becomes the link. */
+  link?: string;
+  /** The row's `onClick`. Fires before the cell's own `onClick`. */
+  onRowClick?: VoidFunction;
+  onClick?: VoidFunction;
+};
 
-/** Renders a cell as a link to the row's string `onClick`. */
-export const rowLinkRenderFn: (as: RenderAs, colSpan: number, to: string) => RenderCellFn<any> =
-  (as: RenderAs, colSpan, to) => (key, css, content, row, classNames: string | undefined, onClick, tooltip) => {
-    if (as === "table") {
-      return (
-        <td key={key} css={{ ...css }} className={classNames} colSpan={colSpan}>
-          <Link to={to} css={Css.tdn.color("unset").db.$} className={navLink}>
-            {content}
-          </Link>
-        </td>
-      );
-    }
-    return (
-      <Link key={key} to={to} css={{ ...Css.tdn.color("unset").$, ...css }} className={`${navLink} ${classNames}`}>
+/** Renders the element for one cell of a row. A plain function, not a component, so each cell stays a single element. */
+export function renderCellElement(props: CellElementProps): ReactNode {
+  const { key, as, head, colSpan, css, content, link, onRowClick, onClick } = props;
+  const tableProps = as === "table" ? { colSpan } : {};
+  if (link) {
+    return as === "table" ? (
+      <td key={key} css={css} {...tableProps}>
+        <Link to={link} css={Css.tdn.color("unset").db.$} className={navLink}>
+          {content}
+        </Link>
+      </td>
+    ) : (
+      <Link key={key} to={link} css={{ ...Css.tdn.color("unset").$, ...css }} className={navLink}>
         {content}
       </Link>
     );
-  };
-
-/** Renders a cell that fires `onRowClick`, i.e. the row's `onClick`. */
-export const rowClickRenderFn: (as: RenderAs, colSpan: number, onRowClick: VoidFunction) => RenderCellFn<any> =
-  (as: RenderAs, colSpan, onRowClick) => (key, css, content, row, classNames: string | undefined, onClick, tooltip) => {
-    const Cell = as === "table" ? "td" : "div";
+  }
+  const Cell = as === "table" ? (head ? "th" : "td") : "div";
+  if (head) {
+    return (
+      <Cell key={key} css={css} {...tableProps}>
+        {content}
+      </Cell>
+    );
+  }
+  if (onRowClick) {
     return (
       <Cell
         key={key}
-        css={{ ...css }}
-        className={classNames}
-        onClick={(e) => {
+        css={css}
+        onClick={() => {
           onRowClick();
-          onClick && onClick();
+          onClick?.();
         }}
-        {...(as === "table" && { colSpan })}
+        {...tableProps}
       >
         {content}
       </Cell>
     );
-  };
+  }
+  return (
+    <Cell key={key} css={{ ...css, ...Css.cursor("default").$ }} onClick={onClick} {...tableProps}>
+      {content}
+    </Cell>
+  );
+}
