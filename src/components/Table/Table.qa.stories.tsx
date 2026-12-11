@@ -965,14 +965,17 @@ export function CellBuilders() {
       <h2 css={Css.mb1.$}>Variants</h2>
       <GridTable<CellBuilderRows> style={style} columns={cellBuilderColumns} rows={cellBuilderRows} />
       <h2 css={Css.mt5.mb1.$}>Alignment</h2>
-      <div css={Css.df.aic.gap3.mb1.$}>
-        <EditColumnsButton api={alignmentApi} columns={alignmentColumns} placement="right" />
-        {toggles.map(({ label, checked, onChange }) => (
-          <label key={label} css={Css.df.aic.gap1.sm.$}>
-            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-            {label}
-          </label>
-        ))}
+      <div css={Css.df.aic.jcsb.mb1.$}>
+        <div css={Css.df.aic.gap3.$}>
+          {toggles.map(({ label, checked, onChange }) => (
+            <label key={label} css={Css.df.aic.gap1.sm.$}>
+              <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+              {label}
+            </label>
+          ))}
+        </div>
+        {/* Right-aligned to match GridTableLayout */}
+        <EditColumnsButton api={alignmentApi} columns={alignmentColumns} tooltip="Display columns" />
       </div>
       <GridTable<CellAlignmentRows>
         api={alignmentApi}
