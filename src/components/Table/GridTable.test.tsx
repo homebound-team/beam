@@ -4443,8 +4443,8 @@ describe("GridTable", () => {
         columns={[
           {
             header: () => "Name",
-            // And a column returns GridCellContent.content as directly JSX
-            data: ({ name }) => ({ content: <div>{name}</div> }),
+            // And a column returns GridCellContent.content as directly JSX (with a sortable value)
+            data: ({ name }) => ({ content: <div>{name}</div>, value: name }),
           },
         ]}
         // And the table is using client-side sorting

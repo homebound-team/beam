@@ -1,6 +1,6 @@
 import type { GridDataRow } from "src/components/Table/components/Row";
 import type { GridColumnWithId } from "src/components/Table/types";
-import { resolveRowCells } from "src/components/Table/utils/rowCellLayout";
+import { getRowCellLayout } from "src/components/Table/utils/rowCellLayout";
 import { EXPANDABLE_HEADER, HEADER } from "src/components/Table/utils/utils";
 import { beamRightPaneWidthVar, beamSideNavLayoutWidthVar } from "src/layouts/layoutVars";
 
@@ -22,7 +22,7 @@ function resolve(
   opts: { row?: GridDataRow<Row>; columnSizes?: string[]; expanded?: Record<string, number> } = {},
 ) {
   const { row = dataRow, columnSizes = columns.map(() => "100px"), expanded = {} } = opts;
-  return resolveRowCells<Row>({
+  return getRowCellLayout<Row>({
     columns,
     columnSizes,
     row,
@@ -38,10 +38,11 @@ function resolve(
     isExpandableHeader: row.kind === EXPANDABLE_HEADER,
     isGroupHeader: false,
     hasExpandableHeader: false,
+    sortOn: undefined,
   });
 }
 
-describe("resolveRowCells", () => {
+describe("getRowCellLayout", () => {
   it("skips the columns a colspan covers and widens the spanning cell", () => {
     // Given a first cell that spans two columns
     const columns = [col("a", { content: "A", colspan: 2 }), col("b", "B"), col("c", "C")];

@@ -22,17 +22,16 @@ import type {
   MaybeFn,
   RenderAs,
 } from "src/components/Table/types";
-import { cellCss, type CellCssRow } from "src/components/Table/utils/cellCss";
+import { cellCss, type RowDetailsForCellCss } from "src/components/Table/utils/cellCss";
 import {
   beamCollapseColumnId,
   collapseTogglePx,
   isContentColumn,
   parseWidthToPx,
 } from "src/components/Table/utils/columns";
-import { type ResolvedCell, resolveRowCells } from "src/components/Table/utils/rowCellLayout";
+import { getRowCellLayout, type ResolvedCell } from "src/components/Table/utils/rowCellLayout";
 import { DraggedOver, type RowState } from "src/components/Table/utils/RowState";
-import { ensureClientSideSortValueIsSortable } from "src/components/Table/utils/sortRows";
-import { TableStateContext } from "src/components/Table/utils/TableState";
+import { type TableState, TableStateContext } from "src/components/Table/utils/TableState";
 import {
   applyRowFn,
   type DragData,
@@ -49,7 +48,7 @@ import {
 } from "src/components/Table/utils/utils";
 import { Css, maybeCssVar, Palette, type Properties, Tokens } from "src/Css";
 import type { AnyObject } from "src/types";
-import { isFunction } from "src/utils/helpers";
+import { isDefined, isFunction } from "src/utils/helpers";
 import { useDebouncedCallback } from "use-debounce";
 
 type RowProps<R extends Kinded> = {
@@ -124,10 +123,9 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
 
   const { tableState } = useContext(TableStateContext);
   // We're wrapped in observer, so can access these without useComputeds
-  const { api } = tableState;
   const columns = tableState.layoutColumns;
   const controlColumns = tableState.controlColumns;
-  const { row, api: rowApi, isActive, isKept: isKeptRow, isLastKeptRow, level, aiMode } = rs;
+  const { row, api: rowApi, isActive, isLastKeptRow, level, aiMode } = rs;
   // Children hoisted with a pinned parent sit in the pinned section too, so they look pinned
   const { showsPinned } = rs;
 
@@ -151,7 +149,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
   // Also applied on RowGroup for shared parent+companion hover; kept here too because
   // `as="table"` pinned rows render inside `<thead>` where RowGroup is a Fragment
   // (no `<tbody>` wrapper), so the group cannot own the hover class.
-  const { hasRowAction, link: rowLink, hasOnClickFn } = rs;
+  const { hasRowAction } = rs;
   const showRowHoverColor = hasRowAction && !omitRowHover && style.rowHoverColor !== "none";
 
   const rowStyleCellCss = maybeApplyFunction(row as any, rowStyle?.cellCss);
@@ -215,7 +213,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     onDragOver: onDragOverDebounced,
   };
 
-  const cellCssRow: CellCssRow = {
+  const rowDetailsForCellCss: RowDetailsForCellCss = {
     as,
     style,
     columns,
@@ -258,136 +256,23 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     aiWash: !!aiMode && !reservedRowKinds.includes(row.kind),
   };
 
-  const renderCell = (cell: ResolvedCell<R>): ReactNode => {
-    const { column, columnIndex, maybeContent, isExpanded, colspan: currentColspan, isFirstContentColumn } = cell;
-    const { minStickyLeftOffset } = cell;
-    const maybeSticky = cell.sticky?.side;
-
-    // A cell opts out of the row's `onClick` with its own `wrapAction`, and a cell `onClick` always does, so links don't nest.
-    const cellOptsOutRowAction =
-      isGridCellContent(maybeContent) && (maybeContent.wrapAction === false || !!maybeContent.onClick);
-    const wrapAction = column.wrapAction !== false && !cellOptsOutRowAction;
-
-    const canSortColumn =
-      (sortOn === "client" && column.clientSideSort !== false) || (sortOn === "server" && !!column.serverSideSortKey);
-    const alignment = isGroupHeader ? "center" : getAlignment(column, maybeContent);
-    const isExpandable =
-      isFunction(column.expandColumns) ||
-      (column.expandColumns && column.expandColumns.length > 0) ||
-      column.expandedWidth !== undefined;
-
-    const content = toContent(
-      maybeContent,
-      isHeader,
-      canSortColumn,
-      sortOn === "client",
-      style,
-      as,
-      alignment,
-      column,
-      isExpandableHeader,
-      isGroupHeader,
-      isExpandable,
-      minStickyLeftOffset,
-    );
-
-    const controlNodes =
-      isFirstContentColumn && controlColumns.length > 0
-        ? controlColumns.flatMap((controlColumn) => {
-            const maybeControl = applyRowFn(controlColumn, row, rowApi, level, isExpanded, dragData);
-            if (isEmptyContent(maybeControl)) return [];
-            // A row with no children doesn't get a chevron, but we still hold its width so the checkbox lines up.
-            if (controlColumn.id === beamCollapseColumnId && !showsCollapseToggle(row, isKeptRow)) {
-              return [
-                <span key={controlColumn.id} aria-hidden css={Css.fs0.df.aic.h("1lh").mh0.wPx(collapseTogglePx).$} />,
-              ];
-            }
-            return [
-              <span
-                key={controlColumn.id}
-                // One line tall, so the control centers on the first line when the label wraps.
-                css={Css.fs0.df.aic.h("1lh").mh0.$}
-                onClick={(event) => event.stopPropagation()}
-              >
-                {toContent(
-                  maybeControl,
-                  isHeader,
-                  false,
-                  false,
-                  style,
-                  as,
-                  "left",
-                  controlColumn,
-                  isExpandableHeader,
-                  isGroupHeader,
-                  false,
-                  minStickyLeftOffset,
-                )}
-              </span>,
-            ];
-          })
-        : [];
-    // Keep the collapse toggle and checkbox outside a row link so they do not navigate.
-    const contentRowLink = controlNodes.length > 0 && wrapAction ? rowLink : undefined;
-    const renderedContent = withRowControls(content, controlNodes, alignment, contentRowLink);
-
-    const cellId = `${row.kind}_${row.id}_${column.id}`;
-    const applyCellHighlight = cellHighlight && !!column.id && !isHeader && !isTotals && !isGroupHeader;
-    const isCellActive = tableState.activeCellId === cellId;
-
-    const cellOnClick = applyCellHighlight ? () => api.setActiveCellId(cellId) : undefined;
-    // The row action applies unless the cell opts out, or the label inside the cell is already the link.
-    const rowAction = wrapAction && !contentRowLink;
-
-    // Resizable header cells get a drag handle on their right border (except the last column, actions, and gutters).
-    const resizeHandle =
-      !disableColumnResizing &&
-      isHeader &&
-      columnIndex < columns.length - 1 &&
-      currentColspan === 1 &&
-      isContentColumn(column)
-        ? renderResizeHandle(column, columnIndex)
-        : undefined;
-
-    const css = cellCss(cellCssRow, cell, { alignment, isHighlighted: applyCellHighlight && isCellActive });
-
-    return renderCellElement({
-      key: columnIndex,
-      as,
-      head: isHeader || isTotals || isExpandableHeader || isGroupHeader,
-      colSpan: currentColspan,
-      // The handle is absolutely positioned, so the cell needs a positioning context. Sticky cells already have one.
-      css: resizeHandle && !maybeSticky ? { ...css, ...Css.relative.$ } : css,
-      content: resizeHandle ? (
-        <>
-          {renderedContent}
-          {resizeHandle}
-        </>
-      ) : (
-        renderedContent
-      ),
-      link: rowAction ? rowLink : undefined,
-      onRowClick: rowAction && hasOnClickFn ? () => rs.callOnClick() : undefined,
-      onClick: cellOnClick,
-    });
-  };
-
-  const renderResizeHandle = (column: GridColumnWithId<R>, columnIndex: number): ReactNode => {
-    const minWidthPx = column.mw ? parseInt(column.mw.replace("px", ""), 10) : 100;
-    // Columns are locked to pixel widths on first resize, so this only falls back on the first render of
-    // percentage/calc() columns.
-    const currentWidthPx =
-      parseWidthToPx(columnSizes[columnIndex], undefined) ?? resizedWidths?.[column.id] ?? minWidthPx;
-    return (
-      <ColumnResizeHandle
-        columnId={column.id}
-        columnIndex={columnIndex}
-        currentWidth={currentWidthPx}
-        minWidth={minWidthPx}
-        onResize={(colId, width) => setResizedWidth?.(colId, width, columnIndex)}
-        calculatePreviewWidth={calculatePreviewWidth}
-      />
-    );
+  const rowCellRenderProps: RowCellRenderProps<R> = {
+    as,
+    rs,
+    style,
+    cellHighlight,
+    columnSizes,
+    resizedWidths,
+    setResizedWidth,
+    disableColumnResizing,
+    calculatePreviewWidth,
+    tableState,
+    dragData,
+    isHeader,
+    isTotals,
+    isExpandableHeader,
+    isGroupHeader,
+    rowDetailsForCellCss,
   };
 
   const RowContent = () => (
@@ -409,7 +294,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
           isLastBodyRow={isLastBodyRow}
         />
       ) : (
-        resolveRowCells({
+        getRowCellLayout({
           columns,
           columnSizes,
           row,
@@ -422,19 +307,10 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
           isExpandableHeader,
           isGroupHeader,
           hasExpandableHeader,
-        }).map((cell) => {
-          if (!cell) return null;
-          // Render first, so `toContent`'s clearer as=virtual JSX error wins over the sort value check.
-          const cellElement = renderCell(cell);
-          ensureClientSideSortValueIsSortable(
-            sortOn,
-            isHeader || isTotals || isExpandableHeader || isGroupHeader,
-            cell.column,
-            cell.columnIndex,
-            cell.maybeContent,
-          );
-          return cellElement;
+          sortOn,
         })
+          // A column renders nothing when it's hidden by an expanded column, or covered by an earlier cell's colspan.
+          .map((cell) => (isDefined(cell) ? renderCell(rowCellRenderProps, cell) : null))
       )}
     </RowTag>
   );
@@ -457,6 +333,170 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     </div>
   ) : (
     <>{RowContent()}</>
+  );
+}
+
+/** What `renderCell` needs from its row, built once per row. */
+type RowCellRenderProps<R extends Kinded> = Pick<
+  RowProps<R>,
+  | "as"
+  | "rs"
+  | "style"
+  | "cellHighlight"
+  | "columnSizes"
+  | "resizedWidths"
+  | "setResizedWidth"
+  | "disableColumnResizing"
+  | "calculatePreviewWidth"
+> & {
+  tableState: TableState<R>;
+  dragData: DragData<R>;
+  isHeader: boolean;
+  isTotals: boolean;
+  isExpandableHeader: boolean;
+  isGroupHeader: boolean;
+  rowDetailsForCellCss: RowDetailsForCellCss;
+};
+
+function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: ResolvedCell<R>): ReactNode {
+  const { as, rs, style, cellHighlight, disableColumnResizing, tableState, dragData, rowDetailsForCellCss } = props;
+  const { isHeader, isTotals, isExpandableHeader, isGroupHeader } = props;
+  const { row, api: rowApi, level, isKept: isKeptRow, link: rowLink, hasOnClickFn } = rs;
+  const { api, controlColumns, layoutColumns: columns } = tableState;
+  const sortOn = tableState.sortConfig?.on;
+  const { column, columnIndex, maybeContent, isExpanded, colspan: currentColspan, isFirstContentColumn } = cell;
+  const { minStickyLeftOffset } = cell;
+  const maybeSticky = cell.sticky?.side;
+
+  // A cell opts out of the row's `onClick` with its own `wrapAction`, and a cell `onClick` always does, so links don't nest.
+  const cellOptsOutRowAction =
+    isGridCellContent(maybeContent) && (maybeContent.wrapAction === false || !!maybeContent.onClick);
+  const wrapAction = column.wrapAction !== false && !cellOptsOutRowAction;
+
+  const canSortColumn =
+    (sortOn === "client" && column.clientSideSort !== false) || (sortOn === "server" && !!column.serverSideSortKey);
+  const alignment = isGroupHeader ? "center" : getAlignment(column, maybeContent);
+  const isExpandable =
+    isFunction(column.expandColumns) ||
+    (column.expandColumns && column.expandColumns.length > 0) ||
+    column.expandedWidth !== undefined;
+
+  const content = toContent(
+    maybeContent,
+    isHeader,
+    canSortColumn,
+    sortOn === "client",
+    style,
+    as,
+    alignment,
+    column,
+    isExpandableHeader,
+    isGroupHeader,
+    isExpandable,
+    minStickyLeftOffset,
+  );
+
+  const controlNodes =
+    isFirstContentColumn && controlColumns.length > 0
+      ? controlColumns.flatMap((controlColumn) => {
+          const maybeControl = applyRowFn(controlColumn, row, rowApi, level, isExpanded, dragData);
+          if (isEmptyContent(maybeControl)) return [];
+          // A row with no children doesn't get a chevron, but we still hold its width so the checkbox lines up.
+          if (controlColumn.id === beamCollapseColumnId && !showsCollapseToggle(row, isKeptRow)) {
+            return [
+              <span key={controlColumn.id} aria-hidden css={Css.fs0.df.aic.h("1lh").mh0.wPx(collapseTogglePx).$} />,
+            ];
+          }
+          return [
+            <span
+              key={controlColumn.id}
+              // One line tall, so the control centers on the first line when the label wraps.
+              css={Css.fs0.df.aic.h("1lh").mh0.$}
+              onClick={(event) => event.stopPropagation()}
+            >
+              {toContent(
+                maybeControl,
+                isHeader,
+                false,
+                false,
+                style,
+                as,
+                "left",
+                controlColumn,
+                isExpandableHeader,
+                isGroupHeader,
+                false,
+                minStickyLeftOffset,
+              )}
+            </span>,
+          ];
+        })
+      : [];
+  // Keep the collapse toggle and checkbox outside a row link so they do not navigate.
+  const contentRowLink = controlNodes.length > 0 && wrapAction ? rowLink : undefined;
+  const renderedContent = withRowControls(content, controlNodes, alignment, contentRowLink);
+
+  const cellId = `${row.kind}_${row.id}_${column.id}`;
+  const applyCellHighlight = cellHighlight && !!column.id && !isHeader && !isTotals && !isGroupHeader;
+  const isCellActive = tableState.activeCellId === cellId;
+
+  const cellOnClick = applyCellHighlight ? () => api.setActiveCellId(cellId) : undefined;
+  // The row action applies unless the cell opts out, or the label inside the cell is already the link.
+  const rowAction = wrapAction && !contentRowLink;
+
+  // Resizable header cells get a drag handle on their right border (except the last column, actions, and gutters).
+  const resizeHandle =
+    !disableColumnResizing &&
+    isHeader &&
+    columnIndex < columns.length - 1 &&
+    currentColspan === 1 &&
+    isContentColumn(column)
+      ? renderResizeHandle(props, column, columnIndex)
+      : undefined;
+
+  const css = cellCss(rowDetailsForCellCss, cell, { alignment, isHighlighted: applyCellHighlight && isCellActive });
+
+  return renderCellElement({
+    key: columnIndex,
+    as,
+    head: isHeader || isTotals || isExpandableHeader || isGroupHeader,
+    colSpan: currentColspan,
+    // The handle is absolutely positioned, so the cell needs a positioning context. Sticky cells already have one.
+    css: resizeHandle && !maybeSticky ? { ...css, ...Css.relative.$ } : css,
+    content: resizeHandle ? (
+      <>
+        {renderedContent}
+        {resizeHandle}
+      </>
+    ) : (
+      renderedContent
+    ),
+    link: rowAction ? rowLink : undefined,
+    onRowClick: rowAction && hasOnClickFn ? () => rs.callOnClick() : undefined,
+    onClick: cellOnClick,
+  });
+}
+
+function renderResizeHandle<R extends Kinded>(
+  props: RowCellRenderProps<R>,
+  column: GridColumnWithId<R>,
+  columnIndex: number,
+): ReactNode {
+  const { columnSizes, resizedWidths, setResizedWidth, calculatePreviewWidth } = props;
+  const minWidthPx = column.mw ? parseInt(column.mw.replace("px", ""), 10) : 100;
+  // Columns are locked to pixel widths on first resize, so this only falls back on the first render of
+  // percentage/calc() columns.
+  const currentWidthPx =
+    parseWidthToPx(columnSizes[columnIndex], undefined) ?? resizedWidths?.[column.id] ?? minWidthPx;
+  return (
+    <ColumnResizeHandle
+      columnId={column.id}
+      columnIndex={columnIndex}
+      currentWidth={currentWidthPx}
+      minWidth={minWidthPx}
+      onResize={(colId, width) => setResizedWidth?.(colId, width, columnIndex)}
+      calculatePreviewWidth={calculatePreviewWidth}
+    />
   );
 }
 

@@ -4,7 +4,8 @@ import type { GridDataRow } from "src/components/Table/components/Row";
 import type { GridRowApi } from "src/components/Table/GridTableApi";
 import type { GridColumnWithId, Kinded } from "src/components/Table/types";
 import { isContentColumn, isUnmeasuredFrSize } from "src/components/Table/utils/columns";
-import type { TableState } from "src/components/Table/utils/TableState";
+import { ensureClientSideSortValueIsSortable } from "src/components/Table/utils/sortRows";
+import type { SortOn, TableState } from "src/components/Table/utils/TableState";
 import { applyRowFn, type DragData, isGridCellContent } from "src/components/Table/utils/utils";
 import { beamRightPaneWidthVar, beamSideNavLayoutWidthVar } from "src/layouts/layoutVars";
 
@@ -32,7 +33,7 @@ export type ResolvedCell<R extends Kinded> = {
 /** `undefined` marks a column that renders nothing: hidden on expand, or covered by an earlier colspan. */
 export type RowCellLayout<R extends Kinded> = (ResolvedCell<R> | undefined)[];
 
-type ResolveRowCellsArgs<R extends Kinded> = {
+type RowCellLayoutProps<R extends Kinded> = {
   columns: GridColumnWithId<R>[];
   columnSizes: string[];
   row: GridDataRow<R>;
@@ -45,12 +46,13 @@ type ResolveRowCellsArgs<R extends Kinded> = {
   isExpandableHeader: boolean;
   isGroupHeader: boolean;
   hasExpandableHeader: boolean;
+  sortOn: SortOn;
 };
 
 /** Walks a row's columns once, returning each cell's layout so cells can render independently of each other. */
-export function resolveRowCells<R extends Kinded>(args: ResolveRowCellsArgs<R>): RowCellLayout<R> {
-  const { columns, columnSizes, row, rowApi, level, dragData, tableState } = args;
-  const { isHeader, isTotals, isExpandableHeader, isGroupHeader, hasExpandableHeader } = args;
+export function getRowCellLayout<R extends Kinded>(props: RowCellLayoutProps<R>): RowCellLayout<R> {
+  const { columns, columnSizes, row, rowApi, level, dragData, tableState } = props;
+  const { isHeader, isTotals, isExpandableHeader, isGroupHeader, hasExpandableHeader, sortOn } = props;
 
   let currentColspan = 1;
   // Keep a running count of how many expanded columns are being shown.
@@ -108,6 +110,13 @@ export function resolveRowCells<R extends Kinded>(args: ResolveRowCellsArgs<R>):
       isGroupHeader && column.groupId
         ? column.groupLabel
         : applyRowFn(column, row, rowApi, level, isExpanded, dragData);
+    ensureClientSideSortValueIsSortable(
+      sortOn,
+      isHeader || isTotals || isExpandableHeader || isGroupHeader,
+      column,
+      columnIndex,
+      maybeContent,
+    );
 
     // Group spans follow the visible leaves. Expandable headers span their expanded children.
     currentColspan =

@@ -1,13 +1,13 @@
 import { getTableStyles } from "src/components/Table/TableStyles";
 import type { GridColumnWithId } from "src/components/Table/types";
-import { type CellCssRow, cellCss } from "src/components/Table/utils/cellCss";
+import { type RowDetailsForCellCss, cellCss } from "src/components/Table/utils/cellCss";
 import type { ResolvedCell } from "src/components/Table/utils/rowCellLayout";
 import { Css, Tokens } from "src/Css";
 
 const style = getTableStyles({});
 const column = { id: "a", header: "A", data: "" } as GridColumnWithId<any>;
 
-const bodyRow: CellCssRow = {
+const bodyRow: RowDetailsForCellCss = {
   as: "div",
   style,
   columns: [column, { ...column, id: "b" } as GridColumnWithId<any>],

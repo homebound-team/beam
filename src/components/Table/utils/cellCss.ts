@@ -13,7 +13,7 @@ import { Css, maybeCssVar, Palette, type Properties, Tokens } from "src/Css";
 import { zIndices } from "src/utils/zIndices";
 
 /** The row-wide inputs to `cellCss`, built once per row. */
-export type CellCssRow = {
+export type RowDetailsForCellCss = {
   as: RenderAs;
   style: GridStyle;
   // `any`, like the table state's `layoutColumns`.
@@ -60,7 +60,11 @@ export type CellCssOpts = {
  * Building CSS per cell, rather than table-wide CSS with descendant selectors, keeps it at a low specificity, so
  * per-page and per-cell styles can override it. Truss compiles the styles to classes, so this only merges objects.
  */
-export function cellCss<R extends Kinded>(row: CellCssRow, cell: ResolvedCell<R>, opts: CellCssOpts): Properties {
+export function cellCss<R extends Kinded>(
+  row: RowDetailsForCellCss,
+  cell: ResolvedCell<R>,
+  opts: CellCssOpts,
+): Properties {
   return {
     ...positionCss(row, cell),
     ...tableCss(row, cell),
@@ -79,7 +83,7 @@ export function cellCss<R extends Kinded>(row: CellCssRow, cell: ResolvedCell<R>
 }
 
 /** Display and sticky positioning. */
-function positionCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
+function positionCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>): Properties {
   return {
     // Flex, so content aligns within the cell. Tables use `table-cell`, and virtual tables `flex: none`, so cells keep
     // their defined widths.
@@ -98,7 +102,7 @@ function positionCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
 }
 
 /** The table style's cell defaults, and the table's outer edges and corners. */
-function tableCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
+function tableCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>): Properties {
   const { style, columns, isFirstHeadCellRow, isLastBodyRow } = row;
   const { columnIndex, colspan } = cell;
   const isFirstColumn = columnIndex === 0;
@@ -119,7 +123,7 @@ function tableCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
 }
 
 /** Header, totals, expandable header and group header rows. */
-function headRowCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
+function headRowCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>): Properties {
   const { style, isTotals, isExpandableHeader } = row;
   return {
     ...(row.isHeader && style.headerCellCss),
@@ -134,7 +138,7 @@ function headRowCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
 }
 
 /** Column backgrounds, and the dividers between expanded column groups. */
-function columnCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
+function columnCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>): Properties {
   const { style } = row;
   const { column } = cell;
   return {
@@ -153,7 +157,7 @@ function columnCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
 }
 
 /** The row level's styles, and the first content column's hierarchy styles. */
-function levelCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
+function levelCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>): Properties {
   return {
     ...row.levelCellCss,
     ...(cell.isFirstContentColumn && row.firstContentColumnCss),
@@ -161,7 +165,7 @@ function levelCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
 }
 
 /** Styles that come from the cell's `GridCellContent` and column. */
-function contentCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
+function contentCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>): Properties {
   const { column } = cell;
   const content: GridCellContent | undefined = isGridCellContent(cell.maybeContent) ? cell.maybeContent : undefined;
   return {
@@ -175,7 +179,7 @@ function contentCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
 }
 
 /** Row states that win over the cell's own `css`. */
-function rowStateCss(row: CellCssRow, isHighlighted: boolean): Properties {
+function rowStateCss(row: RowDetailsForCellCss, isHighlighted: boolean): Properties {
   return {
     ...(row.isLastKeptRow && row.style.keptLastRowCss),
     // Every pinned row's cells, including a pinned parent's children; wins over `isActive`.
@@ -187,7 +191,7 @@ function rowStateCss(row: CellCssRow, isHighlighted: boolean): Properties {
 }
 
 /** The cell's width, which sums its spanned columns. */
-function sizeCss(row: CellCssRow, cell: ResolvedCell<any>): Properties {
+function sizeCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>): Properties {
   const indent = cell.isFirstContentColumn && row.firstContentColumnIndent;
   return {
     ...Css.w(`calc(${cell.widthCalc}${indent ? ` - ${indent}px` : ""})`).$,
