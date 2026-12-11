@@ -16,6 +16,7 @@ import type {
 } from "src/components/Table/types";
 import { Css, type Properties, Tokens } from "src/Css";
 import { getButtonOrLink } from "src/utils/getInteractiveElement";
+import { isDefined } from "src/utils/helpers";
 
 /** If a column def return just string text for a given row, apply some default styling. */
 export function toContent<R extends Kinded>(
@@ -32,6 +33,13 @@ export function toContent<R extends Kinded>(
   isExpandable: boolean,
   minStickyLeftOffset: number,
 ): ReactNode {
+  if (
+    (isHeader || isExpandableHeader || isGroupHeader) &&
+    isGridCellContent(maybeContent) &&
+    isDefined(maybeContent.subText)
+  ) {
+    throw new Error(`Column ${column.id} sets subText on a header cell, but only body and totals cells show subText`);
+  }
   let content = isGridCellContent(maybeContent) ? maybeContent.content : maybeContent;
   if (typeof content === "function") {
     // Actually create the JSX by calling `content()` here (which should be as late as
@@ -126,13 +134,35 @@ export function toContent<R extends Kinded>(
     );
   }
 
-  const fixed = style?.presentationSettings?.wrap === false;
-  const subText =
-    isGridCellContent(maybeContent) && !isHeader && !isExpandableHeader && !isGroupHeader && !isContentEmpty(content)
-      ? maybeContent.subText
-      : undefined;
+  if (isHeader || isExpandableHeader || isGroupHeader) {
+    return (
+      <>
+        {content}
+        {tooltipEl}
+      </>
+    );
+  }
+  return bodyCellContent(
+    content,
+    isGridCellContent(maybeContent) ? maybeContent.subText : undefined,
+    tooltipEl,
+    style,
+    alignment,
+  );
+}
 
-  if (!isHeader && content && fixed && typeof content === "string") {
+/** A body cell's already-called content: fixed rows truncate plain text, empty content shows `style.emptyCell`, and any `subText` goes under it. */
+function bodyCellContent(
+  content: ReactNode,
+  subText: ReactNode,
+  tooltipEl: ReactNode,
+  style: GridStyle,
+  alignment: GridCellAlignment,
+): ReactNode {
+  const fixed = style?.presentationSettings?.wrap === false;
+  const visibleSubText = isContentEmpty(content) ? undefined : subText;
+
+  if (content && fixed && typeof content === "string") {
     // In order to truncate the text properly, then we need to wrap it in another element
     // as our cell element is a flex container, which don't allow for applying truncation styles directly on it.
     return withSubText(
@@ -142,11 +172,11 @@ export function toContent<R extends Kinded>(
         </span>
         {tooltipEl}
       </>,
-      subText,
+      visibleSubText,
       alignment,
       fixed,
     );
-  } else if (!isHeader && !isExpandableHeader && !isGroupHeader && style.emptyCell && isContentEmpty(content)) {
+  } else if (style.emptyCell && isContentEmpty(content)) {
     // If the content is empty and the user specified an `emptyCell` node, return that.
     return style.emptyCell;
   }
@@ -155,7 +185,7 @@ export function toContent<R extends Kinded>(
       {content}
       {tooltipEl}
     </>,
-    subText,
+    visibleSubText,
     alignment,
     fixed,
   );
