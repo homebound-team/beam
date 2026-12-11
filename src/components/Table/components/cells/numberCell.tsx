@@ -6,21 +6,42 @@ import type { NumberFieldType } from "src/inputs/NumberField";
 import type { Maybe } from "src/types";
 import { getNumberFactor, getNumberFormatOptions } from "src/utils/numberFormat";
 
-/** Compares a cell's number with an earlier one, e.g. the last revision, and shows the change. */
+/**
+ * Shows how a cell's number changed, as an unsigned amount and an arrow after the value, i.e. `$12.00 ↑` or `8% ↓`.
+ *
+ * The cell doesn't work out the change itself: from an earlier value, pass `value - previousValue`, or the percent
+ * change with `percentChange`.
+ */
 export type CellDelta = {
-  /** The earlier value, in the same units as the cell's value. The delta is hidden when it's missing. */
-  previousValue: Maybe<number>;
+  /**
+   * The change, in the cell's own units (i.e. cents for a price), or a whole percent (`8` for 8%) with `percentChange`.
+   * The delta is hidden when it's missing, or shows as zero once rounded (i.e. `0.3` with no decimal places).
+   */
+  change: Maybe<number>;
   /** Whether an increase is good (green) or bad (red). A decrease gets the other color. */
   increaseIsGood: boolean;
+  /** Whether `change` is a percent change, shown as i.e. `8%`, rather than in the cell's own units. */
+  percentChange?: boolean;
+  /** Decimal places for a `percentChange`, i.e. `1` for `0.3%`. Defaults to whole percents. */
+  numFractionDigits?: number;
 };
 
-/** The common cell builder options, plus a delta. */
-type DeltaCellOpts = CellBuilderOpts & {
-  /** Shows an arrow and the signed change from `previousValue` after the value, in the same format. Hidden when it's `0`. */
+/** The common cell builder options, plus a sign on positive values. */
+export type NumberCellOpts = CellBuilderOpts & {
+  /** Shows a `+` on positive values, i.e. `+$12.00` for a change. Zero shows no sign. */
+  displayDirection?: boolean;
+};
+
+/** The number cell options, plus a delta. */
+type DeltaCellOpts = NumberCellOpts & {
+  /** Shows the unsigned change and an arrow after the value. Hidden when there's no change to show. */
   delta?: CellDelta;
 };
 export type PriceCellOpts = DeltaCellOpts;
-export type PercentCellOpts = DeltaCellOpts;
+export type PercentCellOpts = DeltaCellOpts & {
+  /** Decimal places, the same as `NumberField`'s, i.e. `1` for `12.5%`. Defaults to whole percents. */
+  numFractionDigits?: number;
+};
 
 /**
  * Builds a body cell for a plain number, formatted the same way as `NumberField` (i.e. `1,234.5`).
@@ -30,45 +51,61 @@ export type PercentCellOpts = DeltaCellOpts;
  * - `null`, `undefined` and `NaN` render the table's `emptyCell` ("-").
  * - `value` (filtering and CSV) is the formatted text, and `sortValue` is the number, so sorting is numeric.
  */
-export function numberCell(value: Maybe<number>, opts: CellBuilderOpts = {}): GridCellContent {
-  return buildNumberCell(value, opts, numberFormatters, "left");
+export function numberCell(value: Maybe<number>, opts: NumberCellOpts = {}): GridCellContent {
+  return buildNumberCell(value, opts, formattersFor(undefined), "left");
 }
 
 /**
  * Builds a body cell for a price in cents, formatted the same way as `NumberField type="cents"` (i.e. `$1,234.56`).
  *
- * Behaves like `numberCell`, except it's always right-aligned and can show a `delta`. `delta.previousValue` is also in
- * cents, and the change shows as i.e. `+$12.00`. The delta is hidden for an empty value, and is never sorted on.
+ * Behaves like `numberCell`, except it's always right-aligned and can show a `delta`. A `delta` change is also in
+ * cents unless it's a `percentChange`, and shows as i.e. `$12.00 ↑`. The delta is never sorted on.
  */
 export function priceCell(valueInCents: Maybe<number>, opts: PriceCellOpts = {}): GridCellContent {
-  return buildNumberCell(valueInCents, opts, priceFormatters, "right");
+  return buildNumberCell(valueInCents, opts, formattersFor("cents"), "right");
 }
 
 /**
  * Builds a body cell for a whole percent (i.e. `12` for 12%), formatted the same way as `NumberField type="percent"`.
  *
- * Behaves like `numberCell`, except it's always right-aligned and can show a `delta`. `delta.previousValue` is also a
- * whole percent, and the change shows as i.e. `+2%`. The delta is hidden for an empty value, and is never sorted on.
+ * Behaves like `numberCell`, except it's always right-aligned and can show a `delta`. A `delta` change is also a
+ * whole percent (i.e. percentage points), and shows as i.e. `2% ↑`, with the cell's own decimal places. The delta is
+ * never sorted on.
  */
 export function percentCell(percent: Maybe<number>, opts: PercentCellOpts = {}): GridCellContent {
-  return buildNumberCell(percent, opts, percentFormatters, "right");
+  const { numFractionDigits, ...rest } = opts;
+  const formatters = formattersFor("percent", numFractionDigits);
+  return buildNumberCell(percent, rest, formatters, "right");
 }
 
-/** `factor` turns the stored value (i.e. cents) into what `Intl` formats (i.e. dollars). */
-type Formatters = { value: Intl.NumberFormat; delta: Intl.NumberFormat; factor: number };
+/**
+ * `signed` shows a sign on everything but zero, for `displayDirection`. `factor` turns the stored value (i.e. cents)
+ * into what `Intl` formats (i.e. dollars).
+ */
+type Formatters = {
+  value: Intl.NumberFormat;
+  signed: Intl.NumberFormat;
+  factor: number;
+};
+
+// `Intl.NumberFormat` is slow to build, and builders run once per cell, so share one per format.
+const formatterCache = new Map<string, Formatters>();
 
 /** The same options as `NumberField` with this `type`. Builders run outside React, so these use the runtime's default locale. */
-function formattersFor(type: NumberFieldType | undefined): Formatters {
-  return {
-    value: new Intl.NumberFormat(undefined, getNumberFormatOptions({ type })),
-    delta: new Intl.NumberFormat(undefined, getNumberFormatOptions({ type, displayDirection: true })),
+function formattersFor(type: NumberFieldType | undefined, numFractionDigits?: number): Formatters {
+  const key = `${type}:${numFractionDigits}`;
+  const cached = formatterCache.get(key);
+  if (cached) return cached;
+  const options = getNumberFormatOptions({ type, numFractionDigits });
+  const formatters = {
+    value: new Intl.NumberFormat(undefined, options),
+    // Not `NumberField`'s `displayDirection`, which signs zero too (`+$0.00`).
+    signed: new Intl.NumberFormat(undefined, { ...options, signDisplay: "exceptZero" }),
     factor: getNumberFactor(type),
   };
+  formatterCache.set(key, formatters);
+  return formatters;
 }
-
-const numberFormatters = formattersFor(undefined);
-const priceFormatters = formattersFor("cents");
-const percentFormatters = formattersFor("percent");
 
 /** The empty check, formatting, sort value and (for price and percent) delta shared by the number cells. */
 function buildNumberCell(
@@ -77,33 +114,27 @@ function buildNumberCell(
   formatters: Formatters,
   alignment: "left" | "right",
 ): GridCellContent {
-  const { delta, ...common } = opts;
-  const { factor } = formatters;
+  const { delta, displayDirection, ...common } = opts;
   // Left is the default, so leave it unset and let a column's `align` still apply.
   const alignmentOpts = alignment === "right" ? { alignment } : {};
 
-  if (value === null || value === undefined || Number.isNaN(value)) {
+  if (isEmpty(value)) {
     return { ...common, ...alignmentOpts, content: "" };
   }
 
-  const text = formatters.value.format(value / factor);
-  const previousValue = delta?.previousValue;
-  // `undefined` when there's nothing to compare against, or nothing changed.
-  const change =
-    previousValue === null || previousValue === undefined || Number.isNaN(previousValue) || value === previousValue
-      ? undefined
-      : value - previousValue;
+  const text = (displayDirection ? formatters.signed : formatters.value).format(value / formatters.factor);
+  const change = delta && formatChange(delta, formatters);
   return {
     ...common,
     ...alignmentOpts,
     // Plain text gets the table's own truncate/wrap handling, so only build JSX when there's a delta.
     content:
-      delta && change !== undefined
+      delta && change
         ? () => (
             <NumberWithDelta
               text={text}
-              changeText={formatters.delta.format(change / factor)}
-              isIncrease={change > 0}
+              changeText={change.text}
+              isIncrease={change.isIncrease}
               increaseIsGood={delta.increaseIsGood}
             />
           )
@@ -111,6 +142,24 @@ function buildNumberCell(
     value: text,
     sortValue: value,
   };
+}
+
+/**
+ * The unsigned change, since the arrow already shows its direction.
+ *
+ * `undefined` when there's no change, or it rounds to zero (i.e. `0.3` as a whole percent), since `0% ↑` would claim a
+ * direction the text doesn't show.
+ */
+function formatChange(delta: CellDelta, formatters: Formatters): { text: string; isIncrease: boolean } | undefined {
+  const { change, percentChange, numFractionDigits } = delta;
+  if (isEmpty(change)) return undefined;
+  const { value: format, factor } = percentChange ? formattersFor("percent", numFractionDigits) : formatters;
+  const text = format.format(Math.abs(change) / factor);
+  return text === format.format(0) ? undefined : { text, isIncrease: change > 0 };
+}
+
+function isEmpty(value: Maybe<number>): value is null | undefined {
+  return value === null || value === undefined || Number.isNaN(value);
 }
 
 type NumberWithDeltaProps = {
@@ -138,8 +187,10 @@ function NumberWithDelta({ text, changeText, isIncrease, increaseIsGood }: Numbe
         {text}
       </span>
       <span css={Css.df.aic.gapPx(2).fs0.color(isGood ? Palette.Green700 : Palette.Red600).$}>
-        <Icon icon={isIncrease ? "arrowUp" : "arrowDown"} inc={2} />
         {changeText}
+        {/* The amount is unsigned and `Icon` is aria-hidden, so screen readers need the direction spelled out. */}
+        <span css={Css.visuallyHidden.$}>{isIncrease ? " increase" : " decrease"}</span>
+        <Icon icon={isIncrease ? "arrowUp" : "arrowDown"} inc={2} />
       </span>
     </span>
   );

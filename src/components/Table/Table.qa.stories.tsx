@@ -990,7 +990,7 @@ const cellAlignmentColumns: GridColumn<CellAlignmentRows>[] = [
   column<CellAlignmentRows>({ header: "numberCell", data: () => numberCell(1234) }),
   column<CellAlignmentRows>({
     header: "priceCell (delta)",
-    data: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
+    data: () => priceCell(1234_56, { delta: { change: 234_56, increaseIsGood: true } }),
   }),
   column<CellAlignmentRows>({ header: "avatarCell", data: () => avatarCell(carol) }),
   column<CellAlignmentRows>({ header: "avatarCell (group)", data: () => avatarCell(avengers.slice(0, 3)) }),
@@ -1059,26 +1059,48 @@ const priceCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Negative", cell: () => priceCell(-987_65) },
   {
     variant: "Delta: increase, good",
-    cell: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: true } }),
+    cell: () => priceCell(1234_56, { delta: { change: 234_56, increaseIsGood: true } }),
   },
   {
     variant: "Delta: increase, bad",
-    cell: () => priceCell(1234_56, { delta: { previousValue: 1000_00, increaseIsGood: false } }),
+    cell: () => priceCell(1234_56, { delta: { change: 234_56, increaseIsGood: false } }),
   },
   {
     variant: "Delta: decrease, bad",
-    cell: () => priceCell(1234_56, { delta: { previousValue: 1500_00, increaseIsGood: false } }),
+    cell: () => priceCell(1234_56, { delta: { change: -265_44, increaseIsGood: false } }),
   },
   {
     variant: "Delta: wraps below",
-    cell: () => priceCell(1234567890_12, { delta: { previousValue: 1222222222_22, increaseIsGood: true } }),
+    cell: () => priceCell(1234567890_12, { delta: { change: 12345667_90, increaseIsGood: true } }),
+  },
+  {
+    variant: "Delta: percent",
+    cell: () => priceCell(54000_00, { delta: { change: 8, percentChange: true, increaseIsGood: false } }),
+  },
+  {
+    variant: "Delta: percent, 1 decimal",
+    cell: () =>
+      priceCell(54000_00, { delta: { change: 0.3, percentChange: true, numFractionDigits: 1, increaseIsGood: false } }),
+  },
+  { variant: "displayDirection: positive", cell: () => priceCell(4000_00, { displayDirection: true }) },
+  { variant: "displayDirection: zero", cell: () => priceCell(0, { displayDirection: true }) },
+  { variant: "displayDirection: negative", cell: () => priceCell(-200_00, { displayDirection: true }) },
+  {
+    variant: "Signed change with percent delta",
+    cell: () =>
+      priceCell(4000_00, { displayDirection: true, delta: { change: 8, percentChange: true, increaseIsGood: false } }),
   },
 ];
 
 const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Plain", cell: () => percentCell(12) },
   { variant: "Decimals (rounds)", cell: () => percentCell(12.5) },
-  { variant: "Delta", cell: () => percentCell(12, { delta: { previousValue: 17, increaseIsGood: true } }) },
+  { variant: "numFractionDigits: 1", cell: () => percentCell(12.5, { numFractionDigits: 1 }) },
+  {
+    variant: "Delta, 1 decimal",
+    cell: () => percentCell(12.5, { numFractionDigits: 1, delta: { change: 0.3, increaseIsGood: true } }),
+  },
+  { variant: "Delta", cell: () => percentCell(12, { delta: { change: -5, increaseIsGood: true } }) },
 ];
 
 const carol = { name: "Carol Danvers", src: "captain-marvel.jpg" };
