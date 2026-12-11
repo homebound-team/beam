@@ -13,6 +13,9 @@ type CenterOnFirstLineProps = {
  *
  * It's one line tall (`1lh`) at whatever typography the cell uses. Content taller than a line (i.e. an avatar) spills
  * into the cell's padding rather than growing the row.
+ *
+ * Don't use it for content with its own padding, like a field input. That content is already spaced to line up with
+ * the text, and a multi-line field would grow past the cell. Shrink the cell's padding instead, like `fieldCell` does.
  */
 export function CenterOnFirstLine({ children, fill }: CenterOnFirstLineProps) {
   return <span css={Css.df.aic.h("1lh").if(!!fill).w100.else.fs0.$}>{children}</span>;
