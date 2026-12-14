@@ -129,13 +129,17 @@ function FixedTagsCellContent({ tags }: { tags: NormalizedTag[] }) {
 
   return (
     <TagsRow tags={tags} shown={shown} fixed rowRef={rowRef}>
-      {/* Absolutely positioned, so it doesn't take up room in the row, and hidden from view and screen readers. */}
-      <div ref={measureRef} aria-hidden css={Css.absolute.top0.left0.df.wsnw.vh.$}>
-        {tags.map(({ text, variant, type }) => (
-          <Tag key={text} text={text} type={type} variant={variant} preventTooltip data-testid="tagMeasure" />
-        ))}
-        {/* "+ N" is widest when only the first tag shows. */}
-        <span css={moreCss}>{moreLabel(tags.length - 1)}</span>
+      {/* Absolutely positioned, so it doesn't take up room in the row, and hidden from view and screen readers. It's
+          clipped to nothing, or its full width would widen the table's scroll area. */}
+      <div aria-hidden css={Css.absolute.top0.left0.w0.h0.oh.vh.$}>
+        {/* `max-content`, so the tags keep their full width rather than shrinking to fit the clip. */}
+        <div ref={measureRef} css={Css.df.wsnw.w("max-content").$}>
+          {tags.map(({ text, variant, type }) => (
+            <Tag key={text} text={text} type={type} variant={variant} preventTooltip data-testid="tagMeasure" />
+          ))}
+          {/* "+ N" is widest when only the first tag shows. */}
+          <span css={moreCss}>{moreLabel(tags.length - 1)}</span>
+        </div>
       </div>
     </TagsRow>
   );
