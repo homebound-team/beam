@@ -116,7 +116,7 @@ type ImageCellLayoutProps = {
  * An image followed by a title and an optional `subText` line.
  *
  * - With just a title, the image is centered on it, spilling into the cell's padding rather than growing the row.
- * - With `subText`, the image is centered beside both lines instead, so it can't overlap the second line.
+ * - With `subText`, the image's top lines up with the top of the text instead, so it can't overlap the second line.
  * - Flexible rows wrap each line (breaking long words), fixed rows clamp each to one. The image never shrinks.
  *
  * Renders the text itself rather than using e.g. `Avatar`'s `showName`, which has its own typography and doesn't wrap
@@ -129,7 +129,12 @@ function ImageCellLayout({ image, title, subText, lockup }: ImageCellLayoutProps
   const hasSubText = isDefined(subText) && subText !== "" && subText !== false;
   return (
     <span css={Css.df.gap1.mw0.maxw100.$}>
-      {hasSubText ? <span css={Css.fs0.df.asc.$}>{image}</span> : <CenterOnFirstLine>{image}</CenterOnFirstLine>}
+      {hasSubText ? (
+        // Top-aligned with the text, so the image stays at the top however many lines the title wraps onto.
+        <span css={Css.fs0.df.asfs.$}>{image}</span>
+      ) : (
+        <CenterOnFirstLine>{image}</CenterOnFirstLine>
+      )}
       <span css={Css.df.fdc.mw0.$}>
         <span css={{ ...Css.if(!!lockup).fw6.$, ...lineCss }} title={fixed ? title : undefined}>
           {title}

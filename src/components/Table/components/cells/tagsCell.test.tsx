@@ -1,4 +1,9 @@
-import { tagsCell, type TagsCellSingleTag, type TagsCellTag } from "src/components/Table/components/cells/tagsCell";
+import {
+  fitTagCount,
+  tagsCell,
+  type TagsCellSingleTag,
+  type TagsCellTag,
+} from "src/components/Table/components/cells/tagsCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
 import { getTableStyles } from "src/components/Table/TableStyles";
@@ -74,7 +79,44 @@ describe("tagsCell", () => {
     // When rendered with several tags
     const r = await render(<GridTable style={style} columns={columns()} rows={rowsWith(threeTags)} />);
     // Then the tags don't wrap
-    expect(r.tag_0.parentElement).toHaveStyle({ flexWrap: "nowrap" });
+    expect(r.tag_0.parentElement!.parentElement).toHaveStyle({ flexWrap: "nowrap" });
+    // And the first tag can truncate despite the cell's `white-space: nowrap`
+    expect(r.tag_0.parentElement).toHaveStyle({ minWidth: "0px", whiteSpace: "normal" });
+    // And the rest keep their full width
+    expect(r.tag_1.parentElement).toHaveStyle({ flexShrink: "0" });
+  });
+
+  describe("fitTagCount", () => {
+    // Tags 50px wide, 8px apart, with a 20px "+ N"
+    const fiftyPx = (count: number) => Array.from({ length: count }, () => 50);
+
+    it("shows every tag when they all fit", () => {
+      // Given 3 tags that need 166px, in 166px
+      // Then all 3 show, with no room needed for "+ N"
+      expect(fitTagCount(fiftyPx(3), 20, 8, 166)).toBe(3);
+    });
+
+    it("leaves room for + N when some don't fit", () => {
+      // Given 4 tags in 166px, where 3 fit but not with "+ 1" after them
+      // Then 2 show, followed by "+ 2"
+      expect(fitTagCount(fiftyPx(4), 20, 8, 166)).toBe(2);
+    });
+
+    it("always shows the first tag, to truncate it", () => {
+      // Given a first tag wider than the cell
+      // Then it still shows
+      expect(fitTagCount([500, 50], 20, 8, 100)).toBe(1);
+    });
+
+    it("shows at most 6 tags", () => {
+      // Given 8 tags with plenty of room
+      // Then 6 show, as in flexible rows
+      expect(fitTagCount(fiftyPx(8), 20, 8, 10_000)).toBe(6);
+    });
+
+    it("shows nothing for no tags", () => {
+      expect(fitTagCount([], 20, 8, 100)).toBe(0);
+    });
   });
 
   it("shows the table's empty cell when there are no tags", async () => {
@@ -111,11 +153,12 @@ describe("tagsCell", () => {
     expect(content.value).toBeUndefined();
   });
 
-  it("leaves a cell with + N out of the row's link, so they don't nest", () => {
-    // Then a list past 6 tags opts out of the row's link
-    expect(tagsCell(roomTags(7)).wrapAction).toBe(false);
-    // And one without "+ N" keeps it
-    expect(tagsCell(roomTags(6))).not.toHaveProperty("wrapAction");
+  it("leaves a cell that might show + N out of the row's link, so they don't nest", () => {
+    // Then any list of more than one tag opts out of the row's link, since fixed rows may collapse it into "+ N"
+    expect(tagsCell(roomTags(2)).wrapAction).toBe(false);
+    // And a single tag, which never shows "+ N", keeps it
+    expect(tagsCell(roomTags(1))).not.toHaveProperty("wrapAction");
+    expect(tagsCell("Kitchen")).not.toHaveProperty("wrapAction");
   });
 
   it("passes the common options through to the cell", () => {
