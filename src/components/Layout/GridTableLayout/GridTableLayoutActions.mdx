@@ -153,6 +153,21 @@ Pass <code>bulkCta</code> to `GridTableLayout` to show the [Bulk Action Button](
       <td></td>
       <td>Called after Clear deselects every row, for cleanup such as closing a side panel.</td>
     </tr>
+    <tr>
+      <td>
+        <code>disabled</code>
+      </td>
+      <td>
+        <code>boolean | ReactNode</code>
+      </td>
+      <td>
+        <code>false</code>
+      </td>
+      <td>
+        Blocks the action but not Clear, since deselecting is always allowed. If a ReactNode, that reason is shown in a
+        tooltip, e.g. "Version is published".
+      </td>
+    </tr>
   </tbody>
 </table>
 

@@ -841,6 +841,35 @@ describe("GridTableLayout", () => {
       expect(onClear).toHaveBeenCalledOnce();
     });
 
+    it("blocks a disabled action with its reason in a tooltip, but still clears", async () => {
+      // Given a bulk action disabled with a reason, and two selected rows
+      const onClick = vi.fn();
+      const onClear = vi.fn();
+      const r = await render(
+        <GridTableLayoutComponent
+          bulkCta={{ onClick, onClear, disabled: "Version is published" }}
+          tableProps={{ columns: [selectColumn<Row>(), ...getColumns()], rows: [simpleHeader, ...getRows()] }}
+        />,
+        withRouter(),
+      );
+      click(r.select_1);
+      click(r.select_2);
+
+      // When clicking the action
+      click(r.bulkActionButton_action);
+      // Then onClick isn't called, and the action is marked disabled with the reason on its tooltip
+      expect(onClick).not.toHaveBeenCalled();
+      expect(r.bulkActionButton_action).toBeDisabled();
+      expect(r.bulkActionButton_action_tooltip).toHaveAttribute("title", "Version is published");
+
+      // And when clicking Clear
+      click(r.bulkActionButton_clear);
+      // Then it still deselects every row and calls onClear
+      expect(r.select_1).not.toBeChecked();
+      expect(r.select_2).not.toBeChecked();
+      expect(onClear).toHaveBeenCalledOnce();
+    });
+
     it("replaces the selection summary pill", async () => {
       // Given both the selection summary and a bulk action
       const r = await render(
