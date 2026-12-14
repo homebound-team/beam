@@ -1,0 +1,134 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as TagGroupStories from "./TagGroup.stories";
+
+<Meta of={TagGroupStories} />
+
+# Tag Group
+
+<p className="sbdocs-figma">
+  <a href="https://www.figma.com/design/62R8KiDklvgBBSH0mQGWHo/BEAM_27_LIBRARY?node-id=238-2165&t=wof4WGC1VkG6tf3r-4">
+    <img src="FigmaLogo.png" alt="" />
+    Tag Group
+  </a>
+</p>
+
+`TagGroup` displays a wrapping list of secondary `Tag`s. By default it renders every tag in the list. Pass `maxTags` to cap the visible count and collapse the rest into a `+ N` overflow indicator with a hover tooltip.
+
+<table>
+  <thead>
+    <tr>
+      <th>Prop</th>
+      <th>Type</th>
+      <th>Default</th>
+      <th>Details</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <code>tags</code>
+      </td>
+      <td>
+        <code>TagGroupItem[]</code>
+      </td>
+      <td>
+        <span className="sbdocs-required">required</span>
+      </td>
+      <td>The tags to render, in order. See the table below.</td>
+    </tr>
+    <tr>
+      <td>
+        <code>maxTags</code>
+      </td>
+      <td>
+        <code>true | number</code>
+      </td>
+      <td>
+        <code>undefined</code>
+      </td>
+      <td>
+        Caps visible tags and shows <code>+ N</code> for the rest. Pass <code>true</code> for the default cap of 4, or a
+        number for a custom cap.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+Each entry in `tags` takes:
+
+<table>
+  <thead>
+    <tr>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Details</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <code>text</code>
+      </td>
+      <td>
+        <code>string</code>
+      </td>
+      <td>The tag label. Also used as the React key and in the overflow tooltip.</td>
+    </tr>
+    <tr>
+      <td>
+        <code>icon</code>
+      </td>
+      <td>
+        <code>IconKey</code>
+      </td>
+      <td>Optional leading icon. Required when <code>iconOnly</code> is <code>true</code>.</td>
+    </tr>
+    <tr>
+      <td>
+        <code>iconOnly</code>
+      </td>
+      <td>
+        <code>boolean</code>
+      </td>
+      <td>Renders only the icon while keeping <code>text</code> for accessibility and tooltip.</td>
+    </tr>
+    <tr>
+      <td>
+        <code>preventTooltip</code>
+      </td>
+      <td>
+        <code>boolean</code>
+      </td>
+      <td>Disables the individual tag's truncation / icon-only tooltip.</td>
+    </tr>
+  </tbody>
+</table>
+
+## Behaviors
+
+- All tags render using `Tag` with `variant="secondary"`.
+- Truncation is opt-in. When `maxTags` is omitted, every tag is shown.
+- `TagGroup` never hides a single tag to show `+ 1`. Up to `limit + 1` tags render in full; truncation kicks in at `limit + 2` (so with `maxTags={true}`, 5 tags show in full and 6 tags show 4 + `+ 2`).
+- `+ N` counts the tags that aren't shown. For example, with `maxTags={true}` and 9 tags, 4 show and `+ 5` counts the other 5.
+- Hovering `+ N` opens a tooltip listing each hidden tag on its own line when fewer than 10 tags are hidden. When 10 or more tags are hidden, the tooltip is omitted and `+ N` renders in `OnSurface` text instead of `TextLinkDefault`.
+- For table cells, use `tagsCell` instead of placing `TagGroup` directly in a cell.
+
+## How to use
+
+Show all tags:
+
+```tsx
+<TagGroup tags={[{ text: "Dallas Infill" }, { text: "Mosaic 70s" }, { text: "Park Place" }]} />
+```
+
+Cap at the default of 4 tags (shows up to 5 before collapsing into `+ N`):
+
+```tsx
+<TagGroup tags={tags} maxTags />
+```
+
+Cap at a custom count:
+
+```tsx
+<TagGroup tags={tags} maxTags={6} />
+```
