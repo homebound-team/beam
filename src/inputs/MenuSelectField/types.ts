@@ -17,6 +17,8 @@ export type MenuSelectFieldBaseProps<O, V extends Value> = {
   getOptionMenuLabel?: (opt: O, isUnsetOpt: boolean) => ReactNode;
   /** Extra text the menu search matches, in addition to `getOptionLabel`. */
   getOptionSearchText?: (opt: O) => string | readonly string[];
+  /** Tooltip on the option's menu row, i.e. which records hold it. A disabled option shows its reason instead. */
+  getOptionTooltip?: (opt: O) => ReactNode;
   /** Sort options by `getOptionLabel`. On by default, and off when an option has `children`. */
   autoSort?: boolean;
   /** Debounced menu search text. The caller replaces `options` and should keep `mixedValues` in that list. Closing calls this with `""`. */
