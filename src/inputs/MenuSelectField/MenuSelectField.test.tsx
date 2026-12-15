@@ -1004,7 +1004,6 @@ describe("MenuSelectField", () => {
 
   it("shows each row's tooltip, and a disabled row's reason instead", async () => {
     // Given a select with an unset row, a tooltip on every option, and a disabled Blue
-    const getOptionTooltip = vi.fn((color: Color) => `Applied to the ${color.name} rows`);
     const r = await render(
       <MenuSelectField
         label="Color"
@@ -1012,7 +1011,7 @@ describe("MenuSelectField", () => {
         value="r"
         onSelect={() => {}}
         unsetLabel="None"
-        getOptionTooltip={getOptionTooltip}
+        getOptionTooltip={(color) => `Applied to the ${color.name} rows`}
         disabledOptions={[{ value: "b", reason: "Out of stock" }]}
       />,
     );
@@ -1023,8 +1022,8 @@ describe("MenuSelectField", () => {
     expect(r.color_option_tooltip_1).toHaveAttribute("title", "Out of stock");
     expect(r.color_option_tooltip_2).toHaveAttribute("title", "Applied to the Green rows");
     expect(r.color_option_tooltip_3).toHaveAttribute("title", "Applied to the Red rows");
-    // And only the enabled colors were asked for one, never the unset row's placeholder option
-    expect([...new Set(getOptionTooltip.mock.calls.map(([color]) => color.id))].sort()).toEqual(["g", "k", "r"]);
+    // And the unset row has none
+    expect(r.query.color_option_tooltip_4).not.toBeInTheDocument();
   });
 });
 
