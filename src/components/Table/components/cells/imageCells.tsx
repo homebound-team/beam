@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from "react";
+import { useLayoutEffect, useResizeObserver } from "@react-aria/utils";
+import { type ReactNode, useCallback, useRef, useState } from "react";
 import { Avatar } from "src/components/Avatar/Avatar";
 import { AvatarGroup } from "src/components/Avatar/AvatarGroup";
 import { Icon } from "src/components/Icon";
@@ -115,8 +116,10 @@ type ImageCellLayoutProps = {
 /**
  * An image followed by a title and an optional `subText` line.
  *
- * - With just a title, the image is centered on it, spilling into the cell's padding rather than growing the row.
- * - With `subText`, the image's top lines up with the top of the text instead, so it can't overlap the second line.
+ * - With a one-line title, the image is centered on the text: on the title, spilling into the cell's padding rather
+ *   than growing the row, or on the title and `subText` together.
+ * - When the title wraps, the image's top lines up with the top of the text instead, so it stays beside the start of
+ *   the title rather than drifting down the lines or overhanging above them.
  * - Flexible rows wrap each line (breaking long words), fixed rows clamp each to one. The image never shrinks.
  *
  * Renders the text itself rather than using e.g. `Avatar`'s `showName`, which has its own typography and doesn't wrap
@@ -127,16 +130,31 @@ function ImageCellLayout({ image, title, subText, lockup }: ImageCellLayoutProps
   const fixed = wrap === false;
   const lineCss = Css.mw0.if(fixed).lineClamp1.wbba.else.ovwa.$;
   const hasSubText = isDefined(subText) && subText !== "" && subText !== false;
+
+  // CSS can't tell when text wraps, so measure the title. Fixed rows clamp it to one line, so they skip this.
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const [titleWraps, setTitleWraps] = useState(false);
+  const measure = useCallback(() => {
+    const el = titleRef.current;
+    if (!el || fixed) return setTitleWraps(false);
+    // More than one line tall, with room for rounding. `NaN` (no measurable line height) counts as one line.
+    setTitleWraps(el.offsetHeight > parseFloat(getComputedStyle(el).lineHeight) * 1.5);
+  }, [fixed]);
+  useLayoutEffect(measure, [measure, title]);
+  useResizeObserver({ ref: fixed ? undefined : titleRef, onResize: measure });
+
   return (
-    <span css={Css.df.gap1.mw0.maxw100.$}>
-      {hasSubText ? (
-        // Top-aligned with the text, so the image stays at the top however many lines the title wraps onto.
+    <span css={Css.df.gap1.mw0.maxw100.if(!titleWraps && hasSubText).aic.$}>
+      {titleWraps ? (
         <span css={Css.fs0.df.asfs.$}>{image}</span>
+      ) : hasSubText ? (
+        // Centered on the title and subText together by the row's `aic`.
+        <span css={Css.fs0.df.$}>{image}</span>
       ) : (
         <CenterOnFirstLine>{image}</CenterOnFirstLine>
       )}
       <span css={Css.df.fdc.mw0.$}>
-        <span css={{ ...Css.if(!!lockup).fw6.$, ...lineCss }} title={fixed ? title : undefined}>
+        <span ref={titleRef} css={{ ...Css.if(!!lockup).fw6.$, ...lineCss }} title={fixed ? title : undefined}>
           {title}
         </span>
         {hasSubText && (
