@@ -372,8 +372,9 @@ describe("MenuMultiSelectField", () => {
       );
       // Then the list pill shows the pill label
       expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("Pill Red");
-      // And the menu row keeps the menu label
+      // And when opening the menu
       click(r.color);
+      // Then its row keeps the menu label
       expect(getOption(r.color, "Red")).toHaveTextContent("Menu Red");
     });
 
