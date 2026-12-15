@@ -1,9 +1,14 @@
 import type { Meta } from "@storybook/react-vite";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { Button } from "src/components/Button";
 import { ButtonModal } from "src/components/ButtonModal";
 import { Chip } from "src/components/Chip";
 import { Css } from "src/Css";
-import { withDimensions, withRouter } from "src/utils/sb";
+import { MenuSelectField } from "src/inputs/MenuSelectField/MenuSelectField";
+import { groupByOptions } from "src/inputs/MenuSelectField/storyHelpers";
+import { noop } from "src/utils/helpers";
+import { newStory, withDimensions, withRouter } from "src/utils/sb";
+import { waitFor, within } from "storybook/test";
 
 export default {
   title: "Components/ButtonModal",
@@ -64,6 +69,43 @@ export function TriggerAndContentVariants() {
           trigger={{ label: "Button Modal trigger" }}
         />
       </LabeledTrigger>
+    </div>
+  );
+}
+
+/** A select's menu opens above the popover that contains the field. */
+export const WithMenuSelectField = newStory(
+  () => (
+    <div css={Css.p2.$}>
+      <ButtonModal
+        storybookDefaultOpen
+        title="Modal Title"
+        content={<SelectFieldsContent />}
+        trigger={{ label: "Button Modal trigger" }}
+      />
+    </div>
+  ),
+  {
+    play: async () => {
+      // The popover is portaled outside the story canvas.
+      const body = within(document.body);
+      await waitFor(() => body.getByTestId("groupBy"));
+      body.getByTestId("groupBy").click();
+    },
+  },
+);
+
+function SelectFieldsContent() {
+  const [groupBy, setGroupBy] = useState<string | undefined>();
+  const [thenBy, setThenBy] = useState<string | undefined>();
+  return (
+    <div css={Css.df.fdc.gap3.wPx(400).$}>
+      <MenuSelectField label="Group by" options={groupByOptions()} value={groupBy} onSelect={setGroupBy} />
+      <MenuSelectField label="Then by" options={groupByOptions()} value={thenBy} onSelect={setThenBy} />
+      <div css={Css.df.jcfe.gap1.$}>
+        <Button label="Cancel" variant="tertiary" onClick={noop} />
+        <Button label="Save" onClick={noop} />
+      </div>
     </div>
   );
 }
