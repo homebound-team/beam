@@ -51,6 +51,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     getOptionMenuLabel,
     getOptionSearchText,
     getOptionTooltip: propGetOptionTooltip,
+    getOptionPillLabel,
     unsetLabel,
     autoSort = true,
     onSearch,
@@ -589,11 +590,12 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     : selectedText || (hasSelection && !showListPlaceholder ? "" : nothingSelectedText || placeholder || "");
   const isPlaceholder =
     !isMixed && !selectedText && !nothingSelectedText && !!placeholder && (!hasSelection || showListPlaceholder);
-  // `label` is the plain text for the badge and in-field pills. `node` is the menu label, used by the selection list.
+  // `label` is the plain text for the badge and in-field pills. `node` is the selection list's pill, which defaults to
+  // the menu label.
   const toSelectedLabel = (option: O) => ({
     key: valueToKey(getOptionValue(option)),
     label: getOptionLabel(option),
-    node: getOptionMenuLabel?.(option, false) ?? getOptionLabel(option),
+    node: getOptionPillLabel?.(option) ?? getOptionMenuLabel?.(option, false) ?? getOptionLabel(option),
   });
   const bucketedSelectedOptions = useMemo(
     () =>

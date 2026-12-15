@@ -85,6 +85,8 @@ export type MenuSelectControllerProps<O, V extends Value> = MenuSelectFieldBaseP
   mixedValueCounts?: MixedValueCounts<V>;
   /** Multiple selection with `mixedValueCounts` only. */
   onRemoveMixedValue?: (value: V) => void;
+  /** Multiple selection only. Content for each `selectionList` pill. */
+  getOptionPillLabel?: (opt: O) => ReactNode;
   /** Single select only. `unsetLabel` row that commits `undefined`. */
   unsetLabel?: string;
   /** Single and multi select. */

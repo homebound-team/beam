@@ -360,6 +360,23 @@ describe("MenuMultiSelectField", () => {
       expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("Menu Red");
     });
 
+    it("uses the pill label over the menu label for each list pill", async () => {
+      // Given a pill label and a menu label
+      const r = await render(
+        <MultiHarness
+          initial={["r"]}
+          selectionView="selectionList"
+          getOptionMenuLabel={(option) => `Menu ${option.name}`}
+          getOptionPillLabel={(option) => `Pill ${option.name}`}
+        />,
+      );
+      // Then the list pill shows the pill label
+      expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("Pill Red");
+      // And the menu row keeps the menu label
+      click(r.color);
+      expect(getOption(r.color, "Red")).toHaveTextContent("Menu Red");
+    });
+
     it("removes a selection from its list pill", async () => {
       // Given Red and Blue listed below the field
       const onSelect = vi.fn();
