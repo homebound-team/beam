@@ -10,6 +10,8 @@ import { jan2 } from "src/utils/testDates";
 import { Temporal } from "temporal-polyfill";
 
 describe("dateCell", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("formats a JS Date by its local calendar day", () => {
     // When building a cell from a Date late in the local day
     const content = dateCell(new Date(2020, 0, 2, 23, 30));
@@ -17,15 +19,63 @@ describe("dateCell", () => {
     expect(content.content).toBe("01/02/20");
   });
 
-  it("formats a ZonedDateTime by the calendar day in its own time zone", () => {
-    // Given an instant that's Jan 2 in New York but already Jan 3 in UTC
-    const zoned = Temporal.ZonedDateTime.from("2020-01-02T23:30[America/New_York]");
+  it("formats a ZonedDateTime by the calendar day in the browser's time zone", () => {
+    // Given a viewer in Los Angeles
+    vi.spyOn(Temporal.Now, "timeZoneId").mockReturnValue("America/Los_Angeles");
+    // And a UTC timestamp that's already Jan 3 in UTC but still 6pm Jan 2 in Los Angeles
+    const zoned = Temporal.ZonedDateTime.from("2020-01-03T02:00[UTC]");
     // When building a cell from it
     const content = dateCell(zoned);
-    // Then it shows New York's day, wherever the viewer is
+    // Then it shows the viewer's day, not the UTC one
     expect(content.content).toBe("01/02/20");
     // And it sorts on the ZonedDateTime itself
     expect(content.sortValue).toBe(zoned);
+  });
+
+  it("formats a ZonedDateTime from another zone in the browser's time zone", () => {
+    // Given a viewer in UTC
+    vi.spyOn(Temporal.Now, "timeZoneId").mockReturnValue("UTC");
+    // And an instant that's 11:30pm Jan 2 in New York, i.e. Jan 3 in UTC
+    const zoned = Temporal.ZonedDateTime.from("2020-01-02T23:30[America/New_York]");
+    // When building a cell from it
+    // Then it shows the viewer's day, not the value's own zone's day
+    expect(dateCell(zoned).content).toBe("01/03/20");
+  });
+
+  it("formats a ZonedDateTime in the given time zone", () => {
+    // Given a viewer in UTC
+    vi.spyOn(Temporal.Now, "timeZoneId").mockReturnValue("UTC");
+    // And a timestamp that's Jan 3 in UTC but 6pm Jan 2 in Los Angeles
+    const zoned = Temporal.ZonedDateTime.from("2020-01-03T02:00[UTC]");
+    // When building a cell for Los Angeles
+    const content = dateCell(zoned, { timeZone: "America/Los_Angeles" });
+    // Then it shows the Los Angeles day, not the viewer's
+    expect(content.content).toBe("01/02/20");
+  });
+
+  it("formats a JS Date in the given time zone", () => {
+    // Given a Date that's Jan 3 in UTC but 6pm Jan 2 in Los Angeles
+    const date = new Date("2020-01-03T02:00:00Z");
+    // When building cells for each zone
+    // Then each shows its own day
+    expect(dateCell(date, { timeZone: "America/Los_Angeles" }).content).toBe("01/02/20");
+    expect(dateCell(date, { timeZone: "UTC" }).content).toBe("01/03/20");
+  });
+
+  it("ignores the time zone for a PlainDate", () => {
+    // When building a cell from a PlainDate with a time zone
+    const content = dateCell(jan2, { timeZone: "Pacific/Kiritimati" });
+    // Then it shows the PlainDate's own day
+    expect(content.content).toBe("01/02/20");
+  });
+
+  it("doesn't put the time zone on the cell", () => {
+    // When building date cells with a time zone
+    const content = dateCell(jan2, { timeZone: "UTC" });
+    const empty = dateCell(null, { timeZone: "UTC" });
+    // Then neither cell carries it
+    expect(content).not.toHaveProperty("timeZone");
+    expect(empty).toEqual({ content: "" });
   });
 
   it("formats in the expected standard format", () => {
