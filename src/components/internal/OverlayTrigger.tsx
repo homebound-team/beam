@@ -14,6 +14,7 @@ import { Css } from "src/Css";
 import { defaultTestId } from "src/utils/defaultTestId";
 import { noop } from "src/utils/helpers";
 import { useTestIds } from "src/utils/useTestIds";
+import { zIndices } from "src/utils/zIndices";
 
 type TextButtonTriggerProps = Pick<ButtonProps, "label" | "variant" | "size" | "icon" | "colorScheme">;
 type IconButtonTriggerProps = Pick<IconButtonProps, "icon" | "color" | "compact" | "inc" | "variant">;
@@ -170,7 +171,8 @@ export function OverlayTrigger(props: OverlayTriggerProps) {
         <Popover
           triggerRef={buttonRef}
           popoverRef={popoverRef}
-          positionProps={positionProps}
+          // Overrides react-aria's 100000 so a menu opened inside the popover can draw above it.
+          positionProps={{ ...positionProps, style: { ...positionProps.style, zIndex: zIndices.popover } }}
           onClose={() => state.close()}
           isOpen={state.isOpen}
         >
