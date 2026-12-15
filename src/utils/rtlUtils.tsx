@@ -11,7 +11,7 @@ import {
   allowAndWaitForAsyncBehavior,
   type RenderResult,
 } from "@homebound/rtl-utils";
-import { act, fireEvent, prettyDOM } from "@testing-library/react";
+import { act, fireEvent, prettyDOM, screen } from "@testing-library/react";
 import { fail } from "src/utils/helpers";
 
 export {
@@ -218,6 +218,15 @@ export function scrollWindowWithAnchor(anchor: HTMLElement, y: number, opts: Scr
 export function mockDocumentViewport(width: number, height: number): void {
   Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, get: () => width });
   Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, get: () => height });
+}
+
+/** Hovers a Beam tooltip trigger, waits for it to open, and returns the open tooltip element. */
+export async function hoverTooltip(trigger: HTMLElement): Promise<HTMLElement> {
+  // react-aria only treats a hover as a mouse hover after it sees a pointer move, so fire one before pointerover.
+  fireEvent.pointerMove(trigger, { pointerType: "mouse" });
+  fireEvent.pointerOver(trigger, { pointerType: "mouse" });
+  await _wait();
+  return screen.getByRole("tooltip");
 }
 
 /**
