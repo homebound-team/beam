@@ -50,6 +50,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     getOptionLabel: propGetOptionLabel = defaultOptionLabel as (opt: O) => string,
     getOptionMenuLabel,
     getOptionSearchText,
+    getOptionTooltip: propGetOptionTooltip,
     unsetLabel,
     autoSort = true,
     onSearch,
@@ -114,6 +115,8 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     unsetLabel && option === unsetOption ? unsetLabel : propGetOptionLabel(option);
   const getOptionValue = (option: O) =>
     unsetLabel && option === unsetOption ? (undefined as V) : propGetOptionValue(option);
+  const getOptionTooltip = (option: O) =>
+    unsetLabel && option === unsetOption ? undefined : propGetOptionTooltip?.(option);
   // `getChildren` is set only for a tree. A flat menu leaves it off.
   const options = useMemo(
     () => initializeOptions(optionsProp, getOptionValue, getOptionLabel, unsetLabel, autoSort, getChildren),
@@ -780,6 +783,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     state,
     loading: optionsLoading,
     disabledReasons,
+    getOptionTooltip,
     initialIndex,
     selectionMode,
     tree: treeRowStates ? { rows: treeRowStates, setExpanded: setTreeExpanded } : undefined,

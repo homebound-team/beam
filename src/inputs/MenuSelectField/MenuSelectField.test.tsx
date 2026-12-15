@@ -1001,6 +1001,31 @@ describe("MenuSelectField", () => {
     expect(r.productColor_option_tooltip_0).toHaveAttribute("title", "Out of stock");
     expect(r.productColor_option_tooltip_1).toHaveAttribute("title", "Discontinued");
   });
+
+  it("shows each row's tooltip, and a disabled row's reason instead", async () => {
+    // Given a select with an unset row, a tooltip on every option, and a disabled Blue
+    const getOptionTooltip = vi.fn((color: Color) => `Applied to the ${color.name} rows`);
+    const r = await render(
+      <MenuSelectField
+        label="Color"
+        options={colors()}
+        value="r"
+        onSelect={() => {}}
+        unsetLabel="None"
+        getOptionTooltip={getOptionTooltip}
+        disabledOptions={[{ value: "b", reason: "Out of stock" }]}
+      />,
+    );
+    // When opening the menu
+    click(r.color);
+    // Then each option row has its tooltip, sorted like the rows, and Blue shows its reason
+    expect(r.color_option_tooltip_0).toHaveAttribute("title", "Applied to the Black rows");
+    expect(r.color_option_tooltip_1).toHaveAttribute("title", "Out of stock");
+    expect(r.color_option_tooltip_2).toHaveAttribute("title", "Applied to the Green rows");
+    expect(r.color_option_tooltip_3).toHaveAttribute("title", "Applied to the Red rows");
+    // And only the enabled colors were asked for one, never the unset row's placeholder option
+    expect([...new Set(getOptionTooltip.mock.calls.map(([color]) => color.id))].sort()).toEqual(["g", "k", "r"]);
+  });
 });
 
 type Color = { id: string; name: string };

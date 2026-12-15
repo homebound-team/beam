@@ -1123,6 +1123,19 @@ describe("MenuMultiSelectField", () => {
       expect(r.leagues_option_tooltip).toHaveAttribute("title", "No access");
     });
 
+    it("shows a tooltip on parent and leaf rows", async () => {
+      // Given an open tree whose rows each have a tooltip
+      const r = await render(
+        <NestedHarness options={[basketball()]} defaultExpanded getOptionTooltip={(sport) => `About ${sport.name}`} />,
+      );
+      // When opening it
+      click(r.sports);
+      // Then the parent and both leaves have theirs
+      expect(r.sports_option_tooltip_0).toHaveAttribute("title", "About Basketball");
+      expect(r.sports_option_tooltip_1).toHaveAttribute("title", "About NBA");
+      expect(r.sports_option_tooltip_2).toHaveAttribute("title", "About WNBA");
+    });
+
     it("passes no selection buckets for a flat list", async () => {
       // Given a list without nested options
       const onSelect = vi.fn();
