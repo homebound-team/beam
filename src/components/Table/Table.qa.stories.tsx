@@ -1199,6 +1199,14 @@ const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Several (wrap)", cell: () => tagsCell(roomTags) },
   { variant: "AI suggestion", cell: () => tagsCell([{ text: "Mudroom", aiMode: true }, ...roomTags.slice(0, 2)]) },
   { variant: "Past 6 (+ N)", cell: () => tagsCell(manyRoomTags) },
+  {
+    variant: "Tooltip per tag (hover the codes)",
+    cell: () =>
+      tagsCell([
+        { text: "KIT-1", tooltip: "Kitchen" },
+        { text: "BTH-2", tooltip: "Primary bath" },
+      ]),
+  },
   { variant: "Empty", cell: () => tagsCell([]) },
   { variant: "Single (secondary default)", cell: () => tagsCell("Kitchen") },
   { variant: "Single primary", cell: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }) },

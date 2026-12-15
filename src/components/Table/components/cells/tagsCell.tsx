@@ -8,25 +8,29 @@ import { Css } from "src/Css";
 import type { Maybe } from "src/types";
 import { isDefined } from "src/utils/helpers";
 
-/** One tag in a `tagsCell`: its text, or an object to mark it as AI, e.g. a suggested option. */
+/** One tag in a `tagsCell`: its text, or an object to mark it as AI (e.g. a suggested option) or give it a tooltip. */
 export type TagsCellTag =
   | string
   | {
       text: string;
       /** Gives this tag the AI tag's purple outline. */
       aiMode?: boolean;
+      /** Shown on hover instead of the tag's own tooltip (its full text, when truncated), e.g. a code's label. */
+      tooltip?: ReactNode;
     };
 
 /** A tag passed on its own, rather than in a list, can also be primary, e.g. a status. */
 export type TagsCellSingleTag =
   | string
-  | { text: string; variant?: "secondary"; aiMode?: boolean; type?: never }
+  | { text: string; variant?: "secondary"; aiMode?: boolean; type?: never; tooltip?: ReactNode }
   | {
       text: string;
       variant: "primary";
       /** Defaults to "neutral". */
       type?: TagType;
       aiMode?: never;
+      /** Shown on hover instead of the tag's own tooltip (its full text, when truncated), e.g. a status's reason. */
+      tooltip?: ReactNode;
     };
 
 export type TagsCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan" | "css" | "cardSlot">;
@@ -39,17 +43,20 @@ export type TagsCellOpts = Pick<GridCellContent, "tooltip" | "sticky" | "colspan
  *   collapse the rest into "+ N", and truncate the first tag if not even it fits.
  * - With more than one tag, the cell stays out of the row's link (`wrapAction: false`), since "+ N" is a button.
  * - A tag with `aiMode` gets a purple outline.
+ * - A tag's `tooltip` replaces its own (its full text, when truncated), e.g. to show a label for a code. Avoid it with
+ *   the cell's `tooltip` option, which would wrap the tag's tooltip in another.
  * - Repeated tags (same text) show once; the first one wins.
  * - An empty list renders the table's `emptyCell` ("-").
- * - `value` (and so sorting, filtering and CSV) is every tag's text, joined with ", ".
+ * - `value` (and so sorting, filtering and CSV) is every tag's text, joined with ", ", not their tooltips.
  */
 export function tagsCell(tags: TagsCellTag[], opts?: TagsCellOpts): GridCellContent;
 /**
  * Builds a body cell for one tag. It's secondary by default, so it matches list columns, or pass
  * `{ variant: "primary", type }` for e.g. a status.
  *
+ * - A `tooltip` replaces the tag's own (its full text, when truncated), e.g. to explain a status.
  * - `null`, `undefined` and `""` render the table's `emptyCell` ("-").
- * - `value` (and so sorting, filtering and CSV) is the tag's text.
+ * - `value` (and so sorting, filtering and CSV) is the tag's text, not its tooltip.
  */
 export function tagsCell(tag: Maybe<TagsCellSingleTag>, opts?: TagsCellOpts): GridCellContent;
 export function tagsCell(
@@ -79,12 +86,13 @@ export function tagsCell(
 /** Lists show at most this many tags, then "+ N". */
 const maxTags = 6;
 
-type NormalizedTag = { text: string; variant: "primary" | "secondary"; type?: TagType };
+type NormalizedTag = { text: string; variant: "primary" | "secondary"; type?: TagType; tooltip?: ReactNode };
 
 function normalizeTag(tag: TagsCellSingleTag): NormalizedTag {
   if (typeof tag === "string") return { text: tag, variant: "secondary" };
-  if (tag.variant === "primary") return { text: tag.text, variant: "primary", type: tag.type };
-  return { text: tag.text, variant: "secondary", type: tag.aiMode ? "ai" : undefined };
+  const { text, tooltip } = tag;
+  if (tag.variant === "primary") return { text, variant: "primary", type: tag.type, tooltip };
+  return { text, variant: "secondary", type: tag.aiMode ? "ai" : undefined, tooltip };
 }
 
 /** Tags are keyed by their text, so drop repeats; the first one wins. */
@@ -180,8 +188,8 @@ function TagsRow({ tags, shown, fixed, rowRef, children }: TagsRowProps) {
         ...Css.my(`calc((1lh - ${tagHeightPx}px) / 2)`).$,
       }}
     >
-      {visible.map(({ text, variant, type }, i) => {
-        const tag = <Tag key={text} text={text} type={type} variant={variant} />;
+      {visible.map(({ text, variant, type, tooltip }, i) => {
+        const tag = <Tag key={text} text={text} type={type} variant={variant} tooltip={tooltip} />;
         if (!fixed) return tag;
         // Fixed rows set `white-space: nowrap` on the cell, which stops a tag's text from truncating. Only the first
         // tag truncates (when it's too wide on its own); the rest only show when they fit whole.
@@ -198,8 +206,8 @@ function TagsRow({ tags, shown, fixed, rowRef, children }: TagsRowProps) {
             hideEndAdornment
             content={
               <div css={Css.df.fdc.aifs.gap1.$}>
-                {hidden.map(({ text, variant, type }) => (
-                  <Tag key={text} text={text} type={type} variant={variant} />
+                {hidden.map(({ text, variant, type, tooltip }) => (
+                  <Tag key={text} text={text} type={type} variant={variant} tooltip={tooltip} />
                 ))}
               </div>
             }

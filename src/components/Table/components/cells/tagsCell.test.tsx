@@ -32,6 +32,18 @@ describe("tagsCell", () => {
     expect(r.tag_1).toHaveStyle({ borderColor: Palette.Gray300 });
   });
 
+  it("shows a tag's own tooltip, e.g. a code's label", async () => {
+    // Given a code tag with its label as the tooltip, next to a plain tag
+    const r = await render(
+      <GridTable columns={columns()} rows={rowsWith([{ text: "BTH-2", tooltip: "Primary bath" }, "Kitchen"])} />,
+    );
+    // Then only the code tag gets a tooltip, with the label
+    expect(r.tag_tooltip).toHaveAttribute("title", "Primary bath");
+    expect(r.tag_tooltip).toHaveTextContent("BTH-2");
+    // And the value is still the tags' text
+    expect(tagsCell([{ text: "BTH-2", tooltip: "Primary bath" }, "Kitchen"]).value).toBe("BTH-2, Kitchen");
+  });
+
   it("wraps several secondary tags in flexible rows", async () => {
     // Given a row with three tags in a flexible table
     const r = await render(<GridTable columns={columns()} rows={rowsWith(threeTags)} />);
@@ -187,6 +199,14 @@ describe("tagsCell", () => {
       // Then it renders as a primary (filled, uppercased) tag in the type's color
       expect(r.tag).toHaveTextContent("Draft");
       expect(r.tag).toHaveStyle({ backgroundColor: Palette.Blue100, textTransform: "uppercase" });
+    });
+
+    it("can have a tooltip", async () => {
+      // Given a primary status tag with a tooltip explaining it
+      const tag = { text: "Blocked", variant: "primary", type: "error", tooltip: "Waiting on permits" } as const;
+      const r = await render(<GridTable columns={singleColumns} rows={singleRowWith(tag)} />);
+      // Then the tag shows the tooltip
+      expect(r.tag_tooltip).toHaveAttribute("title", "Waiting on permits");
     });
 
     it("can be an AI secondary tag", async () => {
