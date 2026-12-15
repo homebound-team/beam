@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from "react";
+import { memo, type ReactNode, useMemo, useState } from "react";
 import { BulkActionButton } from "src/components/BulkActionButton/BulkActionButton";
 import { Button } from "src/components/Button";
 import { ButtonGroup, type ButtonGroupButton } from "src/components/ButtonGroup";
@@ -42,6 +42,8 @@ export type GridTableBulkCta<R extends Kinded> = {
   onClear?: () => void;
   /** Runs before Clear deselects anything; return (or resolve) `false` to keep the selection. Anything else clears. */
   onBeforeClear?: () => boolean | void | Promise<boolean | void>;
+  /** Blocks the action but not Clear. If a ReactNode, that reason is shown in a tooltip. */
+  disabled?: boolean | ReactNode;
 };
 
 type GridTableLayoutActionsProps<
@@ -301,7 +303,7 @@ function BulkActionCta<R extends Kinded>(props: {
   compact: boolean;
 }) {
   const { api, bulkCta, compact } = props;
-  const { label, onClick, onBeforeClear, onClear } = bulkCta;
+  const { label, onClick, onBeforeClear, onClear, disabled } = bulkCta;
   const count = useComputed(() => api.getSelectedLeafRowCount(), [api]);
   if (count === 0) return null;
   return (
@@ -309,6 +311,7 @@ function BulkActionCta<R extends Kinded>(props: {
       label={label}
       count={count}
       onClick={() => onClick(api.getSelectedRows())}
+      disabled={disabled}
       onClear={async () => {
         // Only an explicit `false` cancels, so a handler with no return value still clears
         if (onBeforeClear && (await onBeforeClear()) === false) return;

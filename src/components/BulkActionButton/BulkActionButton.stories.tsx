@@ -31,6 +31,7 @@ export const Examples = newStory(
           children: <BulkActionButton {...props} __storyState={{ focused: "action" }} />,
         },
         { label: "Focus Clear", children: <BulkActionButton {...props} __storyState={{ focused: "clear" }} /> },
+        { label: "Disabled", children: <BulkActionButton {...props} disabled="Version is published" /> },
         { label: "Compact", children: <BulkActionButton {...props} compact /> },
         {
           label: "Compact Hover Clear",

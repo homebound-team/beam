@@ -66,6 +66,7 @@ export type GridTableLayoutProps<
   /**
    * Shows "Edit N Rows · Clear" before the columns selector once rows are selected. The action passes the selected rows
    * to `onClick`; Clear deselects every row, then calls `onClear`. Replaces `selectionSummary` when both are set.
+   * `disabled` blocks just the action, with an optional tooltip reason; Clear still works.
    */
   bulkCta?: GridTableBulkCta<R>;
   hideEditColumns?: boolean;
