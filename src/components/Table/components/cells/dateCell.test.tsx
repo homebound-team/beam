@@ -69,13 +69,59 @@ describe("dateCell", () => {
     expect(content.content).toBe("01/02/20");
   });
 
-  it("doesn't put the time zone on the cell", () => {
-    // When building date cells with a time zone
-    const content = dateCell(jan2, { timeZone: "UTC" });
-    const empty = dateCell(null, { timeZone: "UTC" });
-    // Then neither cell carries it
+  it("doesn't put the date options on the cell", () => {
+    // When building date cells with the date options
+    const content = dateCell(jan2, { timeZone: "UTC", showTime: true });
+    const empty = dateCell(null, { timeZone: "UTC", showTime: true });
+    // Then neither cell carries the date options
     expect(content).not.toHaveProperty("timeZone");
+    expect(content).not.toHaveProperty("showTime");
     expect(empty).toEqual({ content: "" });
+  });
+
+  it("shows the time without a zone in the browser's time zone", () => {
+    // Given a viewer in Los Angeles
+    vi.spyOn(Temporal.Now, "timeZoneId").mockReturnValue("America/Los_Angeles");
+    // And a UTC timestamp that's 6pm Jan 2 in Los Angeles
+    const zoned = Temporal.ZonedDateTime.from("2020-01-03T02:00[UTC]");
+    // When building a cell with the time
+    const content = dateCell(zoned, { showTime: true });
+    // Then it shows the viewer's date and time, with no zone
+    expect(content.content).toBe("01/02/20 6:00 PM");
+    // And filtering and CSV use the same text
+    expect(content.value).toBe("01/02/20 6:00 PM");
+  });
+
+  it("shows the zone when the time is in another time zone", () => {
+    // Given a viewer in New York
+    vi.spyOn(Temporal.Now, "timeZoneId").mockReturnValue("America/New_York");
+    // When building cells with the time in Los Angeles, from a ZonedDateTime and a Date
+    const zoned = dateCell(Temporal.ZonedDateTime.from("2020-01-03T02:00[UTC]"), {
+      showTime: true,
+      timeZone: "America/Los_Angeles",
+    });
+    const date = dateCell(new Date("2020-01-03T02:00:00Z"), { showTime: true, timeZone: "America/Los_Angeles" });
+    // Then both show the Los Angeles date and time, and say it's PST
+    expect(zoned.content).toBe("01/02/20 6:00 PM PST");
+    expect(date.content).toBe("01/02/20 6:00 PM PST");
+  });
+
+  it("hides the zone when the given time zone is the browser's", () => {
+    // Given a viewer in Los Angeles
+    vi.spyOn(Temporal.Now, "timeZoneId").mockReturnValue("America/Los_Angeles");
+    // When building a cell with the time in Los Angeles
+    const content = dateCell(Temporal.ZonedDateTime.from("2020-01-03T02:00[UTC]"), {
+      showTime: true,
+      timeZone: "America/Los_Angeles",
+    });
+    // Then it shows no zone
+    expect(content.content).toBe("01/02/20 6:00 PM");
+  });
+
+  it("shows only the date for a PlainDate, even with the time", () => {
+    // When building a cell from a PlainDate with the time
+    // Then it has no time to show
+    expect(dateCell(jan2, { showTime: true }).content).toBe("01/02/20");
   });
 
   it("formats in the expected standard format", () => {

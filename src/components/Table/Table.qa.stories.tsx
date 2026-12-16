@@ -1189,10 +1189,13 @@ const dateCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
     variant: "ZonedDateTime (browser zone's day)",
     cell: () => dateCell(Temporal.ZonedDateTime.from("2020-01-02T12:00[UTC]")),
   },
+  // A local Date, so it's 3:30 PM wherever the story renders.
+  { variant: "With time", cell: () => dateCell(new Date(2020, 0, 2, 15, 30), { showTime: true }) },
   {
-    // Jan 3 in UTC, but still Jan 2 in Los Angeles.
-    variant: "ZonedDateTime (timeZone)",
-    cell: () => dateCell(Temporal.ZonedDateTime.from("2020-01-03T02:00[UTC]"), { timeZone: "America/Los_Angeles" }),
+    // Honolulu, so it isn't the browser's zone and the zone shows.
+    variant: "With time (other zone)",
+    cell: () =>
+      dateCell(Temporal.ZonedDateTime.from("2020-01-03T01:30[UTC]"), { showTime: true, timeZone: "Pacific/Honolulu" }),
   },
   { variant: "Empty", cell: () => dateCell(null) },
   { variant: "AI mode", cell: () => dateCell(jan2, { aiMode: true }) },
