@@ -119,7 +119,7 @@ export type MenuSelectTreeConfig<O> = {
   getChildren: (opt: O) => readonly O[] | undefined;
   /** Multiple selection only. Which selections the closed field counts. */
   display?: TreeSelectionDisplay;
-  /** Multiple selection only. Groups start open. Otherwise only groups holding a selection start open. */
+  /** Multiple selection only. Groups start open. Otherwise only groups holding a selection or a mixed value start open. */
   defaultExpanded?: boolean;
 };
 
