@@ -1137,6 +1137,10 @@ const priceCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
     cell: () =>
       priceCell(54000_00, { delta: { change: 0.3, percentChange: true, numFractionDigits: 1, increaseIsGood: false } }),
   },
+  {
+    variant: "Delta: percent, under 1%",
+    cell: () => priceCell(54000_00, { delta: { change: 0.16, percentChange: true, increaseIsGood: false } }),
+  },
   { variant: "displayDirection: positive", cell: () => priceCell(4000_00, { displayDirection: true }) },
   { variant: "displayDirection: zero", cell: () => priceCell(0, { displayDirection: true }) },
   { variant: "displayDirection: negative", cell: () => priceCell(-200_00, { displayDirection: true }) },
@@ -1156,6 +1160,7 @@ const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
     cell: () => percentCell(12.5, { numFractionDigits: 1, delta: { change: 0.3, increaseIsGood: true } }),
   },
   { variant: "Delta", cell: () => percentCell(12, { delta: { change: -5, increaseIsGood: true } }) },
+  { variant: "Delta, under 1%", cell: () => percentCell(12, { delta: { change: -0.2, increaseIsGood: true } }) },
 ];
 
 const carol = { name: "Carol Danvers", src: "captain-marvel.jpg" };

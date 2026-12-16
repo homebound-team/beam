@@ -15,7 +15,8 @@ import { getNumberFactor, getNumberFormatOptions } from "src/utils/numberFormat"
 export type CellDelta = {
   /**
    * The change, in the cell's own units (i.e. cents for a price), or a whole percent (`8` for 8%) with `percentChange`.
-   * The delta is hidden when it's missing, or shows as zero once rounded (i.e. `0.3` with no decimal places).
+   * The delta is hidden when it's missing or zero. A whole-number change that rounds to zero shows as under one, i.e.
+   * `0.3` as `<1% ↑`; with decimal places it's hidden instead (i.e. `0.04` with one decimal place).
    */
   change: Maybe<number>;
   /** Whether an increase is good (green) or bad (red). A decrease gets the other color. */
@@ -80,12 +81,14 @@ export function percentCell(percent: Maybe<number>, opts: PercentCellOpts = {}):
 
 /**
  * `signed` shows a sign on everything but zero, for `displayDirection`. `factor` turns the stored value (i.e. cents)
- * into what `Intl` formats (i.e. dollars).
+ * into what `Intl` formats (i.e. dollars). `oneUnit` is i.e. `1%`, shown as `<1%` for a change that rounds to zero,
+ * and is only set when the format has no decimal places.
  */
 type Formatters = {
   value: Intl.NumberFormat;
   signed: Intl.NumberFormat;
   factor: number;
+  oneUnit: string | undefined;
 };
 
 // `Intl.NumberFormat` is slow to build, and builders run once per cell, so share one per format.
@@ -97,11 +100,14 @@ function formattersFor(type: NumberFieldType | undefined, numFractionDigits?: nu
   const cached = formatterCache.get(key);
   if (cached) return cached;
   const options = getNumberFormatOptions({ type, numFractionDigits });
+  const value = new Intl.NumberFormat(undefined, options);
+  const factor = getNumberFactor(type);
   const formatters = {
-    value: new Intl.NumberFormat(undefined, options),
+    value,
     // Not `NumberField`'s `displayDirection`, which signs zero too (`+$0.00`).
     signed: new Intl.NumberFormat(undefined, { ...options, signDisplay: "exceptZero" }),
-    factor: getNumberFactor(type),
+    factor,
+    oneUnit: value.resolvedOptions().maximumFractionDigits === 0 ? value.format(1 / factor) : undefined,
   };
   formatterCache.set(key, formatters);
   return formatters;
@@ -130,14 +136,7 @@ function buildNumberCell(
     // Plain text gets the table's own truncate/wrap handling, so only build JSX when there's a delta.
     content:
       delta && change
-        ? () => (
-            <NumberWithDelta
-              text={text}
-              changeText={change.text}
-              isIncrease={change.isIncrease}
-              increaseIsGood={delta.increaseIsGood}
-            />
-          )
+        ? () => <NumberWithDelta text={text} change={change} increaseIsGood={delta.increaseIsGood} />
         : text,
     value: text,
     sortValue: value,
@@ -147,16 +146,22 @@ function buildNumberCell(
 /**
  * The unsigned change, since the arrow already shows its direction.
  *
- * `undefined` when there's no change, or it rounds to zero (i.e. `0.3` as a whole percent), since `0% ↑` would claim a
- * direction the text doesn't show.
+ * A nonzero change that rounds to zero shows as `<1%` (or `<1` in the cell's units) when the format is whole numbers,
+ * since `0% ↑` would claim a direction the text doesn't show. With decimal places, it's `undefined` instead, like no
+ * change at all.
  */
-function formatChange(delta: CellDelta, formatters: Formatters): { text: string; isIncrease: boolean } | undefined {
+function formatChange(delta: CellDelta, formatters: Formatters): FormattedChange | undefined {
   const { change, percentChange, numFractionDigits } = delta;
-  if (isEmpty(change)) return undefined;
-  const { value: format, factor } = percentChange ? formattersFor("percent", numFractionDigits) : formatters;
+  if (isEmpty(change) || change === 0) return undefined;
+  const { value: format, factor, oneUnit } = percentChange ? formattersFor("percent", numFractionDigits) : formatters;
   const text = format.format(Math.abs(change) / factor);
-  return text === format.format(0) ? undefined : { text, isIncrease: change > 0 };
+  const isIncrease = change > 0;
+  if (text !== format.format(0)) return { text, isIncrease, isLessThan: false };
+  return oneUnit === undefined ? undefined : { text: oneUnit, isIncrease, isLessThan: true };
 }
+
+/** `isLessThan` shows `text` as an upper bound, i.e. `<1%`. */
+type FormattedChange = { text: string; isIncrease: boolean; isLessThan: boolean };
 
 function isEmpty(value: Maybe<number>): value is null | undefined {
   return value === null || value === undefined || Number.isNaN(value);
@@ -164,8 +169,7 @@ function isEmpty(value: Maybe<number>): value is null | undefined {
 
 type NumberWithDeltaProps = {
   text: string;
-  changeText: string;
-  isIncrease: boolean;
+  change: FormattedChange;
   increaseIsGood: boolean;
 };
 
@@ -175,7 +179,8 @@ type NumberWithDeltaProps = {
  * Flexible rows drop the delta onto the next line when both don't fit, since numbers have no break points and would
  * otherwise overflow under the delta. A number wider than the whole column breaks mid-number as a last resort.
  */
-function NumberWithDelta({ text, changeText, isIncrease, increaseIsGood }: NumberWithDeltaProps) {
+function NumberWithDelta({ text, change, increaseIsGood }: NumberWithDeltaProps) {
+  const { isIncrease, isLessThan } = change;
   const { wrap } = usePresentationContext();
   const fixed = wrap === false;
   const isGood = isIncrease === increaseIsGood;
@@ -187,7 +192,17 @@ function NumberWithDelta({ text, changeText, isIncrease, increaseIsGood }: Numbe
         {text}
       </span>
       <span css={Css.df.aic.gapPx(2).fs0.color(isGood ? Palette.Green700 : Palette.Red600).$}>
-        {changeText}
+        {/* One flex item, so the `<` doesn't get the gap before the amount. */}
+        <span>
+          {/* Screen readers may skip or misread `<`, so they get it spelled out instead. */}
+          {isLessThan && (
+            <>
+              <span aria-hidden>&lt;</span>
+              <span css={Css.visuallyHidden.$}>less than </span>
+            </>
+          )}
+          {change.text}
+        </span>
         {/* The amount is unsigned and `Icon` is aria-hidden, so screen readers need the direction spelled out. */}
         <span css={Css.visuallyHidden.$}>{isIncrease ? " increase" : " decrease"}</span>
         <Icon icon={isIncrease ? "arrowUp" : "arrowDown"} inc={2} />
