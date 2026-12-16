@@ -229,6 +229,7 @@ export type {
 export { avatarCell, lockupCell } from "./components/Table/components/cells/imageCells";
 export type { ImageCellItem } from "./components/Table/components/cells/imageCells";
 export { dateCell } from "./components/Table/components/cells/dateCell";
+export type { DateCellOpts } from "./components/Table/components/cells/dateCell";
 export { tagsCell } from "./components/Table/components/cells/tagsCell";
 export type { TagsCellOpts, TagsCellSingleTag, TagsCellTag } from "./components/Table/components/cells/tagsCell";
 export type {
