@@ -16,7 +16,7 @@ export type BoundMenuMultiSelectFieldProps<O, V extends Value> = DistributiveOmi
 > & {
   field: FieldState<V[] | null | undefined>;
   /** Optional, to do more than `field.set(values)`. */
-  onSelect?: (values: V[], opts: O[], selection?: TreeSelectResponse<O, V>) => void;
+  onSelect?: (values: V[], opts: O[], selection: TreeSelectResponse<O, V>) => void;
   /** Defaults to the humanized field key. */
   label?: string;
 };
