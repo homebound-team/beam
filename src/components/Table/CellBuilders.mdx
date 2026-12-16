@@ -25,6 +25,24 @@ const columns: GridColumn<Row>[] = [
 ];
 ```
 
+## Multiple lines in one record
+
+GridTable can emulate rowspan behavior using `splitCell`, which creates aligned-across-columns pseudo-row dividers between the child cells passed to `splitCell`. Then any column _without_ a `splitCell` takes up the whole row, as normal, becoming "the rowspan-d" cell.
+
+All columns split using `splitCell` in the same GridTable row must have the same number of lines/cells. Set `style={{ vAlign: "center" }}` on `GridTable` to center shared cells vertically.
+
+```tsx
+const columns: GridColumn<Row>[] = [
+  { header: "Category", data: (d) => textCell(d.category) },
+  { header: "Type", data: (d) => splitCell(d.items.map((item) => textCell(item.type))) },
+  { header: "Estimate", data: (d) => splitCell(d.items.map((item) => priceCell(item.costInCents))) },
+];
+```
+
+Filtering searches every child cell. Search terms can match different lines of the same record.
+The top cell determines sorting, CSV export, sticky position and `colspan`.
+Try resizing **Scope** in [Split Cells](?path=/story/components-table-gridtable--split-cells).
+
 ## Choosing a builder
 
 <table>

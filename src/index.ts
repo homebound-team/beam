@@ -213,7 +213,7 @@ export type {
   CardStatusSlot,
   CardTitleSlot,
 } from "./components/Table/cardSlots";
-export { fieldCell } from "./components/Table/components/cell";
+export { fieldCell, splitCell } from "./components/Table/components/cell";
 export type { CellBuilderOpts, GridCellContent } from "./components/Table/components/cell";
 export { textCell } from "./components/Table/components/cells/textCell";
 export type { StatusType, TextCellOpts } from "./components/Table/components/cells/textCell";

@@ -11,7 +11,8 @@ import {
   cardStatusSlot,
   cardTitleSlot,
 } from "src/components/Table/cardSlots";
-import { fieldCell } from "src/components/Table/components/cell";
+import { fieldCell, splitCell } from "src/components/Table/components/cell";
+import { textCell } from "src/components/Table/components/cells/textCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable, type OnRowSelect, setRunningInJest } from "src/components/Table/GridTable";
 import { type GridTableApi, GridTableApiImpl, useGridTableApi } from "src/components/Table/GridTableApi";
@@ -6825,6 +6826,65 @@ describe("GridTable", () => {
     // Then the new onClick fires, not the first one
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders split cells line by line and shows shared cells once", async () => {
+    // Given one name with three costs and their labels
+    const columns: GridColumn<Row>[] = [
+      nameColumn,
+      { header: "Type", data: () => splitCell([textCell("Material"), textCell("Labor"), textCell("Delivery")]) },
+      { header: "Cost", data: () => splitCell([textCell("$100"), textCell("$200"), textCell("$50")]) },
+    ];
+    // When the table renders the record
+    const r = await render(<GridTable columns={columns} rows={rows} />);
+    // Then the record reads across each line, with the name appearing just once
+    expect(row(r, 1)).toHaveTextContent(/^fooMaterial\$100Labor\$200Delivery\$50$/);
+  });
+
+  it("spans the shared cell across every line in a native table", async () => {
+    // Given a list of items next to a shared name
+    const lines = Array.from({ length: 20 }, (_, i) => textCell(`Item ${i + 1}`));
+    const columns: GridColumn<Row>[] = [nameColumn, { header: "Type", data: () => splitCell(lines) }];
+    // When GridTable renders a native table
+    const r = await render(<GridTable as="table" columns={columns} rows={rows} />);
+    // Then the name spans all 20 rows
+    expect(cell(r, 1, 0)).toHaveAttribute("rowspan", "20");
+  });
+
+  it("identifies split columns with different line counts in the same row", async () => {
+    // Given two types but only one cost
+    const columns: GridColumn<Row>[] = [
+      { id: "type", header: "Type", data: () => splitCell([textCell("Material"), textCell("Labor")]) },
+      { id: "cost", header: "Cost", data: () => splitCell([textCell("$100")]) },
+    ];
+    // When the table tries to pair each type with a cost
+    const result = render(<GridTable columns={columns} rows={rows.slice(0, 2)} />);
+    // Then the error names both columns and the affected record
+    await expect(result).rejects.toThrow(
+      "Row data 1: split columns type (2) and cost (1) must have the same line count",
+    );
+  });
+
+  it("rejects a split cell with no lines", () => {
+    // Given an empty list of items
+    const items: string[] = [];
+    // When a column builds a split cell from the list
+    // Then it reports the missing first line
+    expect(() => splitCell(items.map((item) => textCell(item)))).toThrow("splitCell expects at least one cell");
+  });
+
+  it("keeps the whole record when search terms match different lines of a split cell", async () => {
+    // Given two records with different last lines
+    const columns: GridColumn<Row>[] = [
+      {
+        header: "Type",
+        data: (d) => splitCell([textCell("Materials"), textCell("Labor"), textCell(d.name)]),
+      },
+    ];
+    // When the search matches the first and last lines of the second record
+    const r = await render(<GridTable columns={columns} rows={rows} filter="materials bar" />);
+    // Then the result includes the unmatched middle line too
+    expect(row(r, 1)).toHaveTextContent("MaterialsLaborbar");
   });
 });
 

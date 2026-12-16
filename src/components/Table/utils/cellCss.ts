@@ -50,6 +50,7 @@ export type RowDetailsForCellCss = {
 /** The per-cell inputs to `cellCss`, beyond its layout. */
 export type CellCssOpts = {
   alignment: GridCellAlignment;
+  split?: { rowSpan: number; hasNextLine: boolean };
   /** The active cell of a `cellHighlight` table. */
   isHighlighted: boolean;
 };
@@ -65,6 +66,11 @@ export function cellCss<R extends Kinded>(
   cell: ResolvedCell<R>,
   opts: CellCssOpts,
 ): Properties {
+  const { split } = opts;
+  // Keep dividers between split lines even when the record has no bottom divider.
+  if (split?.hasNextLine) {
+    row = { ...row, isLastBodyRow: false, hasTrailingCompanion: false, isLastKeptRow: false };
+  }
   return {
     ...positionCss(row, cell),
     ...tableCss(row, cell),
@@ -78,7 +84,16 @@ export function cellCss<R extends Kinded>(
     ...(row.isActive && Css.bgColor(row.style.activeBgColor ?? Palette.Blue50).$),
     ...contentCss(row, cell),
     ...rowStateCss(row, opts.isHighlighted),
-    ...sizeCss(row, cell),
+    // Grid tracks own their widths. Applying a percentage again would shrink the cell inside its track.
+    ...(split && row.as !== "table"
+      ? Css.w100
+          .if(split.rowSpan > 1)
+          .gr(`span ${split.rowSpan}`)
+          .if(split.rowSpan > 1 || row.style.presentationSettings?.wrap !== false)
+          .h("auto").$
+      : Css.w(cellWidth(row, cell)).$),
+    // Gutter columns are budgeted at pageContentGutterPx; strip cell padding so flex min-content does not exceed that width.
+    ...(cell.column.isLayoutGutter && Css.px0.mw0.$),
   };
 }
 
@@ -190,12 +205,8 @@ function rowStateCss(row: RowDetailsForCellCss, isHighlighted: boolean): Propert
   };
 }
 
-/** The cell's width, which sums its spanned columns. */
-function sizeCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>): Properties {
+/** Returns the combined width of the spanned columns minus the first content column's hierarchy indent. */
+export function cellWidth<R extends Kinded>(row: RowDetailsForCellCss, cell: ResolvedCell<R>): string {
   const indent = cell.isFirstContentColumn && row.firstContentColumnIndent;
-  return {
-    ...Css.w(`calc(${cell.widthCalc}${indent ? ` - ${indent}px` : ""})`).$,
-    // Gutter columns are budgeted at pageContentGutterPx; strip cell padding so flex min-content does not exceed that width.
-    ...(cell.column.isLayoutGutter && Css.px0.mw0.$),
-  };
+  return `calc(${cell.widthCalc}${indent ? ` - ${indent}px` : ""})`;
 }

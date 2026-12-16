@@ -15,6 +15,7 @@ export type ResolvedCell<R extends Kinded> = {
   column: GridColumnWithId<R>;
   columnIndex: number;
   maybeContent: ReactNode | GridCellContent;
+  extraLines?: readonly GridCellContent[];
   isExpanded: boolean;
   colspan: number;
   isFirstContentColumn: boolean;
@@ -53,6 +54,7 @@ type RowCellLayoutProps<R extends Kinded> = {
 export function getRowCellLayout<R extends Kinded>(props: RowCellLayoutProps<R>): RowCellLayout<R> {
   const { columns, columnSizes, row, rowApi, level, dragData, tableState } = props;
   const { isHeader, isTotals, isExpandableHeader, isGroupHeader, hasExpandableHeader, sortOn } = props;
+  const isHead = isHeader || isTotals || isExpandableHeader || isGroupHeader;
 
   let currentColspan = 1;
   // Keep a running count of how many expanded columns are being shown.
@@ -110,29 +112,16 @@ export function getRowCellLayout<R extends Kinded>(props: RowCellLayoutProps<R>)
       isGroupHeader && column.groupId
         ? column.groupLabel
         : applyRowFn(column, row, rowApi, level, isExpanded, dragData);
-    ensureClientSideSortValueIsSortable(
-      sortOn,
-      isHeader || isTotals || isExpandableHeader || isGroupHeader,
-      column,
-      columnIndex,
-      maybeContent,
-    );
+    ensureClientSideSortValueIsSortable(sortOn, isHead, column, columnIndex, maybeContent);
+    const content = isGridCellContent(maybeContent) ? maybeContent : undefined;
 
     // Group spans follow the visible leaves. Expandable headers span their expanded children.
     currentColspan =
       isGroupHeader && column.groupId
         ? consecutiveGroupSpan(columns, columnIndex)
-        : isGridCellContent(maybeContent) && typeof maybeContent.colspan === "number"
-          ? maybeContent.colspan
-          : isExpandableHeader
-            ? numExpandedColumns + 1
-            : 1;
+        : (content?.colspan ?? (isExpandableHeader ? numExpandedColumns + 1 : 1));
 
-    const sticky = stickyFor(
-      columnSizes,
-      columnIndex,
-      (isGridCellContent(maybeContent) && maybeContent.sticky) || column.sticky,
-    );
+    const sticky = stickyFor(columnSizes, columnIndex, content?.sticky || column.sticky);
     const cellMinStickyLeftOffset = minStickyLeftOffset;
     // This relies on our column sizes being pixel values, which `useSetupColumnSizes` calculates.
     minStickyLeftOffset += sticky?.side === "left" ? parseInt(columnSizes[columnIndex].replace("px", ""), 10) : 0;
@@ -142,6 +131,7 @@ export function getRowCellLayout<R extends Kinded>(props: RowCellLayoutProps<R>)
       column,
       columnIndex,
       maybeContent,
+      extraLines: isHead ? undefined : content?.extraLines,
       isExpanded,
       colspan: currentColspan,
       isFirstContentColumn,
@@ -152,6 +142,29 @@ export function getRowCellLayout<R extends Kinded>(props: RowCellLayoutProps<R>)
       widthCalc: columnSizes.slice(columnIndex, columnIndex + currentColspan).join(" + "),
     };
   });
+}
+
+/** Groups cells after the first line by line index. Throws if split columns disagree on the count. */
+export function getExtraLines<R extends Kinded>(row: GridDataRow<R>, cells: RowCellLayout<R>): ResolvedCell<R>[][] {
+  const lines: ResolvedCell<R>[][] = [];
+  let firstColumnId: string | undefined;
+  for (const cell of cells) {
+    if (!cell?.extraLines) continue;
+    // The first split column establishes the count. A missing cell would shift later values into the wrong column.
+    if (firstColumnId === undefined) {
+      firstColumnId = cell.column.id;
+    } else if (cell.extraLines.length !== lines.length) {
+      throw new Error(
+        `Row ${row.kind} ${row.id}: split columns ${firstColumnId} (${lines.length + 1}) and ${cell.column.id} (${cell.extraLines.length + 1}) must have the same line count`,
+      );
+    }
+    // For three items, the first stays in the original row and lines[0] and lines[1] hold items two and three.
+    cell.extraLines.forEach((maybeContent, index) => {
+      const line = (lines[index] ??= []);
+      line.push({ ...cell, maybeContent });
+    });
+  }
+  return lines;
 }
 
 /**

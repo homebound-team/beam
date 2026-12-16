@@ -22,14 +22,14 @@ import type {
   MaybeFn,
   RenderAs,
 } from "src/components/Table/types";
-import { cellCss, type RowDetailsForCellCss } from "src/components/Table/utils/cellCss";
+import { cellCss, cellWidth, type RowDetailsForCellCss } from "src/components/Table/utils/cellCss";
 import {
   beamCollapseColumnId,
   collapseTogglePx,
   isContentColumn,
   parseWidthToPx,
 } from "src/components/Table/utils/columns";
-import { getRowCellLayout, type ResolvedCell } from "src/components/Table/utils/rowCellLayout";
+import { getExtraLines, getRowCellLayout, type ResolvedCell } from "src/components/Table/utils/rowCellLayout";
 import { DraggedOver, type RowState } from "src/components/Table/utils/RowState";
 import { type TableState, TableStateContext } from "src/components/Table/utils/TableState";
 import {
@@ -275,26 +275,10 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     rowDetailsForCellCss,
   };
 
-  const RowContent = () => (
-    <RowTag
-      css={rowCss}
-      {...others}
-      data-gridrow
-      {...getCount(row.id)}
-      ref={ref}
-      className={`${BorderHoverParent}${showRowHoverColor ? ` ${RowHoverClass}` : ""}`}
-    >
-      {isKeptGroupRow ? (
-        <KeptGroupRow
-          as={as}
-          style={style}
-          columnSizes={columnSizes}
-          row={row}
-          colSpan={columns.length}
-          isLastBodyRow={isLastBodyRow}
-        />
-      ) : (
-        getRowCellLayout({
+  function renderRowContent(): ReactElement {
+    const cells = isKeptGroupRow
+      ? []
+      : getRowCellLayout({
           columns,
           columnSizes,
           row,
@@ -308,12 +292,62 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
           isGroupHeader,
           hasExpandableHeader,
           sortOn,
-        })
-          // A column renders nothing when it's hidden by an expanded column, or covered by an earlier cell's colspan.
-          .map((cell) => (isDefined(cell) ? renderCell(rowCellRenderProps, cell) : null))
-      )}
-    </RowTag>
-  );
+        });
+
+    const extraLines = getExtraLines(row, cells);
+    const lineCount = 1 + extraLines.length;
+    // One track per rendered cell: a colspan already includes the widths of the columns it covers.
+    const gridColumns =
+      lineCount > 1 && as !== "table"
+        ? cells
+            .filter(isDefined)
+            .map((cell) => cellWidth(rowDetailsForCellCss, cell))
+            .join(" ")
+        : undefined;
+    const rowClass = `${BorderHoverParent}${showRowHoverColor ? ` ${RowHoverClass}` : ""}`;
+
+    // CSS Grid and native tables reserve space for shared cells on every subsequent line.
+    const renderedLines =
+      lineCount > 1 &&
+      extraLines.map((line, i) => {
+        const rendered = line.map((cell) => renderCell(rowCellRenderProps, cell, i + 1, lineCount));
+        return as === "table" ? (
+          <tr key={i} css={rowCss} className={rowClass} data-gridrow>
+            {rendered}
+          </tr>
+        ) : (
+          rendered
+        );
+      });
+    return (
+      <>
+        <RowTag
+          css={gridColumns ? { ...rowCss, ...Css.dg.gtc(gridColumns).$ } : rowCss}
+          {...others}
+          data-gridrow
+          {...getCount(row.id)}
+          ref={ref}
+          className={rowClass}
+        >
+          {isKeptGroupRow ? (
+            <KeptGroupRow
+              as={as}
+              style={style}
+              columnSizes={columnSizes}
+              row={row}
+              colSpan={columns.length}
+              isLastBodyRow={isLastBodyRow}
+            />
+          ) : (
+            // Hidden columns and columns covered by a colspan have no cell.
+            cells.map((cell) => (cell ? renderCell(rowCellRenderProps, cell, 0, lineCount) : null))
+          )}
+          {as !== "table" && renderedLines}
+        </RowTag>
+        {as === "table" && renderedLines}
+      </>
+    );
+  }
 
   return row.draggable ? (
     <div
@@ -329,10 +363,10 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
         onDragOverDebounced(row, evt);
       }}
     >
-      {RowContent()}
+      {renderRowContent()}
     </div>
   ) : (
-    <>{RowContent()}</>
+    renderRowContent()
   );
 }
 
@@ -358,7 +392,12 @@ type RowCellRenderProps<R extends Kinded> = Pick<
   rowDetailsForCellCss: RowDetailsForCellCss;
 };
 
-function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: ResolvedCell<R>): ReactNode {
+function renderCell<R extends Kinded>(
+  props: RowCellRenderProps<R>,
+  cell: ResolvedCell<R>,
+  lineIndex: number,
+  lineCount: number,
+): ReactNode {
   const { as, rs, style, cellHighlight, disableColumnResizing, tableState, dragData, rowDetailsForCellCss } = props;
   const { isHeader, isTotals, isExpandableHeader, isGroupHeader } = props;
   const { row, api: rowApi, level, isKept: isKeptRow, link: rowLink, hasOnClickFn } = rs;
@@ -397,7 +436,7 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
   );
 
   const controlNodes =
-    isFirstContentColumn && controlColumns.length > 0
+    lineIndex === 0 && isFirstContentColumn && controlColumns.length > 0
       ? controlColumns.flatMap((controlColumn) => {
           const maybeControl = applyRowFn(controlColumn, row, rowApi, level, isExpanded, dragData);
           if (isEmptyContent(maybeControl)) return [];
@@ -454,13 +493,19 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
       ? renderResizeHandle(props, column, columnIndex)
       : undefined;
 
-  const css = cellCss(rowDetailsForCellCss, cell, { alignment, isHighlighted: applyCellHighlight && isCellActive });
+  const rowSpan = cell.extraLines ? 1 : lineCount;
+  const css = cellCss(rowDetailsForCellCss, cell, {
+    alignment,
+    split: lineCount > 1 ? { rowSpan, hasNextLine: lineIndex + rowSpan < lineCount } : undefined,
+    isHighlighted: applyCellHighlight && isCellActive,
+  });
 
   return renderCellElement({
     key: columnIndex,
     as,
     head: isHeader || isTotals || isExpandableHeader || isGroupHeader,
     colSpan: currentColspan,
+    rowSpan: rowSpan > 1 ? rowSpan : undefined,
     // The handle is absolutely positioned, so the cell needs a positioning context. Sticky cells already have one.
     css: resizeHandle && !maybeSticky ? { ...css, ...Css.relative.$ } : css,
     content: resizeHandle ? (
