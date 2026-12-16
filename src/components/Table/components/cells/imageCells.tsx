@@ -48,6 +48,8 @@ export function avatarCell(
         <ImageCellLayout
           // The name is shown next to it, so the avatar doesn't need a tooltip.
           image={<Avatar src={src} name={name} size="sm" preventTooltip />}
+          // The `sm` avatar's size.
+          imageHeight={24}
           title={name}
           subText={subText}
         />
@@ -92,6 +94,7 @@ export function lockupCell(item: Maybe<ImageCellItem>, opts: CellBuilderOpts = {
       <ImageCellLayout
         // Keyed so a new image gets another chance to load after a broken one.
         image={<Photo key={src} src={src} />}
+        imageHeight={photoHeight}
         title={name}
         subText={subText}
         lockup
@@ -103,6 +106,8 @@ export function lockupCell(item: Maybe<ImageCellItem>, opts: CellBuilderOpts = {
 
 type ImageCellLayoutProps = {
   image: ReactNode;
+  /** The image's height in px, so it can be centered on a one-line title and top-aligned with anything taller. */
+  imageHeight: number;
   title: string;
   subText?: ReactNode;
   /**
@@ -115,21 +120,28 @@ type ImageCellLayoutProps = {
 /**
  * An image followed by a title and an optional `subText` line.
  *
- * - With just a title, the image is centered on it, spilling into the cell's padding rather than growing the row.
- * - With `subText`, the image is centered beside both lines instead, so it can't overlap the second line.
+ * - With just a one-line title, the image is centered on it, spilling into the cell's padding rather than growing the
+ *   row. So the cell lines up with its neighbors like a `textCell`.
+ * - Once the text is at least as tall as the image (a wrapped title, or `subText`), the image's top lines up with the
+ *   top of the text instead, rather than drifting down the lines.
  * - Flexible rows wrap each line (breaking long words), fixed rows clamp each to one. The image never shrinks.
  *
  * Renders the text itself rather than using e.g. `Avatar`'s `showName`, which has its own typography and doesn't wrap
  * or clamp. This way it matches the cell's typography, like a `textCell`.
  */
-function ImageCellLayout({ image, title, subText, lockup }: ImageCellLayoutProps) {
+function ImageCellLayout({ image, imageHeight, title, subText, lockup }: ImageCellLayoutProps) {
   const { wrap } = usePresentationContext();
   const fixed = wrap === false;
   const lineCss = Css.mw0.if(fixed).lineClamp1.wbba.else.ovwa.$;
   const hasSubText = isDefined(subText) && subText !== "" && subText !== false;
   return (
     <span css={Css.df.gap1.mw0.maxw100.$}>
-      {hasSubText ? <span css={Css.fs0.df.asc.$}>{image}</span> : <CenterOnFirstLine>{image}</CenterOnFirstLine>}
+      {/* Stretches to the text's height, capped at the image's, and centers the image in that: on a single line (and
+          overflowing it), and at the top of anything taller, without measuring the text. The zero-height inner span
+          keeps the image from adding to the row's height. */}
+      <span css={Css.fs0.df.aic.maxhPx(imageHeight).$}>
+        <span css={Css.df.aic.h0.$}>{image}</span>
+      </span>
       <span css={Css.df.fdc.mw0.$}>
         <span css={{ ...Css.if(!!lockup).fw6.$, ...lineCss }} title={fixed ? title : undefined}>
           {title}
@@ -147,10 +159,12 @@ function ImageCellLayout({ image, title, subText, lockup }: ImageCellLayoutProps
   );
 }
 
+const photoHeight = 30;
+
 /** Like `Avatar`, falls back to a muted placeholder when there's no image or it fails to load. */
 function Photo({ src }: { src: string | undefined }) {
   const [broken, setBroken] = useState(false);
-  const css = Css.fs0.w5.hPx(30).br4.$;
+  const css = Css.fs0.w5.hPx(photoHeight).br4.$;
   if (src === undefined || broken) {
     return (
       <span css={{ ...css, ...Css.df.aic.jcc.bgColor(Tokens.SurfaceSubtle).color(Tokens.OnSurfaceMuted).$ }}>
