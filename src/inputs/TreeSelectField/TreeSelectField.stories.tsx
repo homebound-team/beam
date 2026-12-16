@@ -13,7 +13,7 @@ export default {
   component: TreeSelectField,
 } as Meta<TreeSelectFieldProps<HasIdAndName, string>>;
 
-/** The deprecated `TreeSelectField`; new code uses `MenuTreeSelectField`. */
+/** The deprecated `TreeSelectField`; new code uses `MenuMultiSelectField`. */
 export function Regular() {
   const options: NestedOption<HasIdAndName>[] = zeroTo(10).map((dIdx) => ({
     id: `d:${dIdx}`,
