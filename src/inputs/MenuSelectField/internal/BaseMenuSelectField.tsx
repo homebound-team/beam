@@ -14,7 +14,7 @@ import type { Value } from "src/inputs/Value";
 import { defaultTestId } from "src/utils/defaultTestId";
 import { useTestIds } from "src/utils/useTestIds";
 
-/** Shared menu for `MenuSelectField`, `MenuMultiSelectField`, and `MenuTreeSelectField`. Desktop popover; small screens a bottom sheet. */
+/** Shared menu for `MenuSelectField` and `MenuMultiSelectField`. Desktop popover; small screens a bottom sheet. */
 export function BaseMenuSelectField<O, V extends Value>(props: MenuSelectControllerProps<O, V>): JSX.Element {
   const {
     label,

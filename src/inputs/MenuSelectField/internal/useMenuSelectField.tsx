@@ -400,7 +400,10 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
       return;
     }
     // In AI mode `values` is the proposal; commit it so the caller adds to it, not to the record.
-    if (isAiMode) commit(values, optionsForValues(values));
+    if (isAiMode) {
+      if (isMultiSelectTree && menuTree) commitTree(selectedKeys);
+      else commit(values, optionsForValues(values));
+    }
     onAddNew?.(text);
     // Clearing the search hides the add row, so a second press can't add the text twice.
     onSearchChange("");
@@ -589,12 +592,16 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     label: getOptionLabel(option),
     node: getOptionMenuLabel?.(option, false) ?? getOptionLabel(option),
   });
-  const selectedLabels =
-    isMultiSelectTree && getChildren && tree?.display
-      ? bucketTreeSelection(selectedOptions, getChildren)[tree.display].map(toSelectedLabel)
-      : multiple
-        ? selectedOptions.map(toSelectedLabel)
-        : [];
+  const bucketedSelectedOptions = useMemo(
+    () =>
+      isMultiSelectTree && getChildren && tree?.display
+        ? bucketTreeSelection(selectedOptions, getChildren)[tree.display]
+        : multiple
+          ? selectedOptions
+          : [],
+    [isMultiSelectTree, getChildren, tree?.display, multiple, selectedOptions],
+  );
+  const selectedLabels = bucketedSelectedOptions.map(toSelectedLabel);
   // While mixed, the badge also counts the dotted values, in menu order. The pills stay selected-only.
   const badgeKeys = isMixed ? new Set([...selectedLabels.map(({ key }) => key), ...dottedKeys]) : undefined;
   const badgeLabels = badgeKeys
@@ -606,19 +613,26 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     () => (isMultiSelectTree && menuTree ? partiallySelectedKeys(menuTree, selectedKeys) : undefined),
     [isMultiSelectTree, menuTree, selectedKeys],
   );
-  const treeRowStates = treeRows
-    ? new Map(
-        treeRows.map(({ node, level }) => [
-          node.key,
-          {
-            level,
-            hasChildren: node.childKeys.length > 0,
-            isExpanded: isMultiSelectTree ? node.childKeys.length > 0 && isExpanded(node.key) : true,
-            isIndeterminate: isMultiSelectTree && !!partialKeys?.has(node.key),
-          },
-        ]),
-      )
-    : undefined;
+  const treeRowStates = useMemo(
+    () =>
+      treeRows
+        ? new Map(
+            treeRows.map(({ node, level }) => [
+              node.key,
+              {
+                level,
+                hasChildren: node.childKeys.length > 0,
+                isExpanded: isMultiSelectTree ? node.childKeys.length > 0 && isExpanded(node.key) : true,
+                isIndeterminate: isMultiSelectTree && !!partialKeys?.has(node.key),
+              },
+            ]),
+          )
+        : undefined,
+    // Listing `isExpanded` would rebuild the rows on every render, since it is a new function each time.
+    // The deps name the state it reads instead: expandedKeys, searchCollapsedKeys, search, and serverSearch.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [treeRows, isMultiSelectTree, partialKeys, expandedKeys, searchCollapsedKeys, search, serverSearch],
+  );
 
   /** Values the proposal removes that are not selected now. A tree shows the same `display` bucket as the selected pills. */
   function getRemovedOptions(): O[] {
@@ -650,7 +664,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
             id: key,
             value: toSelectedLabel(option).node,
             // `values` can't say "remove from every record", so the X only reports it, and stays hidden without `onRemoveMixedValue`.
-            disabled: !onRemoveMixedValue || isDisabled || isReadOnly || disabledKeys.includes(key),
+            disabled: !onRemoveMixedValue || isDisabled || isReadOnly || disabledKeySet.has(key),
             onRemove: () => onRemoveMixedValue?.(mixedValue),
           },
         };
@@ -676,7 +690,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
   }
 
   function deselect(key: string) {
-    if (!multiple || disabledKeys.includes(key)) return;
+    if (!multiple || disabledKeySet.has(key)) return;
     proposalProps.onUserEdit?.();
     if (isMultiSelectTree && menuTree) {
       const toggledKeys = toggleTreeSelection(menuTree, selectedKeys, key, false, disabledKeySet);
@@ -710,12 +724,11 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     if (!menuTree) return;
     const selectedInTree = selectedTreeOptions(menuTree, nextKeys);
     // A value still in the tree follows `nextKeys` only, so a deselect there is not copied from the previous selection.
-    const valueKeysInTree = new Set(menuTree.orderedKeys.map((rowKey) => menuTree.nodes.get(rowKey)!.valueKey));
     const seen = new Set<string>();
     const keptSelections = values.flatMap((value) => {
       const key = valueToKey(value);
       // Still in the tree, just removed via its pill, or already kept.
-      if (valueKeysInTree.has(key) || key === clearedKey || seen.has(key)) return [];
+      if (menuTree.nodesByValueKey.has(key) || key === clearedKey || seen.has(key)) return [];
       const option = optionForKey(key, optionsByKey, rememberedSelectedRef.current);
       if (!option) return [];
       seen.add(key);
@@ -787,7 +800,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
       options: selectedLabels.map(({ key, label }) => ({
         key,
         label,
-        disabled: disabledKeys.includes(key) ? (disabledReasons[key] ?? true) : false,
+        disabled: disabledKeySet.has(key) ? (disabledReasons[key] ?? true) : false,
       })),
       onDeselect: deselect,
     },
@@ -800,7 +813,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
             id: key,
             value: node,
             aiMode: isAiMode,
-            disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
+            disabled: isDisabled || isReadOnly || disabledKeySet.has(key),
             onRemove: () => deselect(key),
           })),
           ...getRemovedOptions().map((option) => {
@@ -808,7 +821,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
             return {
               id: key,
               value: node,
-              disabled: isDisabled || isReadOnly || disabledKeys.includes(key),
+              disabled: isDisabled || isReadOnly || disabledKeySet.has(key),
               onIgnore: () => ignoreRemoved(option),
             };
           }),
@@ -905,7 +918,7 @@ function optionPathLabel<O>(
   valueKey: string,
   getOptionLabel: (opt: O) => string,
 ): string | undefined {
-  const node = tree.orderedKeys.map((key) => tree.nodes.get(key)!).find((entry) => entry.valueKey === valueKey);
+  const node = tree.nodesByValueKey.get(valueKey)?.[0];
   if (!node) return undefined;
   const labels: string[] = [];
   let current: MenuTreeNode<O> | undefined = node;
