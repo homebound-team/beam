@@ -37,7 +37,11 @@ export type SearchBoxProps = {
 export type GridTableBulkCta<R extends Kinded> = {
   /** The verb, e.g. "Assign" renders "Assign 3 Rows". Defaults to "Edit". */
   label?: string;
-  onClick: (selectedRows: GridDataRow<R>[]) => void;
+  /**
+   * Called with the loaded selected rows, and every selected row ID, including selected rows not yet loaded.
+   * Use `selectedRowIds` for bulk mutations, since `selectedRows` only has the loaded rows.
+   */
+  onClick: (selectedRows: GridDataRow<R>[], selectedRowIds: string[]) => void;
   /** Called after Clear deselects every row, for consumer-side cleanup (e.g. closing a side panel). */
   onClear?: () => void;
   /** Runs before Clear deselects anything; return (or resolve) `false` to keep the selection. Anything else clears. */
@@ -310,7 +314,7 @@ function BulkActionCta<R extends Kinded>(props: {
     <BulkActionButton
       label={label}
       count={count}
-      onClick={() => onClick(api.getSelectedRows())}
+      onClick={() => onClick(api.getSelectedRows(), api.getSelectedRowIds())}
       disabled={disabled}
       onClear={async () => {
         // Only an explicit `false` cancels, so a handler with no return value still clears

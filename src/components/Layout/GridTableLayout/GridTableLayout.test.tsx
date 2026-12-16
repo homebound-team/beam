@@ -811,11 +811,38 @@ describe("GridTableLayout", () => {
       // When clicking the action
       click(r.bulkActionButton_action);
 
-      // Then it gets both rows
-      expect(onClick).toHaveBeenCalledWith([
-        expect.objectContaining({ id: "1" }),
-        expect.objectContaining({ id: "2" }),
-      ]);
+      // Then it gets both rows and their ids
+      expect(onClick).toHaveBeenCalledWith(
+        [expect.objectContaining({ id: "1" }), expect.objectContaining({ id: "2" })],
+        ["1", "2"],
+      );
+    });
+
+    it("passes every selected id to onClick, including rows that aren't loaded", async () => {
+      // Given an Assign action over four selectable rows, with three loaded
+      const onClick = vi.fn();
+      const r = await render(
+        <GridTableLayoutComponent
+          bulkCta={{ label: "Assign", onClick }}
+          allRowIds={["1", "2", "3", "4"]}
+          tableProps={{ columns: [selectColumn<Row>(), ...getColumns()], rows: [simpleHeader, ...getRows()] }}
+        />,
+        withRouter(),
+      );
+      // When selecting all via the header
+      click(r.select_0);
+      expect(r.bulkActionButton_action).toHaveTextContent("Assign 4 Rows");
+      // And clicking the action
+      click(r.bulkActionButton_action);
+      // Then it gets the loaded rows, and every id including the unloaded one
+      expect(onClick).toHaveBeenCalledWith(
+        [
+          expect.objectContaining({ id: "1" }),
+          expect.objectContaining({ id: "2" }),
+          expect.objectContaining({ id: "3" }),
+        ],
+        ["1", "2", "3", "4"],
+      );
     });
 
     it("deselects every row on Clear, then calls onClear", async () => {

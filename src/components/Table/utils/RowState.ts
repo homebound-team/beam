@@ -71,7 +71,7 @@ export class RowState<R extends Kinded> {
     row: GridDataRow<R>,
   ) {
     this.row = row;
-    this.selected = !!row.initSelected && row.selectable !== false;
+    this.selected = (!!row.initSelected || states.table.isSelectAllIncluded(row.id)) && row.selectable !== false;
     this.collapsed = states.storage.wasCollapsed(row.id) ?? !!row.initCollapsed;
     this.pinned = !!row.initPinned;
     makeAutoObservable(
@@ -237,8 +237,18 @@ export class RowState<R extends Kinded> {
    * wants to show partial-ness whenever any given child is selected.
    */
   get selectedStateForHeader(): SelectedState {
+    // Hidden unloaded selections are all selected, so an unloaded-only kept group counts as checked for the header
+    if (
+      this.row.kind === KEPT_GROUP &&
+      this.states.keptRows.length === 0 &&
+      this.states.table.hiddenUnloadedSelectedCount > 0
+    ) {
+      return "checked";
+    }
     // If there are no selectable children, we should return "checked" if the parent is selected.
-    if (this.children && this.hasSelectableChildren) {
+    const hasChildren = !!this.children && this.hasSelectableChildren;
+    let state: SelectedState;
+    if (hasChildren) {
       const children = this.visibleChildren.filter((c) => c.isSelectionEnabled || c.isParent);
       const allChecked = children.every((child) => child.selectedStateForHeader === "checked");
       const allUnchecked = children.every((child) => child.selectedStateForHeader === "unchecked");
@@ -246,14 +256,16 @@ export class RowState<R extends Kinded> {
       // both the row itself & all children are "all checked" or "not all checked", otherwise consider
       // ourselves partially selected.
       if ((allUnchecked || children.length === 0) && (this.inferSelectedState || !this.selected)) {
-        return "unchecked";
+        state = "unchecked";
       } else if (allChecked && (this.inferSelectedState || this.selected)) {
-        return "checked";
+        state = "checked";
       } else {
-        return "partial";
+        state = "partial";
       }
+    } else {
+      state = this.selected ? "checked" : "unchecked";
     }
-    return this.selected ? "checked" : "unchecked";
+    return this.row.kind === HEADER ? this.states.table.headerSelectedState(state, hasChildren) : state;
   }
 
   /**
@@ -265,6 +277,7 @@ export class RowState<R extends Kinded> {
   select(selected: boolean): void {
     if (this.isSelectionEnabled) {
       this.selected = selected;
+      this.states.table.recordSelectAllChange(this.row.id, selected);
     }
 
     if (this.inferSelectedState) {
@@ -498,8 +511,10 @@ export class RowState<R extends Kinded> {
 
   /** A dedicated method to "looking down" recursively, to avoid loops in `isMatched`. */
   private get hasDirectlyMatchedChildren(): boolean {
-    // The keptGroup is special and its children are the dynamically kept rows
-    if (this.row.kind === KEPT_GROUP) return this.states.keptRows.length > 0;
+    // The keptGroup is special and its children are the dynamically kept rows; it also shows for hidden unloaded selections
+    if (this.row.kind === KEPT_GROUP) {
+      return this.states.keptRows.length > 0 || this.states.table.hiddenUnloadedSelectedCount > 0;
+    }
     return !!this.children && this.children.some((c) => c.isDirectlyMatched || c.hasDirectlyMatchedChildren);
   }
 

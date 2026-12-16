@@ -58,10 +58,14 @@ export type GridTableApi<R extends Kinded> = {
   /** Returns the visible rows just before/after `row`, overall and per kind, i.e. for SuperDrawer prev/next. */
   getAdjacentRows(row: GridDataRow<R>, additionalFilter?: (row: GridDataRow<R>) => boolean): AdjacentRows<R>;
 
-  /** Returns the ids of currently-selected rows. */
+  /**
+   * Returns the ids of currently-selected rows, including selected rows not yet loaded (see `GridTable`'s `allRowIds`).
+   *
+   * Unloaded ids are only included when `kind` is omitted or is the kind of the loaded data rows.
+   */
   getSelectedRowIds(): string[];
   getSelectedRowIds<K extends R["kind"]>(kind: K): string[];
-  /** Returns the currently-selected rows. */
+  /** Returns the currently-selected rows that are loaded; selected rows not yet loaded are only in `getSelectedRowIds`. */
   getSelectedRows(): GridDataRow<R>[];
   /** Returns the currently-selected rows of the given `kind`. */
   getSelectedRows<K extends R["kind"]>(kind: K): GridDataRow<DiscriminateUnion<R, "kind", K>>[];
@@ -225,7 +229,10 @@ export class GridTableApiImpl<R extends Kinded> implements GridTableApi<R> {
 
   // impl with required param for computedFn
   private getSelectedRowIdsImpl(kind: string | undefined): string[] {
-    return this.tableState.selectedRows.filter((rs) => !kind || rs.kind === kind).map((rs) => rs.row.id);
+    const loadedIds = this.tableState.selectedRows.filter((rs) => !kind || rs.kind === kind).map((rs) => rs.row.id);
+    // Unloaded rows have no kind of their own, so they belong to the table's data kind
+    const includeUnloaded = !kind || kind === this.tableState.dataRowKind;
+    return includeUnloaded ? [...loadedIds, ...this.tableState.unloadedSelectedIds] : loadedIds;
   }
 
   public getSelectedRows(kind?: string): any {

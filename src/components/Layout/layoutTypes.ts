@@ -9,7 +9,7 @@ import type { QueryResult } from "./GridTableLayout/QueryTable";
 /** Shared action button props used across layout header and panel components. */
 export type ActionButtonProps = Pick<ButtonProps, "onClick" | "label" | "disabled" | "tooltip" | "icon">;
 
-type OmittedTableProps = "filter" | "stickyHeader" | "style" | "rows";
+type OmittedTableProps = "filter" | "stickyHeader" | "style" | "rows" | "allRowIds";
 
 export type BaseTableProps<R extends Kinded, X extends Only<GridTableXss, X>> = Omit<
   GridTableProps<R, X>,
