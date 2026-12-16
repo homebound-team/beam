@@ -51,15 +51,15 @@ class TreeFilter<O, V extends Value> extends BaseFilter<V[], TreeFilterProps<O, 
     return (
       <MenuMultiSelectField<NestedOption<O>, V>
         selectionView={selectionView}
+        autoSort={false}
         {...props}
         label={this.label}
         values={value ?? []}
         labelStyle={inModal ? "hidden" : !inModal && !vertical ? "inline" : "above"}
         selectionDisplay={filterBy}
         defaultExpanded={defaultExpanded}
-        onSelect={(allValues, _opts, selection) => {
-          // `selectionDisplay` ensures `selection` is always set; fallback satisfies the optional type.
-          const values = selection ? selection[filterBy].values : allValues;
+        onSelect={(_allValues, _opts, selection) => {
+          const values = selection[filterBy].values;
           setValue(values.length === 0 ? undefined : values);
         }}
         nothingSelectedText={nothingSelectedText ?? "All"}

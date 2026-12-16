@@ -1,4 +1,4 @@
-import { type JSX, useMemo, useState } from "react";
+import { type JSX, useState } from "react";
 import type { OptionsOrLoad } from "src/inputs/internal/selectFieldHelpers";
 import { BaseMenuSelectField } from "src/inputs/MenuSelectField/internal/BaseMenuSelectField";
 import {
@@ -25,10 +25,9 @@ export type MenuMultiSelectFieldProps<O, V extends Value> = Omit<MenuSelectField
   /**
    * Called with the new selection.
    *
-   * With nested options, `values` and `opts` are every selected node, and `selection` also splits them into `all`, `leaf`, and `root`.
-   * `selection` is `undefined` for flat options (and before lazy options load if neither `selectionDisplay` nor `defaultExpanded` is set).
+   * `values` and `opts` are every selected node, and `selection` also splits them into `all`, `leaf`, and `root`.
    */
-  onSelect: (values: V[], opts: O[], selection?: TreeSelectResponse<O, V>) => void;
+  onSelect: (values: V[], opts: O[], selection: TreeSelectResponse<O, V>) => void;
   /** Nested options only. Which selections the closed field counts and lists as pills. @default all */
   selectionDisplay?: TreeSelectionDisplay;
   /** Nested options only. Start with every group open. Otherwise only groups holding a selection start open. @default false */
@@ -70,8 +69,7 @@ export type MenuMultiSelectFieldProps<O, V extends Value> = Omit<MenuSelectField
  */
 export function MenuMultiSelectField<O, V extends Value>(props: MenuMultiSelectFieldProps<O, V>): JSX.Element {
   const { onSelect, options, autoSort, selectionDisplay, defaultExpanded, ...rest } = props;
-  const hasTreeProps = selectionDisplay !== undefined || defaultExpanded !== undefined;
-  const hasNestedOptions = useMemo(() => (hasTreeProps ? true : optionsHaveChildren(options)), [hasTreeProps, options]);
+  const hasNestedOptions = optionsHaveChildren(options);
   const [sawNested, setSawNested] = useState(hasNestedOptions);
   // Keep tree mode across `onSearch` pages that only return leaves or empty results.
   if (hasNestedOptions && !sawNested) setSawNested(true);
@@ -91,10 +89,7 @@ export function MenuMultiSelectField<O, V extends Value>(props: MenuMultiSelectF
             }
           : undefined
       }
-      onCommit={(values, opts) => {
-        if (nested) onSelect(values, opts, treeSelectResponse(values, opts));
-        else onSelect(values, opts);
-      }}
+      onCommit={(values, opts) => onSelect(values, opts, treeSelectResponse(values, opts))}
     />
   );
 }

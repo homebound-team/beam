@@ -55,6 +55,7 @@ export const SelectedPillsExpanded = newStory(
     },
   },
 );
+
 /** Options with `children` become a tree. Groups holding a selection open expanded, with a partial check on the parent. Other groups start collapsed. */
 export const NestedMenu = newStory(() => <NestedField initial={["spkr-109", "o8", "o9"]} />, {
   play: open("options"),

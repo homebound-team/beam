@@ -10,7 +10,7 @@ import type { Value } from "src/inputs/Value";
  * Options with `children` are a tree: every node stays visible, and the trigger shows the path. Search is included when the list is longer than `searchOptionLimit`, or when `onSearch` or `onAddNew` is set. See `MenuSelectField.mdx`. */
 export function MenuSelectField<O, V extends Value>(props: MenuSelectFieldProps<O, V>): JSX.Element {
   const { value, proposedValue, onSelect, unsetLabel, options, autoSort, ...rest } = props;
-  const nested = useMemo(() => optionsHaveChildren(options), [options]);
+  const nested = optionsHaveChildren(options);
   // An empty value selects the `unsetLabel` row, so the trigger shows `unsetLabel` and the row is checked.
   const values = useMemo(() => {
     if (value !== undefined) return [value];

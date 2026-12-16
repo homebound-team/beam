@@ -185,6 +185,7 @@ function isFullySelected<O>(
   );
 }
 
+/** Adds every enabled descendant of `node` to `into`. `visited` is shared across calls, so a subtree another selected node already walked is skipped. */
 function collectEnabledDescendants<O>(
   tree: MenuTree<O>,
   node: MenuTreeNode<O>,

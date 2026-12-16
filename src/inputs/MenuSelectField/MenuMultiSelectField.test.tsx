@@ -937,8 +937,11 @@ describe("MenuMultiSelectField", () => {
       // When selecting its parent
       select(r.sports, "Basketball");
       // Then the disabled child stays unselected
-      expect(onSelect.mock.lastCall?.[2].all.values).toEqual(["basketball", "nba"]);
-      expect(onSelect.mock.lastCall?.[2].leaf.values).toEqual(["nba"]);
+      expect(onSelect).toHaveBeenLastCalledWith(["basketball", "nba"], [basketball(), nba()], {
+        all: { values: ["basketball", "nba"], options: [basketball(), nba()] },
+        leaf: { values: ["nba"], options: [nba()] },
+        root: { values: ["basketball"], options: [basketball()] },
+      });
     });
 
     it("shows one value under each parent that contains it", async () => {
@@ -954,10 +957,14 @@ describe("MenuMultiSelectField", () => {
       // When selecting the first copy
       select(r.sports, "Child 1");
       // Then both copies are selected, and the value is returned once
+      const [p1, p2] = sharedChild();
+      const c1 = { id: "c1", name: "Child 1" };
       expect(getSelected(r.sports)).toEqual(["Parent 1", "Child 1", "Parent 2", "Child 1"]);
-      expect(onSelect.mock.lastCall?.[2].all.values).toEqual(["p1", "c1", "p2"]);
-      expect(onSelect.mock.lastCall?.[2].leaf.values).toEqual(["c1"]);
-      expect(onSelect.mock.lastCall?.[2].root.values).toEqual(["p1", "p2"]);
+      expect(onSelect).toHaveBeenLastCalledWith(["p1", "c1", "p2"], [p1, c1, p2], {
+        all: { values: ["p1", "c1", "p2"], options: [p1, c1, p2] },
+        leaf: { values: ["c1"], options: [c1] },
+        root: { values: ["p1", "p2"], options: [p1, p2] },
+      });
     });
 
     it("selects every copy when only one parent is the value", async () => {
@@ -1123,22 +1130,21 @@ describe("MenuMultiSelectField", () => {
       expect(r.leagues_option_tooltip).toHaveAttribute("title", "No access");
     });
 
-    it("passes no selection buckets for a flat list", async () => {
+    it("passes selection buckets for a flat list", async () => {
       // Given a list without nested options
       const onSelect = vi.fn();
+      const golf = { id: "golf", name: "Golf" };
       const r = await render(
-        <NestedHarness
-          options={[
-            { id: "golf", name: "Golf" },
-            { id: "tennis", name: "Tennis" },
-          ]}
-          onSelectSpy={onSelect}
-        />,
+        <NestedHarness options={[golf, { id: "tennis", name: "Tennis" }]} onSelectSpy={onSelect} />,
       );
       // When selecting one
       select(r.sports, "Golf");
-      // Then onSelect gets only the values and options
-      expect(onSelect.mock.lastCall).toEqual([["golf"], [{ id: "golf", name: "Golf" }]]);
+      // Then onSelect gets the values, options, and selection buckets
+      expect(onSelect).toHaveBeenLastCalledWith(["golf"], [golf], {
+        all: { values: ["golf"], options: [golf] },
+        leaf: { values: ["golf"], options: [golf] },
+        root: { values: ["golf"], options: [golf] },
+      });
     });
 
     it("keeps the caller's option order", async () => {
@@ -1191,33 +1197,22 @@ describe("MenuMultiSelectField", () => {
       expect(onAddNew).toHaveBeenCalledExactlyOnceWith("Rugby");
     });
 
-    it("keeps tree mode when search replaces nested options with flat leaves", async () => {
+    it("keeps tree mode when the options become a flat list", async () => {
       // Given a tree with selectionDisplay="root" and Basketball selected
       const onSelect = vi.fn();
       const golf = { id: "golf", name: "Golf" };
-      function Page() {
-        const [options, setOptions] = useState<NestedOption<Sport>[]>(sports());
-        const [values, setValues] = useState<string[]>(["basketball", "nba", "wnba"]);
-        return (
-          <>
-            <button data-testid="showGolf" onClick={() => setOptions([golf])} />
-            <MenuMultiSelectField
-              label="Sports"
-              options={options}
-              values={values}
-              selectionDisplay="root"
-              onSelect={(next, opts, selection) => {
-                onSelect(next, opts, selection);
-                setValues(next);
-              }}
-            />
-          </>
-        );
-      }
-      const r = await render(<Page />);
+      const r = await render(
+        <TestSwapOptionsField
+          initialOptions={sports()}
+          nextOptions={[golf]}
+          initialValues={["basketball", "nba", "wnba"]}
+          selectionDisplay="root"
+          onSelectSpy={onSelect}
+        />,
+      );
       expect(r.sports_count).toHaveTextContent("1");
       // When options become a flat leaf-only list
-      click(r.showGolf);
+      click(r.swapOptions);
       // Then the badge and pills keep root bucketing instead of expanding to every node
       expect(r.sports_count).toHaveTextContent("1");
       expect(r.sports_pill_0).toHaveTextContent("Basketball");
@@ -1240,27 +1235,11 @@ describe("MenuMultiSelectField", () => {
       const onSelect = vi.fn();
       const zulu = { id: "z", name: "Zulu" };
       const alpha = { id: "a", name: "Alpha" };
-      function Page() {
-        const [options, setOptions] = useState<NestedOption<Sport>[]>(sports());
-        const [values, setValues] = useState<string[]>([]);
-        return (
-          <>
-            <button data-testid="showLeaves" onClick={() => setOptions([zulu, alpha])} />
-            <MenuMultiSelectField
-              label="Sports"
-              options={options}
-              values={values}
-              onSelect={(next, opts, selection) => {
-                onSelect(next, opts, selection);
-                setValues(next);
-              }}
-            />
-          </>
-        );
-      }
-      const r = await render(<Page />);
+      const r = await render(
+        <TestSwapOptionsField initialOptions={sports()} nextOptions={[zulu, alpha]} onSelectSpy={onSelect} />,
+      );
       // When options become flat leaves out of alphabetical order
-      click(r.showLeaves);
+      click(r.swapOptions);
       click(r.sports);
       // Then autoSort stays off and selecting still passes selection buckets
       expect(getOptions(r.sports)).toEqual(["Zulu", "Alpha"]);
@@ -1270,6 +1249,23 @@ describe("MenuMultiSelectField", () => {
         leaf: { values: ["z"], options: [zulu] },
         root: { values: ["z"], options: [zulu] },
       });
+    });
+
+    it("treats options with empty children as a flat list", async () => {
+      // Given options whose `children` arrays are empty
+      const r = await render(
+        <NestedHarness
+          options={[
+            { id: "z", name: "Zulu", children: [] },
+            { id: "a", name: "Alpha", children: [] },
+          ]}
+        />,
+      );
+      // When opening the menu
+      click(r.sports);
+      // Then the list stays flat (auto-sorted, with no expand toggle)
+      expect(getOptions(r.sports)).toEqual(["Alpha", "Zulu"]);
+      expect(r.query.sports_expand_z).toBeNull();
     });
 
     it("passes selection buckets before lazy options load when selectionDisplay is set", async () => {
@@ -1456,7 +1452,7 @@ type NestedHarnessProps = DistributiveOmit<
   MenuMultiSelectFieldProps<Sport, string>,
   "label" | "options" | "values" | "onSelect"
 > & {
-  onSelectSpy?: (values: string[], ...rest: [opts: Sport[], selection?: TreeSelectResponse<Sport, string>]) => void;
+  onSelectSpy?: (values: string[], opts: Sport[], selection: TreeSelectResponse<Sport, string>) => void;
   initial?: string[];
   options?: OptionsOrLoad<NestedOption<Sport>>;
 };
@@ -1469,12 +1465,41 @@ function NestedHarness(props: NestedHarnessProps) {
       label="Sports"
       options={options}
       values={values}
-      onSelect={(next, ...rest) => {
-        onSelectSpy?.(next, ...rest);
+      onSelect={(next, opts, selection) => {
+        onSelectSpy?.(next, opts, selection);
         setValues(next);
       }}
       {...others}
     />
+  );
+}
+
+type TestSwapOptionsFieldProps = {
+  initialOptions: NestedOption<Sport>[];
+  nextOptions: NestedOption<Sport>[];
+  initialValues?: string[];
+  selectionDisplay?: MenuMultiSelectFieldProps<Sport, string>["selectionDisplay"];
+  onSelectSpy?: (values: string[], opts: Sport[], selection: TreeSelectResponse<Sport, string>) => void;
+};
+
+function TestSwapOptionsField(props: TestSwapOptionsFieldProps) {
+  const { initialOptions, nextOptions, initialValues = [], selectionDisplay, onSelectSpy } = props;
+  const [options, setOptions] = useState<NestedOption<Sport>[]>(initialOptions);
+  const [values, setValues] = useState<string[]>(initialValues);
+  return (
+    <>
+      <button data-testid="swapOptions" onClick={() => setOptions(nextOptions)} />
+      <MenuMultiSelectField
+        label="Sports"
+        options={options}
+        values={values}
+        selectionDisplay={selectionDisplay}
+        onSelect={(next, opts, selection) => {
+          onSelectSpy?.(next, opts, selection);
+          setValues(next);
+        }}
+      />
+    </>
   );
 }
 

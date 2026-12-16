@@ -25,17 +25,17 @@ The open menu lists the current selection as pills above the search field. The p
 
 ## Nested options
 
-Pass `NestedOption<O>[]` when a row has `children`, and the field becomes a tree. `onSelect(values, options, selection)` still gets every selected node as `values` and `options`. `selection` is passed when nested options are present (or `selectionDisplay` / `defaultExpanded` is set), and splits them into `{ all, leaf, root }`:
+Pass `NestedOption<O>[]` when a row has `children`, and the field becomes a tree. `onSelect(values, options, selection)` still gets every selected node as `values` and `options`, and `selection` splits them into `{ all, leaf, root }`:
 
 - `all` — every selected option, including parents whose children are all selected.
 - `leaf` — only selected options without children.
 - `root` — only the highest selected options, so a fully selected group reports just its parent.
 
 Selecting a parent selects its enabled children, and selecting every child selects the parent. A partly selected parent shows an indeterminate checkbox.
-`values` can hold any of the three shapes; A parent `id` in the `values` array assumes all of its descendants are also selected, whether they are included in `values` or not.
+`values` can hold any of the three shapes. A parent `id` in the `values` array assumes all of its descendants are also selected, whether they are included in `values` or not.
 The same value may sit under more than one parent, and selecting it selects every copy.
 
-`selectionDisplay` picks which selections the count badge, tooltip, and open-menu pills include, and defaults to `all`. `selectionView` still picks how the closed field shows them. Both pill views use the `selectionDisplay` bucket. Options keep the order they are passed in, unless `autoSort` is set.
+`selectionDisplay` picks which selections the count badge, tooltip, and open-menu pills include, and defaults to `all`. `selectionView` still picks how the closed field shows them. Both pill views use the `selectionDisplay` bucket. Options keep the order they are passed in, unless `autoSort` is set. Once nested options have been seen, the field stays in tree mode (and keeps `autoSort` off) until it unmounts, even if a later `options` list is flat.
 
 Groups start collapsed, except groups holding a selection, so every selected option is visible when the menu first opens. `defaultExpanded` starts every group open instead. Later opens keep the groups the user expanded or collapsed, until the field unmounts. With a row highlighted, Right Arrow expands a group and then steps into it, and Left Arrow collapses a group or steps out to its parent. Searching shows each match with its ancestors and descendants. With `onSearch`, the menu lists the options the caller returns. A selected node the field has already shown stays a pill when a later list omits it. Labels wrap instead of truncating.
 

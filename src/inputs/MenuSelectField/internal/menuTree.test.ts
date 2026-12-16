@@ -66,7 +66,7 @@ describe("menuTree", () => {
       // When normalizing with parent "a" selected, "a2" disabled, and both "b1" and "b2" selected
       const selected = normalizeTreeSelection(tree, ["a", "b1", "b2", "missing"], new Set(["a2"]));
       // Then "a" expands to enabled "a1" only, "b" is promoted, and unknown keys are ignored
-      expect([...selected].sort()).toEqual(["a", "a1", "b", "b1", "b2"]);
+      expect(selected).toEqual(new Set(["a", "a1", "b", "b1", "b2"]));
     });
 
     it("promotes a parent when all enabled children are selected and remaining children are disabled", () => {
@@ -84,7 +84,7 @@ describe("menuTree", () => {
       // When only the enabled child is selected
       const selected = normalizeTreeSelection(tree, ["a1"], new Set(["a2"]));
       // Then the parent is promoted to selected
-      expect([...selected].sort()).toEqual(["a", "a1"]);
+      expect(selected).toEqual(new Set(["a", "a1"]));
     });
   });
 
@@ -110,12 +110,12 @@ describe("menuTree", () => {
       // When selecting "group" with "leaf2" disabled
       const afterSelect = toggleTreeSelection(tree, new Set(), "group", true, new Set(["leaf2"]));
       // Then enabled descendant "leaf1" and ancestor "root" are selected, while disabled "leaf2" is not
-      expect([...afterSelect].sort()).toEqual(["group", "leaf1", "root"]);
+      expect(afterSelect).toEqual(new Set(["group", "leaf1", "root"]));
 
       // When deselecting "leaf1"
       const afterDeselect = toggleTreeSelection(tree, afterSelect, "leaf1", false, new Set(["leaf2"]));
       // Then "group" and "root" are also deselected
-      expect([...afterDeselect]).toEqual([]);
+      expect(afterDeselect).toEqual(new Set());
     });
 
     it("updates ancestors of every copy when a repeated value is toggled", () => {
@@ -127,7 +127,7 @@ describe("menuTree", () => {
       // When selecting "shared"
       const selected = toggleTreeSelection(tree, new Set(), "shared", true, new Set());
       // Then both parents become selected
-      expect([...selected].sort()).toEqual(["a", "b", "shared"]);
+      expect(selected).toEqual(new Set(["a", "b", "shared"]));
     });
   });
 
@@ -154,7 +154,7 @@ describe("menuTree", () => {
       // When computing partial keys for only "leaf1" selected
       const partial = partiallySelectedKeys(tree, new Set(["leaf1"]));
       // Then both "group" and "root" are partially selected
-      expect([...partial].sort()).toEqual(["root", "root/group"]);
+      expect(partial).toEqual(new Set(["root", "root/group"]));
     });
   });
 
@@ -167,9 +167,9 @@ describe("menuTree", () => {
       ]);
       const selected = new Set(["a1"]);
       // Then defaultExpanded opens every group, while collapsed mode opens only "a"
-      expect([...initialExpandedKeys(tree, selected, true)].sort()).toEqual(["a", "b"]);
-      expect([...initialExpandedKeys(tree, selected, false)]).toEqual(["a"]);
-      expect([...expandedForSelection(tree, selected)]).toEqual(["a"]);
+      expect(initialExpandedKeys(tree, selected, true)).toEqual(new Set(["a", "b"]));
+      expect(initialExpandedKeys(tree, selected, false)).toEqual(new Set(["a"]));
+      expect(expandedForSelection(tree, selected)).toEqual(new Set(["a"]));
     });
   });
 
