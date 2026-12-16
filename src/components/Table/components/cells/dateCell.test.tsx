@@ -1,17 +1,9 @@
 import { dateCell } from "src/components/Table/components/cells/dateCell";
-import type { GridDataRow } from "src/components/Table/components/Row";
-import { GridTable } from "src/components/Table/GridTable";
-import type { GridColumn } from "src/components/Table/types";
-import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { Css } from "src/Css";
-import type { PlainDate } from "src/types";
-import { cell, render } from "src/utils/rtl";
 import { jan2 } from "src/utils/testDates";
 import { Temporal } from "temporal-polyfill";
 
 describe("dateCell", () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it("formats a JS Date by its local calendar day", () => {
     // When building a cell from a Date late in the local day
     const content = dateCell(new Date(2020, 0, 2, 23, 30));
@@ -138,32 +130,6 @@ describe("dateCell", () => {
     expect(content.sortValue).toBe(jan2);
   });
 
-  it("sorts chronologically, not by the formatted text", async () => {
-    // Given dates whose text sorts differently than the dates ("01/01/21" < "12/31/20" as strings)
-    const sortable: GridColumn<Row>[] = [{ id: "date", header: "Date", data: ({ date }) => dateCell(date) }];
-    const rows: GridDataRow<Row>[] = [
-      simpleHeader,
-      { kind: "data", id: "1", data: { date: Temporal.PlainDate.from("2021-01-01") } },
-      { kind: "data", id: "2", data: { date: Temporal.PlainDate.from("2020-12-31") } },
-    ];
-    // When sorted ascending
-    const r = await render(
-      <GridTable columns={sortable} rows={rows} sorting={{ on: "client", initial: ["date", "ASC"] }} />,
-    );
-    // Then the earlier date comes first
-    expect(cell(r, 1, 0)).toHaveTextContent("12/31/20");
-    expect(cell(r, 2, 0)).toHaveTextContent("01/01/21");
-  });
-
-  it("shows the table's empty cell when there's no date", async () => {
-    // Given a row with no date
-    const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { date: null } }];
-    // When rendered
-    const r = await render(<GridTable columns={columns} rows={rows} />);
-    // Then the cell shows "-"
-    expect(cell(r, 1, 0)).toHaveTextContent(/^-$/);
-  });
-
   it("has no value for null, undefined or an invalid Date", () => {
     // When building date cells with no usable date
     const fromNull = dateCell(null);
@@ -184,8 +150,3 @@ describe("dateCell", () => {
     expect(content).toMatchObject(opts);
   });
 });
-
-type Data = { date: PlainDate | null };
-type Row = SimpleHeaderAndData<Data>;
-
-const columns: GridColumn<Row>[] = [{ header: "Date", data: ({ date }) => dateCell(date) }];

@@ -49,8 +49,7 @@ function formatValue(
 ): string {
   if (isPlainDate(value)) return formatPlainDate(value, dateFormats.short);
 
-  // Looked up only here, since `Temporal.Now.timeZoneId()` is about as slow as formatting the date.
-  const browserZone = Temporal.Now.timeZoneId();
+  const browserZone = browserTimeZone();
   const zone = timeZone ?? browserZone;
   const instant =
     value instanceof Temporal.ZonedDateTime
@@ -59,11 +58,24 @@ function formatValue(
   const date = formatPlainDate(instant.toZonedDateTimeISO(zone).toPlainDate(), dateFormats.short);
   if (!showTime) return date;
 
-  // Newer ICU puts a narrow no-break space before AM/PM, which a typed "3:30 PM" search wouldn't match.
+  // Some engines still put a narrow no-break space (U+202F) before AM/PM. Swap it for a normal space so a typed
+  // "3:30 PM" search matches.
   const time = timeFormatterFor(zone, zone !== browserZone)
     .format(instant.epochMilliseconds)
     .replace(/\u202f/g, " ");
   return `${date} ${time}`;
+}
+
+// `Temporal.Now.timeZoneId()` builds an `Intl.DateTimeFormat` on every call, so look it up on first use and reuse it.
+let cachedBrowserZone: string | undefined;
+
+function browserTimeZone(): string {
+  return (cachedBrowserZone ??= Temporal.Now.timeZoneId());
+}
+
+/** Forgets the cached browser time zone, so tests can fake a different one. */
+export function resetBrowserTimeZone(): void {
+  cachedBrowserZone = undefined;
 }
 
 // `Intl.DateTimeFormat` is slow to build, and builders run once per cell, so share one per zone.
