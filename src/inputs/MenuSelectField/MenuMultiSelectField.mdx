@@ -15,7 +15,7 @@ import * as MenuMultiSelectFieldStories from "./MenuMultiSelectField.stories";
 
 ## Usage
 
-Use `MenuMultiSelectField` when a filter accepts several values. It takes `values` and calls `onSelect(values, options)`. Each row has a checkbox, the menu stays open while options are toggled, and the closed field shows in-field pills and a count badge by default. `selectionView` changes that: `badgeOnly` shows only the count badge, and `selectionList` lists them as pills below the field. Use `inField` for short labels and `selectionList` for longer or composite labels. A menu longer than `searchOptionLimit` includes a search field. A selection hidden by the current search stays selected. Pass `onSearch` when the list is too large to hold: the menu lists the `options` the caller returns. A selection the field has already shown stays a pill, and in the count, when that list omits it.
+Use `MenuMultiSelectField` when a filter accepts several values. It takes `values` and calls `onSelect(values, options, selection)`. Each row has a checkbox, the menu stays open while options are toggled, and the closed field shows in-field pills and a count badge by default. `selectionView` changes that: `badgeOnly` shows only the count badge, and `selectionList` lists them as pills below the field. Use `inField` for short labels and `selectionList` for longer or composite labels. A menu longer than `searchOptionLimit` includes a search field. A selection hidden by the current search stays selected. Pass `onSearch` when the list is too large to hold: the menu lists the `options` the caller returns. A selection the field has already shown stays a pill, and in the count, when that list omits it.
 
 With `proposedValues` and `selectionList`, the on-record values the proposal removes are listed after the selected pills. They are struck through and have an Ignore button that selects the value again, as picking it in the menu would. The list replaces the struck-through original below the field. With nested options, the same applies within the `selectionDisplay` bucket.
 
@@ -39,6 +39,6 @@ The same value may sit under more than one parent, and selecting it selects ever
 
 Groups start collapsed, except groups holding a selection, so every selected option is visible when the menu first opens. `defaultExpanded` starts every group open instead. Later opens keep the groups the user expanded or collapsed, until the field unmounts. With a row highlighted, Right Arrow expands a group and then steps into it, and Left Arrow collapses a group or steps out to its parent. Searching shows each match with its ancestors and descendants. With `onSearch`, the menu lists the options the caller returns. A selected node the field has already shown stays a pill when a later list omits it. Labels wrap instead of truncating.
 
-Plug into `@homebound/form-state` with `BoundMenuMultiSelectField`, which stores `values` unless `onSelect` is passed. For nested options, a custom `onSelect` also gets `selection`.
+Plug into `@homebound/form-state` with `BoundMenuMultiSelectField`, which stores `values` unless `onSelect` is passed. A custom `onSelect` also gets `selection`.
 
 See [Select fields (new)](?path=/docs/inputs-select-fields-new--docs) for shared implementation details and remaining work.

@@ -1230,7 +1230,7 @@ describe("MenuMultiSelectField", () => {
       );
     });
 
-    it("keeps tree mode after seeing nested options even without selectionDisplay or defaultExpanded", async () => {
+    it("keeps the caller's order after the options become flat leaves", async () => {
       // Given a tree with neither selectionDisplay nor defaultExpanded set
       const onSelect = vi.fn();
       const zulu = { id: "z", name: "Zulu" };
@@ -1268,7 +1268,7 @@ describe("MenuMultiSelectField", () => {
       expect(r.query.sports_expand_z).toBeNull();
     });
 
-    it("passes selection buckets before lazy options load when selectionDisplay is set", async () => {
+    it("passes selection buckets before lazy options load", async () => {
       // Given a lazy-loaded tree whose current option is a leaf, with selectionDisplay set
       const onSelect = vi.fn();
       const r = await render(
