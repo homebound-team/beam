@@ -732,6 +732,38 @@ describe("MenuMultiSelectField", () => {
       expect(r.query.sports_mixedLegend).toBeNull();
     });
 
+    it("groups mixed leaves by how many records hold them, with an X that reports the removal", async () => {
+      // Given Golf on all 3 lines, NBA on 2, and MLB on 1
+      const onSelect = vi.fn();
+      const onRemoveMixedValue = vi.fn();
+      const r = await render(
+        <NestedHarness
+          initial={["golf"]}
+          selectionView="selectionList"
+          selectionDisplay="leaf"
+          mixedValues={["nba", "mlb"]}
+          mixedValueCounts={{ total: 3, subject: "lines", getCount: (value) => (value === "nba" ? 2 : 1) }}
+          onRemoveMixedValue={onRemoveMixedValue}
+          onSelectSpy={onSelect}
+        />,
+      );
+      // Then each count gets its own caption
+      expect(r.sports_selectionGroup_0).toHaveTextContent(/^Applied to all lines\.Golf$/);
+      expect(r.sports_selectionGroup_1).toHaveTextContent(/^Applied to 2 of 3 lines\.NBA$/);
+      expect(r.sports_selectionGroup_2).toHaveTextContent(/^Applied to 1 of 3 lines\.MLB$/);
+      // When removing NBA with its X
+      click(r.selectedOptionPillList_pill_remove_1);
+      // Then the field reports it, and leaves the selection alone
+      expect(onRemoveMixedValue).toHaveBeenCalledExactlyOnceWith("nba");
+      expect(onSelect).not.toHaveBeenCalled();
+      // When selecting Basketball
+      select(r.sports, "Basketball");
+      // Then both its leagues are selected, so NBA is applied to all lines and no longer mixed
+      expect(onSelect.mock.calls[0][2].leaf.values).toEqual(["nba", "wnba", "golf"]);
+      expect(r.sports_selectionGroup_0).toHaveTextContent(/^Applied to all lines\.NBAWNBAGolf$/);
+      expect(r.sports_selectionGroup_1).toHaveTextContent(/^Applied to 1 of 3 lines\.MLB$/);
+    });
+
     it("selects every child when a parent is selected", async () => {
       // Given a tree with nothing selected
       const onSelect = vi.fn();
