@@ -50,6 +50,8 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     getOptionLabel: propGetOptionLabel = defaultOptionLabel as (opt: O) => string,
     getOptionMenuLabel,
     getOptionSearchText,
+    getOptionTooltip: propGetOptionTooltip,
+    getOptionPillLabel,
     unsetLabel,
     autoSort = true,
     onSearch,
@@ -114,6 +116,8 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     unsetLabel && option === unsetOption ? unsetLabel : propGetOptionLabel(option);
   const getOptionValue = (option: O) =>
     unsetLabel && option === unsetOption ? (undefined as V) : propGetOptionValue(option);
+  const getOptionTooltip = (option: O) =>
+    unsetLabel && option === unsetOption ? undefined : propGetOptionTooltip?.(option);
   // `getChildren` is set only for a tree. A flat menu leaves it off.
   const options = useMemo(
     () => initializeOptions(optionsProp, getOptionValue, getOptionLabel, unsetLabel, autoSort, getChildren),
@@ -586,11 +590,12 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     : selectedText || (hasSelection && !showListPlaceholder ? "" : nothingSelectedText || placeholder || "");
   const isPlaceholder =
     !isMixed && !selectedText && !nothingSelectedText && !!placeholder && (!hasSelection || showListPlaceholder);
-  // `label` is the plain text for the badge and in-field pills. `node` is the menu label, used by the selection list.
+  // `label` is the plain text for the badge and in-field pills. `node` is the selection list's pill, which defaults to
+  // the menu label.
   const toSelectedLabel = (option: O) => ({
     key: valueToKey(getOptionValue(option)),
     label: getOptionLabel(option),
-    node: getOptionMenuLabel?.(option, false) ?? getOptionLabel(option),
+    node: getOptionPillLabel?.(option) ?? getOptionMenuLabel?.(option, false) ?? getOptionLabel(option),
   });
   const bucketedSelectedOptions = useMemo(
     () =>
@@ -780,6 +785,7 @@ export function useMenuSelectField<O, V extends Value>(props: MenuSelectControll
     state,
     loading: optionsLoading,
     disabledReasons,
+    getOptionTooltip,
     initialIndex,
     selectionMode,
     tree: treeRowStates ? { rows: treeRowStates, setExpanded: setTreeExpanded } : undefined,

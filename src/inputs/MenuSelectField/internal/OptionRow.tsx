@@ -1,5 +1,5 @@
 import type { Node } from "@react-types/shared";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { mergeProps, useHover, useOption } from "react-aria";
 import type { ListState } from "react-stately";
 import { Icon } from "src/components/Icon";
@@ -15,7 +15,8 @@ export type OptionRowProps<O> = {
   state: ListState<MenuOptionItem<O>>;
   /** DOM id, referenced by the search input's `aria-activedescendant`. */
   id: string;
-  disabledReason?: string;
+  /** The disabled reason, or else the caller's `getOptionTooltip`. */
+  tooltip?: ReactNode;
   /** Set when the value is dotted. The legend's DOM id, used as the row's `aria-describedby`. */
   mixedLegendId?: string;
 };
@@ -52,7 +53,7 @@ function BaseOptionRow<O>(
     isPathRoot?: boolean;
   },
 ) {
-  const { item, state, id, disabledReason, mixedLegendId, variant, indent, isPathRoot } = props;
+  const { item, state, id, tooltip, mixedLegendId, variant, indent, isPathRoot } = props;
   const isAddNew = variant === "add" || variant === "addPlus";
   const entry = item.value;
   const ref = useRef<HTMLDivElement>(null);
@@ -69,7 +70,7 @@ function BaseOptionRow<O>(
 
   return maybeTooltip({
     ...tid.option_tooltip,
-    title: disabledReason,
+    title: tooltip,
     placement: "top",
     children: (
       <div
@@ -151,7 +152,7 @@ function SingleTreeOptionRow<O>({ row, ...rest }: OptionRowProps<O> & { row: Tre
 
 /** Multiple-select tree row: indented by depth, with a checkbox, a wrapping label, and a chevron. */
 function MultiTreeOptionRow<O>(props: TreeOptionRowProps<O>) {
-  const { item, state, id, disabledReason, mixedLegendId, row, onExpandedChange } = props;
+  const { item, state, id, tooltip, mixedLegendId, row, onExpandedChange } = props;
   const entry = item.value;
   const ref = useRef<HTMLDivElement>(null);
   const tid = useTestIds(props, "option");
@@ -176,7 +177,7 @@ function MultiTreeOptionRow<O>(props: TreeOptionRowProps<O>) {
     >
       {maybeTooltip({
         ...tid.option_tooltip,
-        title: disabledReason,
+        title: tooltip,
         placement: "top",
         children: (
           <div

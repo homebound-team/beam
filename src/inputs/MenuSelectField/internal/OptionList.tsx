@@ -27,6 +27,8 @@ export type MenuSelectMenu<O> = {
   /** Shows a loading row while a lazy option list is in flight. */
   loading: boolean;
   disabledReasons: Record<string, string | undefined>;
+  /** The caller's row tooltip. A disabled row shows its reason instead. */
+  getOptionTooltip: (option: O) => ReactNode;
   /** Row scrolled into view on mount, e.g. the first selected option. */
   initialIndex: number;
   selectionMode: "single" | "multiple";
@@ -52,7 +54,17 @@ export type OptionListProps<O> = {
 /** Virtualized listbox with virtual focus. DOM focus stays on the search field, or on this list when there is no search. */
 export function OptionList<O>(props: OptionListProps<O>) {
   const { menu, listRef, label, onKeyDown, activeDescendant } = props;
-  const { state, listId: id, disabledReasons, initialIndex, loading, selectionMode, tree, mixed } = menu;
+  const {
+    state,
+    listId: id,
+    disabledReasons,
+    getOptionTooltip,
+    initialIndex,
+    loading,
+    selectionMode,
+    tree,
+    mixed,
+  } = menu;
   const tid = useTestIds(props, "optionList");
   const virtuosoRef = useRef<VirtuosoHandle>(null);
   // Labels wrap, so rows vary in height. Size the list to what Virtuoso measured.
@@ -140,13 +152,14 @@ export function OptionList<O>(props: OptionListProps<O>) {
                 }
                 const treeRow = tree?.rows.get(String(item.key));
                 const mixedLegendId = mixed?.keys.has(entry.valueKey) ? mixed.legendId : undefined;
+                const tooltip = disabledReasons[entry.valueKey] ?? getOptionTooltip(entry.option);
                 if (treeRow && tree) {
                   return (
                     <TreeOptionRow
                       item={item}
                       state={state}
                       id={optionDomId(id, index)}
-                      disabledReason={disabledReasons[entry.valueKey]}
+                      tooltip={tooltip}
                       mixedLegendId={mixedLegendId}
                       row={treeRow}
                       selectionMode={selectionMode}
@@ -160,7 +173,7 @@ export function OptionList<O>(props: OptionListProps<O>) {
                     item={item}
                     state={state}
                     id={optionDomId(id, index)}
-                    disabledReason={disabledReasons[entry.valueKey]}
+                    tooltip={tooltip}
                     mixedLegendId={mixedLegendId}
                     {...tid}
                   />

@@ -17,6 +17,8 @@ export type MenuSelectFieldBaseProps<O, V extends Value> = {
   getOptionMenuLabel?: (opt: O, isUnsetOpt: boolean) => ReactNode;
   /** Extra text the menu search matches, in addition to `getOptionLabel`. */
   getOptionSearchText?: (opt: O) => string | readonly string[];
+  /** Tooltip on the option's menu row, e.g. which records hold it. A disabled option shows its reason instead. */
+  getOptionTooltip?: (opt: O) => ReactNode;
   /** Sort options by `getOptionLabel`. On by default, and off when an option has `children`. */
   autoSort?: boolean;
   /** Debounced menu search text. The caller replaces `options` and should keep `mixedValues` in that list. Closing calls this with `""`. */
@@ -83,6 +85,8 @@ export type MenuSelectControllerProps<O, V extends Value> = MenuSelectFieldBaseP
   mixedValueCounts?: MixedValueCounts<V>;
   /** Multiple selection with `mixedValueCounts` only. */
   onRemoveMixedValue?: (value: V) => void;
+  /** Multiple selection only. Content for each `selectionList` pill. */
+  getOptionPillLabel?: (opt: O) => ReactNode;
   /** Single select only. `unsetLabel` row that commits `undefined`. */
   unsetLabel?: string;
   /** Single and multi select. */
@@ -117,7 +121,7 @@ export type MenuSelectTreeConfig<O> = {
   getChildren: (opt: O) => readonly O[] | undefined;
   /** Multiple selection only. Which selections the closed field counts. */
   display?: TreeSelectionDisplay;
-  /** Multiple selection only. Groups start open. Otherwise only groups holding a selection start open. */
+  /** Multiple selection only. Groups start open. Otherwise only groups holding a selection or a mixed value start open. */
   defaultExpanded?: boolean;
 };
 

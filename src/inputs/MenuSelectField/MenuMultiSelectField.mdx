@@ -37,7 +37,9 @@ The same value may sit under more than one parent, and selecting it selects ever
 
 `selectionDisplay` picks which selections the count badge, tooltip, and open-menu pills include, and defaults to `all`. `selectionView` still picks how the closed field shows them. Both pill views use the `selectionDisplay` bucket. Options keep the order they are passed in, unless `autoSort` is set.
 
-Groups start collapsed, except groups holding a selection, so every selected option is visible when the menu first opens. `defaultExpanded` starts every group open instead. Later opens keep the groups the user expanded or collapsed, until the field unmounts. With a row highlighted, Right Arrow expands a group and then steps into it, and Left Arrow collapses a group or steps out to its parent. Searching shows each match with its ancestors and descendants. With `onSearch`, the menu lists the options the caller returns. A selected node the field has already shown stays a pill when a later list omits it. Labels wrap instead of truncating.
+With `mixedValues`, selecting a parent selects its mixed children too. Pass leaf values there: the mixed pills list every dotted value, not the `selectionDisplay` bucket.
+
+Groups start collapsed, except groups holding a selection or a mixed value, so every selected option is visible when the menu first opens. `defaultExpanded` starts every group open instead. Later opens keep the groups the user expanded or collapsed, until the field unmounts. With a row highlighted, Right Arrow expands a group and then steps into it, and Left Arrow collapses a group or steps out to its parent. Searching shows each match with its ancestors and descendants. With `onSearch`, the menu lists the options the caller returns. A selected node the field has already shown stays a pill when a later list omits it. Labels wrap instead of truncating.
 
 Plug into `@homebound/form-state` with `BoundMenuMultiSelectField`, which stores `values` unless `onSelect` is passed. For nested options, a custom `onSelect` also gets `selection`.
 

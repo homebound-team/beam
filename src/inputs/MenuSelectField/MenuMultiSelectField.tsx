@@ -1,4 +1,4 @@
-import { type JSX, useMemo, useState } from "react";
+import { type JSX, type ReactNode, useMemo, useState } from "react";
 import type { OptionsOrLoad } from "src/inputs/internal/selectFieldHelpers";
 import { BaseMenuSelectField } from "src/inputs/MenuSelectField/internal/BaseMenuSelectField";
 import {
@@ -31,8 +31,10 @@ export type MenuMultiSelectFieldProps<O, V extends Value> = Omit<MenuSelectField
   onSelect: (values: V[], opts: O[], selection?: TreeSelectResponse<O, V>) => void;
   /** Nested options only. Which selections the closed field counts and lists as pills. @default all */
   selectionDisplay?: TreeSelectionDisplay;
-  /** Nested options only. Start with every group open. Otherwise only groups holding a selection start open. @default false */
+  /** Nested options only. Start with every group open. Otherwise only groups holding a selection or a mixed value start open. @default false */
   defaultExpanded?: boolean;
+  /** Content for each `selectionList` pill. Falls back to `getOptionMenuLabel`, then `getOptionLabel`. */
+  getOptionPillLabel?: (opt: O) => ReactNode;
   /**
    * Lists `Add "<search>"` when the search matches no option label, ignoring case and accents.
    *

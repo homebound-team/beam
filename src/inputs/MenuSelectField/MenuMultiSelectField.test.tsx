@@ -360,6 +360,24 @@ describe("MenuMultiSelectField", () => {
       expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("Menu Red");
     });
 
+    it("uses the pill label over the menu label for each list pill", async () => {
+      // Given a pill label and a menu label
+      const r = await render(
+        <MultiHarness
+          initial={["r"]}
+          selectionView="selectionList"
+          getOptionMenuLabel={(option) => `Menu ${option.name}`}
+          getOptionPillLabel={(option) => `Pill ${option.name}`}
+        />,
+      );
+      // Then the list pill shows the pill label
+      expect(r.selectedOptionPillList_pill_value_0).toHaveTextContent("Pill Red");
+      // And when opening the menu
+      click(r.color);
+      // Then its row keeps the menu label
+      expect(getOption(r.color, "Red")).toHaveTextContent("Menu Red");
+    });
+
     it("removes a selection from its list pill", async () => {
       // Given Red and Blue listed below the field
       const onSelect = vi.fn();
@@ -730,6 +748,38 @@ describe("MenuMultiSelectField", () => {
       expect(getOption(r.sports, "NBA")).toHaveAttribute("aria-selected", "true");
       expect(getOption(r.sports, "NBA")).not.toHaveAccessibleDescription();
       expect(r.query.sports_mixedLegend).toBeNull();
+    });
+
+    it("groups mixed leaves by how many records hold them, with an X that reports the removal", async () => {
+      // Given Golf on all 3 lines, NBA on 2, and MLB on 1
+      const onSelect = vi.fn();
+      const onRemoveMixedValue = vi.fn();
+      const r = await render(
+        <NestedHarness
+          initial={["golf"]}
+          selectionView="selectionList"
+          selectionDisplay="leaf"
+          mixedValues={["nba", "mlb"]}
+          mixedValueCounts={{ total: 3, subject: "lines", getCount: (value) => (value === "nba" ? 2 : 1) }}
+          onRemoveMixedValue={onRemoveMixedValue}
+          onSelectSpy={onSelect}
+        />,
+      );
+      // Then each count gets its own caption
+      expect(r.sports_selectionGroup_0).toHaveTextContent(/^Applied to all lines\.Golf$/);
+      expect(r.sports_selectionGroup_1).toHaveTextContent(/^Applied to 2 of 3 lines\.NBA$/);
+      expect(r.sports_selectionGroup_2).toHaveTextContent(/^Applied to 1 of 3 lines\.MLB$/);
+      // When removing NBA with its X
+      click(r.selectedOptionPillList_pill_remove_1);
+      // Then the field reports it, and leaves the selection alone
+      expect(onRemoveMixedValue).toHaveBeenCalledExactlyOnceWith("nba");
+      expect(onSelect).not.toHaveBeenCalled();
+      // When selecting Basketball
+      select(r.sports, "Basketball");
+      // Then both its leagues are selected, so NBA is applied to all lines and no longer mixed
+      expect(onSelect.mock.calls[0][2].leaf.values).toEqual(["nba", "wnba", "golf"]);
+      expect(r.sports_selectionGroup_0).toHaveTextContent(/^Applied to all lines\.NBAWNBAGolf$/);
+      expect(r.sports_selectionGroup_1).toHaveTextContent(/^Applied to 1 of 3 lines\.MLB$/);
     });
 
     it("selects every child when a parent is selected", async () => {
@@ -1121,6 +1171,19 @@ describe("MenuMultiSelectField", () => {
       click(r.leagues);
       // Then the leaf tooltip is directly addressable
       expect(r.leagues_option_tooltip).toHaveAttribute("title", "No access");
+    });
+
+    it("shows a tooltip on parent and leaf rows", async () => {
+      // Given an open tree whose rows each have a tooltip
+      const r = await render(
+        <NestedHarness options={[basketball()]} defaultExpanded getOptionTooltip={(sport) => `About ${sport.name}`} />,
+      );
+      // When opening it
+      click(r.sports);
+      // Then the parent and both leaves have theirs
+      expect(r.sports_option_tooltip_0).toHaveAttribute("title", "About Basketball");
+      expect(r.sports_option_tooltip_1).toHaveAttribute("title", "About NBA");
+      expect(r.sports_option_tooltip_2).toHaveAttribute("title", "About WNBA");
     });
 
     it("passes no selection buckets for a flat list", async () => {
