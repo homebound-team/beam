@@ -6058,6 +6058,265 @@ describe("GridTable", () => {
     expect(row(r, 2)).toHaveTextContent("data value");
   });
 
+  describe("allRowIds", () => {
+    it("selects the unloaded rows with a header select-all", async () => {
+      // Given two loaded rows, out of five selectable rows
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(
+        <TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3", "4", "5"]} />,
+      );
+      // When selecting all via the header
+      click(r.select_0);
+      // Then the count and ids include the rows that aren't loaded
+      expect(api.getSelectedLeafRowCount()).toBe(5);
+      expect(api.getSelectedRowIds()).toEqual(["1", "2", "3", "4", "5"]);
+    });
+
+    it("leaves out a loaded row that is deselected after a select-all", async () => {
+      // Given a select-all over five rows, with two loaded
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(
+        <TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3", "4", "5"]} />,
+      );
+      click(r.select_0);
+      // When deselecting a loaded row
+      click(r.select_1);
+      // Then it is left out of the count and ids, and the unloaded rows still count
+      expect(api.getSelectedLeafRowCount()).toBe(4);
+      expect(api.getSelectedRowIds()).toEqual(["2", "3", "4", "5"]);
+    });
+
+    it("selects rows that load after a select-all, but not a deselected row", async () => {
+      // Given a select-all over five rows, where the loaded row 1 is deselected
+      const allRowIds = ["1", "2", "3", "4", "5"];
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={allRowIds} />);
+      click(r.select_0);
+      click(r.select_1);
+      // When the next page loads rows 3 and 4
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2", "3", "4"])} allRowIds={allRowIds} />);
+      // Then the new rows start selected, and row 1 stays deselected
+      expect(r.select_3).toBeChecked();
+      expect(r.select_1).not.toBeChecked();
+      expect(api.getSelectedLeafRowCount()).toBe(4);
+      expect(api.getSelectedRowIds()).toEqual(["2", "3", "4", "5"]);
+    });
+
+    it("keeps a deselected row out after it unloads and loads again", async () => {
+      // Given a select-all over three loaded rows, where row 3 is deselected
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(
+        <TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2", "3"])} allRowIds={["1", "2", "3"]} />,
+      );
+      click(r.select_0);
+      click(r.select_3);
+      // When row 3 leaves the rows and then loads again
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3"]} />);
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2", "3"])} allRowIds={["1", "2", "3"]} />);
+      // Then row 3 is still unchecked and out of the count
+      expect(r.select_3).not.toBeChecked();
+      expect(api.getSelectedLeafRowCount()).toBe(2);
+      expect(api.getSelectedRowIds()).toEqual(["1", "2"]);
+    });
+
+    it("leaves a deleted row out of a select-all, even if it loads again", async () => {
+      // Given a select-all over five rows, with two loaded
+      const allRowIds = ["1", "2", "3", "4", "5"];
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={allRowIds} />);
+      click(r.select_0);
+      // When deleting an unloaded row and later loading it
+      act(() => api.deleteRows(["5"]));
+      expect(api.getSelectedLeafRowCount()).toBe(4);
+      expect(api.getSelectedRowIds()).toEqual(["1", "2", "3", "4"]);
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2", "5"])} allRowIds={allRowIds} />);
+      // Then it stays unchecked and out of the count
+      expect(r.select_3).not.toBeChecked();
+      expect(api.getSelectedLeafRowCount()).toBe(4);
+      expect(api.getSelectedRowIds()).toEqual(["1", "2", "3", "4"]);
+    });
+
+    it("includes rows that were previously loaded and removed before select-all", async () => {
+      // Given rows 3 and 4 were loaded first, then replaced by rows 1 and 2 (leaving 3 and 4 hard-removed in state)
+      const allRowIds = ["1", "2", "3", "4", "5"];
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(<TestAllRowIds api={api} rows={getAllRowIdsRows(["3", "4"])} allRowIds={["3", "4"]} />);
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={allRowIds} />);
+      // When selecting all via the header
+      click(r.select_0);
+      // Then rows 3 and 4 are counted and returned in the selected ids
+      expect(api.getSelectedLeafRowCount()).toBe(5);
+      expect(api.getSelectedRowIds()).toEqual(["1", "2", "3", "4", "5"]);
+      // And when rows 3 and 4 load again, they render checked
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2", "3", "4"])} allRowIds={allRowIds} />);
+      expect(r.select_3).toBeChecked();
+      expect(r.select_4).toBeChecked();
+      expect(api.getSelectedLeafRowCount()).toBe(5);
+    });
+
+    it("shows the header as partial when only loaded rows are checked, and clicking it selects the rest", async () => {
+      // Given two loaded rows out of five selectable rows
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(
+        <TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3", "4", "5"]} />,
+      );
+      // When manually checking every loaded row
+      click(r.select_1);
+      click(r.select_2);
+      // Then the header is indeterminate, not checked
+      expect(r.select_0).not.toBeChecked();
+      expect(r.select_0).toHaveAttribute("data-indeterminate", "true");
+      // And clicking the header selects the remaining unloaded rows
+      click(r.select_0);
+      expect(r.select_0).toBeChecked();
+      expect(api.getSelectedLeafRowCount()).toBe(5);
+      expect(api.getSelectedRowIds()).toEqual(["1", "2", "3", "4", "5"]);
+    });
+
+    it("shows the header as partial when a filter adds unselected rows after select-all", async () => {
+      // Given a select-all on a filtered view of rows 1 and 4
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1"])} allRowIds={["1", "4"]} />);
+      click(r.select_0);
+      expect(r.select_0).toBeChecked();
+      // When clearing the filter so unchecked rows 2 and 3 appear
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3", "4"]} />);
+      // Then the header drops to partial instead of staying checked
+      expect(r.select_0).toHaveAttribute("data-indeterminate", "true");
+      // And clicking the header selects all four rows
+      click(r.select_0);
+      expect(r.select_0).toBeChecked();
+      expect(api.getSelectedLeafRowCount()).toBe(4);
+      expect(api.getSelectedRowIds()).toEqual(["1", "2", "3", "4"]);
+    });
+
+    it("clears the unloaded selections when the header is unchecked", async () => {
+      // Given a select-all over five rows
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(
+        <TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3", "4", "5"]} />,
+      );
+      click(r.select_0);
+      // When unchecking the header
+      click(r.select_0);
+      // Then nothing is selected
+      expect(api.getSelectedLeafRowCount()).toBe(0);
+      expect(api.getSelectedRowIds()).toEqual([]);
+    });
+
+    it("keeps the selection when allRowIds changes, and counts the unloaded rows it hides", async () => {
+      // Given a select-all over five rows, with two loaded
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(
+        <TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3", "4", "5"]} />,
+      );
+      click(r.select_0);
+      // When a filter narrows allRowIds to the first two rows
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2"]} />);
+      // Then the selection is still all five rows and the header stays checked
+      expect(api.getSelectedLeafRowCount()).toBe(5);
+      expect(api.getSelectedRowIds()).toEqual(["1", "2", "3", "4", "5"]);
+      expect(r.select_0).toBeChecked();
+      // And the kept group counts the three unloaded rows without a collapse chevron
+      expect(cell(r, 1, 0)).toHaveTextContent(
+        "3 Rows Hidden Selected rows are hidden due to filters and haven't loaded yet. All are included in bulk actions.",
+      );
+      expect(r.query.chevronRight).toBeNull();
+      // And when the filter also hides a loaded row, the chevron appears and notes how many aren't loaded
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1"])} allRowIds={["1"]} />);
+      expect(cell(r, 1, 0)).toHaveTextContent(
+        "1 Row Hidden This row is hidden due to filters. 3 more selected rows haven't loaded yet. All are included in bulk actions.",
+      );
+      expect(r.chevronRight).toBeInTheDocument();
+    });
+
+    it("filters unloaded ids by kind, including when the current filter returns no rows", async () => {
+      // Given a select-all over four rows, with two loaded
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(
+        <TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3", "4"]} />,
+      );
+      click(r.select_0);
+      // Then unloaded ids are included for the data kind and excluded for reserved kinds
+      expect(api.getSelectedRowIds("data")).toEqual(["1", "2", "3", "4"]);
+      expect(api.getSelectedRowIds("header")).toEqual([]);
+      // When a filter empties the visible rows
+      r.rerender(<TestAllRowIds api={api} rows={[simpleHeader]} allRowIds={[]} />);
+      // Then getSelectedRowIds("data") still includes the unloaded ids
+      expect(api.getSelectedRowIds("data")).toEqual(["1", "2", "3", "4"]);
+    });
+
+    it("does not show kept rows when clearing a filter drops loaded rows to later pages", async () => {
+      // Given a filtered table with two loaded rows and one unloaded row, all selected
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(
+        <TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "4"])} allRowIds={["1", "4", "7"]} />,
+      );
+      click(r.select_0);
+      // When clearing the filter widens allRowIds and resets pagination to page 1 (dropping row 4)
+      r.rerender(
+        <TestAllRowIds
+          api={api}
+          rows={getAllRowIdsRows(["1", "2", "3"])}
+          allRowIds={["1", "2", "3", "4", "5", "6", "7"]}
+        />,
+      );
+      // Then row 4 is not hoisted into the kept group, since it is still in allRowIds
+      expect(cell(r, 1, 0)).not.toHaveTextContent("Hidden");
+      expect(r.query.chevronRight).toBeNull();
+      // And all three rows stay selected while the header shows partial
+      expect(api.getSelectedLeafRowCount()).toBe(3);
+      expect(api.getSelectedRowIds()).toEqual(["1", "4", "7"]);
+      expect(r.select_0).toHaveAttribute("data-indeterminate", "true");
+      // And clearing selections also clears the paged-out row, so a later select-all covers all seven
+      act(() => api.clearSelections());
+      expect(api.getSelectedLeafRowCount()).toBe(0);
+      expect(api.getSelectedRowIds()).toEqual([]);
+      click(r.select_0);
+      expect(api.getSelectedLeafRowCount()).toBe(7);
+      expect(api.getSelectedRowIds()).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    });
+
+    it("keeps the header indeterminate when an individually selected row is paged out", async () => {
+      // Given a table where row 4 is individually selected
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(<TestAllRowIds api={api} rows={getAllRowIdsRows(["4"])} allRowIds={["4"]} />);
+      click(r.select_1);
+      // When clearing the filter resets to page 1 without row 4, while row 4 stays in allRowIds
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3", "4"]} />);
+      // Then no kept-group row renders, and the header still shows partial
+      expect(cell(r, 1, 0)).not.toHaveTextContent("Hidden");
+      expect(api.getSelectedLeafRowCount()).toBe(1);
+      expect(api.getSelectedRowIds()).toEqual(["4"]);
+      expect(r.select_0).toHaveAttribute("data-indeterminate", "true");
+      // And clearing selections unselects row 4
+      act(() => api.clearSelections());
+      expect(api.getSelectedLeafRowCount()).toBe(0);
+      expect(r.select_0).not.toBeChecked();
+      expect(r.select_0).not.toHaveAttribute("data-indeterminate", "true");
+    });
+
+    it("includes a previously cleared kept row in a subsequent select-all while unloaded", async () => {
+      // Given a select-all over three rows where row 2 becomes a kept row after filtering
+      const api = new GridTableApiImpl<Row>();
+      const r = await render(
+        <TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3"]} />,
+      );
+      click(r.select_0);
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1"])} allRowIds={["1"]} />);
+      // When clearing selection, then clearing the filter so row 2 is on an unloaded page, and selecting all again
+      act(() => api.clearSelections());
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1"])} allRowIds={["1", "2", "3"]} />);
+      click(r.select_0);
+      // Then row 2 is included in the count and ids, and renders checked when it loads again
+      expect(api.getSelectedLeafRowCount()).toBe(3);
+      expect(api.getSelectedRowIds()).toEqual(["1", "2", "3"]);
+      r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1", "2"])} allRowIds={["1", "2", "3"]} />);
+      expect(r.select_2).toBeChecked();
+      expect(api.getSelectedLeafRowCount()).toBe(3);
+    });
+  });
+
   describe("hidden selected rows", () => {
     it("displays hidden selected rows when filtering server side", async () => {
       // Given the table with the initial rows selected
@@ -6096,11 +6355,11 @@ describe("GridTable", () => {
       click(r.chevronRight);
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
-        | Name                                 | Value |
-        | ------------------------------------ | ----- |
-        | 1 selected row hidden due to filters |
-        | foo                                  | 1     |
-        | bar                                  | 2     |
+        | Name                                            | Value |
+        | ----------------------------------------------- | ----- |
+        | 1 Row Hidden This row is hidden due to filters. |
+        | foo                                             | 1     |
+        | bar                                             | 2     |
         "
       `);
     });
@@ -6118,10 +6377,10 @@ describe("GridTable", () => {
       // Then the hidden selected group row is displayed, and initially collapsed
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
-        | Name                                  | Value |
-        | ------------------------------------- | ----- |
-        | 2 selected rows hidden due to filters |
-        | foo                                   | 1     |
+        | Name                                          | Value |
+        | --------------------------------------------- | ----- |
+        | 2 Rows Hidden Rows are hidden due to filters. |
+        | foo                                           | 1     |
         "
       `);
 
@@ -6130,12 +6389,12 @@ describe("GridTable", () => {
       // Then the hidden selected group row is expanded
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
-        | Name                                  | Value |
-        | ------------------------------------- | ----- |
-        | 2 selected rows hidden due to filters |
-        | bar                                   | 2     |
-        | biz                                   | 3     |
-        | foo                                   | 1     |
+        | Name                                          | Value |
+        | --------------------------------------------- | ----- |
+        | 2 Rows Hidden Rows are hidden due to filters. |
+        | bar                                           | 2     |
+        | biz                                           | 3     |
+        | foo                                           | 1     |
         "
       `);
     });
@@ -6158,12 +6417,12 @@ describe("GridTable", () => {
       // Then the hidden selected group row is sorted independently of visible rows
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
-        | Name                                  | Value |
-        | ------------------------------------- | ----- |
-        | 2 selected rows hidden due to filters |
-        | biz                                   | 3     |
-        | foo                                   | 1     |
-        | bar                                   | 2     |
+        | Name                                          | Value |
+        | --------------------------------------------- | ----- |
+        | 2 Rows Hidden Rows are hidden due to filters. |
+        | biz                                           | 3     |
+        | foo                                           | 1     |
+        | bar                                           | 2     |
         "
       `);
     });
@@ -6189,10 +6448,10 @@ describe("GridTable", () => {
       // Then the hidden selected group row is initially collapsed
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
-        | Name                                 | Value |
-        | ------------------------------------ | ----- |
-        | 1 selected row hidden due to filters |
-        | foo                                  | 1     |
+        | Name                                            | Value |
+        | ----------------------------------------------- | ----- |
+        | 1 Row Hidden This row is hidden due to filters. |
+        | foo                                             | 1     |
         "
       `);
       // When clicking the expand button
@@ -6200,11 +6459,11 @@ describe("GridTable", () => {
       // Then the hidden selected group row is expanded
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
-        | Name                                 | Value |
-        | ------------------------------------ | ----- |
-        | 1 selected row hidden due to filters |
-        | bar                                  | 2     |
-        | foo                                  | 1     |
+        | Name                                            | Value |
+        | ----------------------------------------------- | ----- |
+        | 1 Row Hidden This row is hidden due to filters. |
+        | bar                                             | 2     |
+        | foo                                             | 1     |
         "
       `);
       // When removing the filter
@@ -6223,10 +6482,10 @@ describe("GridTable", () => {
       // Then the hidden selected group row is reintroduced in its collapsed state
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
-        | Name                                 | Value |
-        | ------------------------------------ | ----- |
-        | 1 selected row hidden due to filters |
-        | bar                                  | 2     |
+        | Name                                            | Value |
+        | ----------------------------------------------- | ----- |
+        | 1 Row Hidden This row is hidden due to filters. |
+        | bar                                             | 2     |
         "
       `);
     });
@@ -6245,9 +6504,9 @@ describe("GridTable", () => {
       );
       // When deselecting the kept rows
       click(r.chevronRight);
-      expect(cell(r, 1, 0)).toHaveTextContent("2 selected rows hidden due to filters");
+      expect(cell(r, 1, 0)).toHaveTextContent("2 Rows Hidden Rows are hidden due to filters.");
       click(r.select_1);
-      expect(cell(r, 1, 0)).toHaveTextContent("1 selected row hidden due to filters");
+      expect(cell(r, 1, 0)).toHaveTextContent("1 Row Hidden This row is hidden due to filters.");
       click(r.select_1);
       // Then the hidden selected group row is removed
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
@@ -6338,13 +6597,13 @@ describe("GridTable", () => {
       // Then the kept group will contain `p2`, but not `p1`.
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
-        | -                                     | on Name |
-        | ------------------------------------- | ------- |
-        | 3 selected rows hidden due to filters |
-        | -                                     | on c1   |
-        | -                                     | on p2   |
-        | -                                     | on c2   |
-        | No rows found.                        |
+        | -                                             | on Name |
+        | --------------------------------------------- | ------- |
+        | 3 Rows Hidden Rows are hidden due to filters. |
+        | -                                             | on c1   |
+        | -                                             | on p2   |
+        | -                                             | on c2   |
+        | No rows found.                                |
         "
       `);
     });
@@ -6359,13 +6618,13 @@ describe("GridTable", () => {
       ];
       const r = await render(<GridTable columns={columns} rows={rows} filter="bar" />);
       // Then the kept selected group is shown
-      expect(cell(r, 1, 0)).toHaveTextContent("1 selected row hidden due to filters");
+      expect(cell(r, 1, 0)).toHaveTextContent("1 Row Hidden This row is hidden due to filters.");
       expect(tableSnapshot(r)).toMatchInlineSnapshot(`
         "
-        | on Name                              | Value |
-        | ------------------------------------ | ----- |
-        | 1 selected row hidden due to filters |
-        | on bar                               | 2     |
+        | on Name                                         | Value |
+        | ----------------------------------------------- | ----- |
+        | 1 Row Hidden This row is hidden due to filters. |
+        | on bar                                          | 2     |
         "
       `);
       // Then the header is fully selected
@@ -7633,6 +7892,19 @@ function TestFilterAndSelect(props: {
       <GridTable<NestedRow> api={api} columns={nestedColumns} rows={rows} filter={filter} />
     </div>
   );
+}
+
+function getAllRowIdsRows(ids: string[]): GridDataRow<Row>[] {
+  return [
+    simpleHeader,
+    ...ids.map((id) => ({ kind: "data" as const, id, data: { name: `row ${id}`, value: Number(id) } })),
+  ];
+}
+
+function TestAllRowIds(props: { api: GridTableApi<Row>; rows: GridDataRow<Row>[]; allRowIds: string[] }) {
+  const { api, rows, allRowIds } = props;
+  const columns = useMemo(() => [selectColumn<Row>(), nameColumn, valueColumn], []);
+  return <GridTable<Row> api={api} columns={columns} rows={rows} allRowIds={allRowIds} />;
 }
 
 // ---- Card view ----

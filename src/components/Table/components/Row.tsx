@@ -260,6 +260,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
           as={as}
           style={style}
           columnSizes={columnSizes}
+          leftGutter={columns[0]?.isLayoutGutter ? columnSizes[0] : undefined}
           row={row}
           colSpan={columns.length}
           isLastBodyRow={isLastBodyRow}

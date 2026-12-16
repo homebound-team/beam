@@ -120,14 +120,15 @@ Pass <code>bulkCta</code> to `GridTableLayout` to show the [Bulk Action Button](
         <code>onClick</code>
       </td>
       <td>
-        <code>{"(selectedRows: GridDataRow<R>[]) => void"}</code>
+        <code>{"(selectedRows: GridDataRow<R>[], selectedRowIds: string[]) => void"}</code>
       </td>
       <td>
         <span className="sbdocs-required">required</span>
       </td>
       <td>
         Called with every selected row, e.g. to open a bulk edit side panel. Group rows are included when selected, so
-        filter to the kinds you act on.
+        filter to the kinds you act on. <code>selectedRowIds</code> has every selected ID, including rows that aren't
+        loaded yet after a select-all with <code>allRowIds</code>, so use it for bulk mutations.
       </td>
     </tr>
     <tr>
@@ -170,6 +171,16 @@ Pass <code>bulkCta</code> to `GridTableLayout` to show the [Bulk Action Button](
     </tr>
   </tbody>
 </table>
+
+### Select all across pages
+
+For a flat, lazy-loaded table, pass <code>allRowIds</code> to `GridTableLayout`: every selectable data row ID for the current query, including rows that aren't loaded yet. Then the header select-all selects those rows too, and the count and <code>selectedRowIds</code> include them.
+
+- Rows that load after a select-all start selected.
+- Unchecking a loaded row leaves it out of the count, and it stays out when it loads again.
+- The selection is fixed when the header is checked. Changing <code>allRowIds</code>, e.g. with a filter, doesn't select the new matches. Selected rows the filter hides go to the kept group, and unloaded ones are counted there too.
+- Clear, or unchecking the header, clears everything.
+- Only include the data rows of the table's main kind. Header, totals, and other reserved rows aren't selectable.
 
 ## Responsive display
 

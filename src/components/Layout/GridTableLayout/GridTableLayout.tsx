@@ -72,7 +72,11 @@ export type GridTableLayoutProps<
   hideEditColumns?: boolean;
   /** When set, columns that share a name use one Edit Columns switch. */
   shareColumnVisibility?: boolean;
-  totalCount?: number;
+  /**
+   * Every selectable data row ID for the current query, including rows not yet loaded, so a header select-all covers them.
+   * See "Select all across pages" in `GridTableLayoutActions.mdx` for filter-change behavior.
+   */
+  allRowIds?: string[];
   /** When true, shows a view toggle button and renders the table with `as="card"` when in card view. */
   withCardView?: boolean;
   defaultView?: TableView;
@@ -137,6 +141,7 @@ function GridTableLayoutComponent<
     withRightPane,
     scrollToTopOnFilterChange = false,
     defaultFiltersExpanded = false,
+    allRowIds,
   } = props;
 
   const tid = useTestIds(props);
@@ -245,6 +250,7 @@ function GridTableLayoutComponent<
           columns={columns}
           {...(cardAs ? { as: cardAs } : {})}
           api={api}
+          allRowIds={allRowIds}
           emptyState={emptyState}
           filter={clientSearch}
           style={tableStyle}
@@ -259,6 +265,7 @@ function GridTableLayoutComponent<
           columns={columns}
           {...(cardAs ? { as: cardAs } : {})}
           api={api}
+          allRowIds={allRowIds}
           emptyState={emptyState}
           filter={clientSearch}
           style={tableStyle}
