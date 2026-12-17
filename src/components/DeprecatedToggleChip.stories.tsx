@@ -1,13 +1,14 @@
 import type { Meta } from "@storybook/react-vite";
-import { Css, PresentationProvider, ToggleChip } from "src/index";
+import { Css, DeprecatedToggleChip, PresentationProvider } from "src/index";
 import { newStory } from "src/utils/sb";
 import { action } from "storybook/actions";
 import { userEvent, waitFor, within } from "storybook/test";
 
 export default {
-  title: "Components/ToggleChip",
-  component: ToggleChip,
+  title: "Playground/DeprecatedToggleChip",
+  component: DeprecatedToggleChip,
   parameters: {
+    chromatic: { disableSnapshot: true },
     design: {
       type: "figma",
       url: "https://www.figma.com/file/aWUE4pPeUTgrYZ4vaTYZQU/%E2%9C%A8Beam-Design-System?node-id=34522%3A101241",
@@ -46,11 +47,11 @@ export const Compact = newStory(
 function ExampleToggleChips() {
   return (
     <>
-      <ToggleChip text="Default" onClick={action("click")} />
-      <ToggleChip text="With Icon" icon="attachment" onClick={action("click")} />
-      <ToggleChip text="Disabled" disabled onClick={action("click")} />
-      <ToggleChip text="Hovered" onClick={action("click")} />
-      <ToggleChip text={"Long text ".repeat(5)} icon="attachment" onClick={action("click")} />
+      <DeprecatedToggleChip text="Default" onClick={action("click")} />
+      <DeprecatedToggleChip text="With Icon" icon="attachment" onClick={action("click")} />
+      <DeprecatedToggleChip text="Disabled" disabled onClick={action("click")} />
+      <DeprecatedToggleChip text="Hovered" onClick={action("click")} />
+      <DeprecatedToggleChip text={"Long text ".repeat(5)} icon="attachment" onClick={action("click")} />
     </>
   );
 }

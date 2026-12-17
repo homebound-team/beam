@@ -5,10 +5,10 @@ export type { BeamColor } from "./colors";
 export type { CheckFn, DateMatcher, DateRange, HasIdAndName, Maybe, Optional, PlainDate } from "./types";
 // ./components
 export * from "./components/DeprecatedChip";
-export * from "./components/Chips";
+export * from "./components/DeprecatedChips";
 export * from "./components/Table/GridTable";
-export * from "./components/ToggleChip";
-export * from "./components/ToggleChips";
+export * from "./components/DeprecatedToggleChip";
+export * from "./components/DeprecatedToggleChips";
 export * from "./css/CssReset";
 export * from "./components/Accordion";
 export * from "./components/AccordionList";

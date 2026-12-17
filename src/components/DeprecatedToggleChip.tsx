@@ -7,6 +7,7 @@ import { useTestIds } from "src/utils/useTestIds";
 
 type ToggleChipXss = Xss<Margin>;
 
+/** @deprecated Use `Tag` (with `onRemove`) instead. */
 export type ToggleChipProps<X> = {
   text: string;
   onClick: () => void;
@@ -15,7 +16,8 @@ export type ToggleChipProps<X> = {
   icon?: IconKey;
 };
 
-export function ToggleChip<X extends Only<ToggleChipXss, X>>(props: ToggleChipProps<X>) {
+/** @deprecated Use `Tag` (with `onRemove`) instead. */
+export function DeprecatedToggleChip<X extends Only<ToggleChipXss, X>>(props: ToggleChipProps<X>) {
   const { text, onClick, xss = {}, disabled = false, icon } = props;
   const { fieldProps } = usePresentationContext();
   const { hoverProps, isHovered } = useHover({});

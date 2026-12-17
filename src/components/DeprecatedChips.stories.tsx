@@ -1,12 +1,13 @@
 import type { Meta } from "@storybook/react-vite";
-import { Chips, type ChipValue } from "src/components/Chips";
+import { type ChipValue, DeprecatedChips } from "src/components/DeprecatedChips";
 import { PresentationProvider } from "src/components/PresentationContext";
 import { Css } from "src/Css";
 
 export default {
-  title: "Components/Chips",
-  component: Chips,
+  title: "Playground/DeprecatedChips",
+  component: DeprecatedChips,
   parameters: {
+    chromatic: { disableSnapshot: true },
     design: {
       type: "figma",
       url: "https://www.figma.com/file/aWUE4pPeUTgrYZ4vaTYZQU/%E2%9C%A8Beam-Design-System?node-id=34522%3A101241",
@@ -19,19 +20,19 @@ export function DefaultChips() {
     <>
       <h1>Chips wrap</h1>
       <div css={Css.wPx(300).ba.$}>
-        <Chips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} />
+        <DeprecatedChips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} />
       </div>
 
       <h1 css={Css.mt3.$}>Chips truncate</h1>
       <div css={Css.wPx(300).ba.$}>
         <PresentationProvider wrap={false}>
-          <Chips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} />
+          <DeprecatedChips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} />
         </PresentationProvider>
       </div>
 
       <h1 css={Css.mt3.$}>Chips do not stretch to fill container</h1>
       <div css={Css.df.wPx(500).hPx(100).ba.$}>
-        <Chips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} />
+        <DeprecatedChips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} />
       </div>
     </>
   );
@@ -45,16 +46,16 @@ export function Variants() {
   return (
     <>
       <h1>Chips with custom titles</h1>
-      <Chips values={customChips} />
+      <DeprecatedChips values={customChips} />
 
       <h1 css={Css.mt3.$}>Chips with compact variant</h1>
       <div css={Css.wPx(300).ba.$}>
-        <Chips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} compact />
+        <DeprecatedChips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} compact />
       </div>
 
       <h1 css={Css.mt3.$}>Chips without compact</h1>
       <div css={Css.wPx(300).ba.$}>
-        <Chips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} />
+        <DeprecatedChips values={["First Last", "Second Last", "Third Last", "Fourth Last"]} />
       </div>
     </>
   );

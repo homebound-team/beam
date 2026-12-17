@@ -4,11 +4,13 @@ import { Css, type Margin, type Only, type Xss } from "src/Css";
 
 type ChipsXss = Xss<Margin>;
 
+/** @deprecated Use `TagGroup` with `Tag` instead. */
 export type ChipValue = {
   text: string;
   title: string;
 };
 
+/** @deprecated Use `TagGroup` with `Tag` instead. */
 export type ChipsProps<X> = {
   values: string[] | ChipValue[];
   xss?: X;
@@ -16,8 +18,12 @@ export type ChipsProps<X> = {
   wrap?: boolean;
 };
 
-/** Renders a list of `Chip`s, with wrapping & appropriate margin between each `Chip`. */
-export function Chips<X extends Only<ChipsXss, X>>(props: ChipsProps<X>) {
+/**
+ * Renders a list of `DeprecatedChip`s, with wrapping & appropriate margin between each.
+ *
+ * @deprecated Use `TagGroup` with `Tag` instead.
+ */
+export function DeprecatedChips<X extends Only<ChipsXss, X>>(props: ChipsProps<X>) {
   const { wrap: presentationWrap } = usePresentationContext();
   const { values, compact, xss = {}, wrap = presentationWrap } = props;
   return (

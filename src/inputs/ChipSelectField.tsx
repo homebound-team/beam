@@ -3,11 +3,11 @@ import { type JSX, type Key, type ReactNode, useEffect, useMemo, useRef, useStat
 import { mergeProps, useButton, useFocus, useOverlayPosition, useSelect } from "react-aria";
 import { Item, Section, useListData, useSelectState } from "react-stately";
 import { chipBaseStyles } from "src/components/DeprecatedChip";
+import { chipDisabledStyles, chipHoverOnlyStyles } from "src/components/DeprecatedToggleChip";
 import { Icon } from "src/components/Icon";
 import { Popover } from "src/components/internal/Popover";
 import { Label } from "src/components/Label";
 import { usePresentationContext } from "src/components/PresentationContext";
-import { chipDisabledStyles, chipHoverOnlyStyles } from "src/components/ToggleChip";
 import { maybeTooltip, resolveTooltip } from "src/components/Tooltip";
 import { Css, Palette } from "src/Css";
 import { ChipTextField } from "src/inputs/ChipTextField";

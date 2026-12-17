@@ -2,7 +2,7 @@ import type { Meta } from "@storybook/react-vite";
 import { observable } from "mobx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "src/components/Button";
-import { Chips } from "src/components/Chips";
+import { DeprecatedChips } from "src/components/DeprecatedChips";
 import { Icon } from "src/components/Icon";
 import { IconButton } from "src/components/IconButton";
 import { GridTableLayout, useGridTableLayoutState } from "src/components/Layout/GridTableLayout/GridTableLayout";
@@ -980,7 +980,7 @@ export function ExpandableColumnsWithSetTimeout() {
         expandableHeader: () => "Favorite Sports",
         header: emptyCell,
         data: ({ favoriteSports = [] }, { expanded }) =>
-          expanded ? <Chips values={favoriteSports} /> : favoriteSports.length,
+          expanded ? <DeprecatedChips values={favoriteSports} /> : favoriteSports.length,
         w: "160px",
         expandedWidth: "280px",
       }),
