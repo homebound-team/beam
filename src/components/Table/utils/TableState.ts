@@ -3,10 +3,12 @@ import React from "react";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import type { GridSortConfig, OnRowSelect } from "src/components/Table/GridTable";
 import type { GridTableApi } from "src/components/Table/GridTableApi";
+import type { RowDragState } from "src/components/Table/rowDrag/RowDragState";
+import { applyRowOrder, type DroppedRow, rowOrderKey } from "src/components/Table/rowDrag/rowDrop";
 import type { Direction, GridColumnWithId, Kinded, PinnedState } from "src/components/Table/types";
 import { firstContentControlPx, rowControlColumns, toLayoutColumns } from "src/components/Table/utils/columns";
 import { ColumnStates } from "src/components/Table/utils/ColumnStates";
-import type { DraggedOver, RowState } from "src/components/Table/utils/RowState";
+import type { RowState } from "src/components/Table/utils/RowState";
 import { RowStates } from "src/components/Table/utils/RowStates";
 import { sortFn } from "src/components/Table/utils/sortRows";
 import { ASC, DESC, HEADER, KEPT_GROUP, reservedRowKinds } from "src/components/Table/utils/utils";
@@ -33,6 +35,10 @@ export class TableState<R extends Kinded> {
   private persistCollapse: string | undefined;
   // The current list of rows, basically a useRef.current. Only shallow reactive.
   private rows: GridDataRow<R>[] = [];
+  // Latest `props.rows` before any optimistic drag reorder is applied.
+  private propRows: GridDataRow<R>[] = [];
+  // Pending optimistic drag order, held until `props.rows` changes order or the drop promise rejects.
+  private optimisticOrder: { baseKey: string; order: DroppedRow[] } | undefined = undefined;
   // The current list of columns, basically a useRef.current. Only ref reactive.
   public columns: GridColumnWithId<R>[] = [];
   public readonly api: GridTableApi<R>;
@@ -68,6 +74,8 @@ export class TableState<R extends Kinded> {
     makeAutoObservable(this, {
       // We use `ref`s so that observables can watch the immutable data change w/o deeply proxy-ifying Apollo fragments
       rows: observableRef,
+      propRows: false,
+      optimisticOrder: false,
       columns: observableRef,
       search: observableRef,
     } as any);
@@ -154,8 +162,42 @@ export class TableState<R extends Kinded> {
 
   // Updates the list of rows and regenerates the collapsedRows property if needed.
   setRows(rows: GridDataRow<R>[]): void {
-    this.rowStates.setRows(rows);
-    this.rows = rows;
+    this.propRows = rows;
+    let next = rows;
+    if (this.optimisticOrder) {
+      if (rowOrderKey(rows) === this.optimisticOrder.baseKey) {
+        next = applyRowOrder(rows, this.optimisticOrder.order);
+      } else {
+        this.optimisticOrder = undefined;
+      }
+    }
+    this.rowStates.setRows(next);
+    this.rows = next;
+  }
+
+  /** Applies a committed drag order immediately until `props.rows` catches up or the drop fails. */
+  applyOptimisticRowOrder(order: DroppedRow[]): void {
+    const baseKey = this.optimisticOrder?.baseKey ?? rowOrderKey(this.propRows);
+    this.optimisticOrder = { baseKey, order };
+    const next = applyRowOrder(this.propRows, order);
+    this.rowStates.setRows(next);
+    this.rows = next;
+  }
+
+  /**
+   * Reverts a pending optimistic drag order when `onRowDrop` throws or rejects.
+   * Note: if multiple drags happen before `props.rows` updates and the latest fails, this rolls back to `propRows`.
+   */
+  revertOptimisticRowOrder(order: DroppedRow[]): void {
+    if (this.optimisticOrder?.order !== order) return;
+    this.optimisticOrder = undefined;
+    this.rowStates.setRows(this.propRows);
+    this.rows = this.propRows;
+  }
+
+  /** The rows in the data order that a row drag reorders (including any pending optimistic drag). */
+  get dataRows(): GridDataRow<R>[] {
+    return this.rows;
   }
 
   setColumns(columns: GridColumnWithId<R>[], visibleColumnsStorageKey: string | undefined): void {
@@ -183,17 +225,17 @@ export class TableState<R extends Kinded> {
     return this.columnStates.allVisibleColumns("web").map((cs) => cs.column);
   }
 
-  /** Visible columns that take a layout slot. Select and collapse are left out. */
+  /** Visible columns that take a layout slot. Row control columns (drag handle, select, collapse) are left out. */
   get layoutColumns(): GridColumnWithId<R>[] {
     return toLayoutColumns(this.visibleColumns);
   }
 
-  /** Select and collapse, when those columns are visible. Drawn in the first content cell. */
+  /** Row control columns (drag handle, collapse, select), when visible. Drawn in the first content cell. */
   get controlColumns(): GridColumnWithId<R>[] {
     return rowControlColumns(this.visibleColumns);
   }
 
-  /** Extra width the first content column needs for the in-cell checkbox and chevron. */
+  /** Extra width the first content column needs for the in-cell drag handle, chevron, and checkbox. */
   get controlWidthPx(): number {
     return firstContentControlPx(this.controlColumns);
   }
@@ -314,15 +356,9 @@ export class TableState<R extends Kinded> {
 
   deleteRows(ids: string[]): void {
     this.rows = this.rows.filter((row) => !ids.includes(row.id));
+    this.propRows = this.propRows.filter((row) => !ids.includes(row.id));
+    this.optimisticOrder = undefined;
     this.rowStates.delete(ids);
-  }
-
-  maybeSetRowDraggedOver(
-    id: string,
-    draggedOver: DraggedOver,
-    requireSameParentRow: GridDataRow<R> | undefined = undefined,
-  ): void {
-    this.rowStates.maybeSetRowDraggedOver(id, draggedOver, requireSameParentRow);
   }
 }
 
@@ -330,11 +366,13 @@ export class TableState<R extends Kinded> {
 export const TableStateContext = React.createContext<{
   tableState: TableState<any>;
   tableContainerRef?: React.MutableRefObject<HTMLElement | null>;
+  rowDrag?: RowDragState<any>;
 }>({
   get tableState(): TableState<any> {
     throw new Error("No TableStateContext provider");
   },
   tableContainerRef: undefined,
+  rowDrag: undefined,
 });
 
 // Exported for testing purposes

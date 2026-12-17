@@ -34,7 +34,7 @@ import {
   selectColumn,
 } from "src/components/Table/utils/columns";
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
-import { emptyCell, insertAtIndex } from "src/components/Table/utils/utils";
+import { emptyCell } from "src/components/Table/utils/utils";
 import { Css, Palette } from "src/Css";
 import { jan1, jan2, jan29 } from "src/forms/formStateDomain";
 import { DateField } from "src/inputs/DateFields/DateField";
@@ -1369,7 +1369,7 @@ function TooltipsExample() {
 }
 
 export const DraggableWithInputColumns = newStory(() => {
-  const dragColumn = dragHandleColumn<Row2>({});
+  const dragColumn = dragHandleColumn<Row2>();
   const nameCol = column<Row2>({ header: "Name", data: ({ name }) => name });
   const priceCol = numericColumn<Row2>({
     header: "Price",
@@ -1379,47 +1379,17 @@ export const DraggableWithInputColumns = newStory(() => {
 
   const [rows, setRows] = useState<GridDataRow<Row2>[]>([
     simpleHeader,
-    {
-      kind: "data",
-      id: "1",
-      data: { name: "Foo", role: "Manager", date: "11/29/85", priceInCents: 113_00 },
-      draggable: true,
-    },
-    {
-      kind: "data",
-      id: "2",
-      data: { name: "Bar", role: "VP", date: "01/29/86", priceInCents: 1_524_99 },
-      draggable: true,
-    },
-    {
-      kind: "data",
-      id: "3",
-      data: { name: "Biz", role: "Engineer", date: "11/08/18", priceInCents: 80_65 },
-      draggable: true,
-    },
-    {
-      kind: "data",
-      id: "4",
-      data: { name: "Baz", role: "Contractor", date: "04/21/21", priceInCents: 12_365_00 },
-      draggable: true,
-    },
+    { kind: "data", id: "1", data: { name: "Foo", role: "Manager", date: "11/29/85", priceInCents: 113_00 } },
+    { kind: "data", id: "2", data: { name: "Bar", role: "VP", date: "01/29/86", priceInCents: 1_524_99 } },
+    { kind: "data", id: "3", data: { name: "Biz", role: "Engineer", date: "11/08/18", priceInCents: 80_65 } },
+    { kind: "data", id: "4", data: { name: "Baz", role: "Contractor", date: "04/21/21", priceInCents: 12_365_00 } },
   ]);
 
   return (
     <GridTable<Row2>
       columns={[dragColumn, nameCol, priceCol, actionCol]}
       rows={rows}
-      onRowDrop={(draggedRow, droppedRow, indexOffset) => {
-        const tempRows = [...rows];
-        // remove dragged row
-        const draggedRowIndex = tempRows.findIndex((r) => r.id === draggedRow.id);
-        const reorderRow = tempRows.splice(draggedRowIndex, 1)[0];
-
-        const droppedRowIndex = tempRows.findIndex((r) => r.id === droppedRow.id);
-
-        // insert it at the dropped row index
-        setRows([...insertAtIndex(tempRows, reorderRow, droppedRowIndex + indexOffset)]);
-      }}
+      onRowDrop={({ rows }) => setRows(rows)}
     />
   );
 }, {});

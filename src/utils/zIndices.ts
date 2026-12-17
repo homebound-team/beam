@@ -68,6 +68,9 @@ export const zIndices = {
   // modals, drawers, and page overlays so a field inside any of them can open; below snackbar.
   popover: 1050,
 
+  // Portaled fixed preview of a dragged table row — above modals, drawers, page overlays, and popovers; below snackbar.
+  rowDragPreview: 1060,
+
   // Top of stack
   snackbar: 1100,
 } as const;

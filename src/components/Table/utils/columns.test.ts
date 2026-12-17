@@ -4,16 +4,19 @@ import {
   assignDefaultColumnIds,
   calcColumnSizes,
   collapseColumn,
+  dragHandleColumn,
   firstContentControlPx,
   groupColumns,
+  rowControlColumns,
   selectColumn,
   toLayoutColumns,
 } from "src/components/Table/utils/columns";
 
 describe("columns", () => {
-  it("drops select and collapse from the layout and keeps other columns", () => {
-    // Given select, collapse, and two content columns
+  it("drops drag, select, and collapse from the layout and keeps other columns", () => {
+    // Given drag, select, collapse, and two content columns
     const columns = [
+      dragHandleColumn(),
       collapseColumn(),
       selectColumn(),
       { id: "name", header: "Name" },
@@ -25,6 +28,17 @@ describe("columns", () => {
 
     // Then only the content and action columns remain, in order
     expect(layout.map((column) => column.id)).toEqual(["name", "value"]);
+  });
+
+  it("orders row control columns as drag, collapse, then select", () => {
+    // Given row control columns passed in any order
+    const columns = [selectColumn(), collapseColumn(), dragHandleColumn()] as GridColumnWithId<any>[];
+
+    // When extracting row control columns
+    const controls = rowControlColumns(columns);
+
+    // Then they render in drag -> collapse -> select order
+    expect(controls.map((c) => c.id)).toEqual(["beamDragHandleColumn", "beamCollapseColumn", "beamSelectColumn"]);
   });
 
   it("pins the first content column when a control column is sticky", () => {
@@ -54,8 +68,8 @@ describe("columns", () => {
     expect(layout[0].sticky).toBe("right");
   });
 
-  it("adds collapse and select width to the first content column", () => {
-    // Given a fixed name column and both the collapse toggle and the select checkbox
+  it("adds drag, collapse, and select width to the first content column", () => {
+    // Given a fixed name column and drag, collapse, and select controls
     const columns = [
       { id: "name", w: "220px" },
       { id: "value", w: "100px" },
@@ -68,11 +82,11 @@ describe("columns", () => {
       0,
       [],
       undefined,
-      firstContentControlPx([collapseColumn(), selectColumn()]),
+      firstContentControlPx([dragHandleColumn(), collapseColumn(), selectColumn()]),
     );
 
-    // Then the name column grows by the chevron (36px) and the checkbox (24px)
-    expect(sizes).toEqual(["280px", "100px"]);
+    // Then the name column grows by drag (26px), collapse (36px), and select (24px)
+    expect(sizes).toEqual(["306px", "100px"]);
   });
 
   it("keeps a resized first content column at the dragged width", () => {

@@ -1,11 +1,13 @@
 import { observer } from "mobx-react";
-import React, { type ReactElement, type ReactNode, useCallback, useContext, useRef } from "react";
+import React, { type ReactElement, type ReactNode, useContext, useMemo } from "react";
 import { type GridCellContent, renderCellElement, withRowControls } from "src/components/Table/components/cell";
 import { showsCollapseToggle } from "src/components/Table/components/CollapseToggle";
 import { ColumnResizeHandle } from "src/components/Table/components/ColumnResizeHandle";
 import type { GridRowCompanion } from "src/components/Table/components/CompanionRow";
 import { KeptGroupRow } from "src/components/Table/components/KeptGroupRow";
 import type { ResizedWidths } from "src/components/Table/hooks/useColumnResizing";
+import { DropPlaceholder } from "src/components/Table/rowDrag/DropPlaceholder";
+import { rowDragCss } from "src/components/Table/rowDrag/RowDragState";
 import {
   type GridStyle,
   hierarchyFirstContentCss,
@@ -25,16 +27,17 @@ import type {
 import { cellCss, type RowDetailsForCellCss } from "src/components/Table/utils/cellCss";
 import {
   beamCollapseColumnId,
+  beamDragHandleColumnId,
   collapseTogglePx,
+  dragHandlePx,
   isContentColumn,
   parseWidthToPx,
 } from "src/components/Table/utils/columns";
 import { getRowCellLayout, type ResolvedCell } from "src/components/Table/utils/rowCellLayout";
-import { DraggedOver, type RowState } from "src/components/Table/utils/RowState";
+import type { RowState } from "src/components/Table/utils/RowState";
 import { type TableState, TableStateContext } from "src/components/Table/utils/TableState";
 import {
   applyRowFn,
-  type DragData,
   emptyCell,
   EXPANDABLE_HEADER,
   getAlignment,
@@ -49,7 +52,6 @@ import {
 import { Css, maybeCssVar, Palette, type Properties, Tokens } from "src/Css";
 import type { AnyObject } from "src/types";
 import { isDefined, isFunction } from "src/utils/helpers";
-import { useDebouncedCallback } from "use-debounce";
 
 type RowProps<R extends Kinded> = {
   as: RenderAs;
@@ -74,14 +76,6 @@ type RowProps<R extends Kinded> = {
   calculatePreviewWidth: (columnId: string, newWidth: number, columnIndex: number) => number;
   /** Column ids that take `columnStriping`. Stable until the visible columns change. */
   stripedColumnIds?: ReadonlySet<string>;
-  /* Drag handlers */
-  onDragStart?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void;
-  onDragEnd?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void;
-  onDrop?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void;
-  onDragEnter?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void;
-  onDragOver?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void;
-  // onDrag?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void; // currently unused
-  // onDragLeave?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void; // currently unused
 };
 
 function maybeApplyFunction<T>(
@@ -113,19 +107,17 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     disableColumnResizing = true,
     calculatePreviewWidth,
     stripedColumnIds,
-    onDragStart,
-    onDragEnd,
-    onDrop,
-    onDragEnter,
-    onDragOver,
     ...others
   } = props;
 
-  const { tableState } = useContext(TableStateContext);
+  const { tableState, rowDrag } = useContext(TableStateContext);
   // We're wrapped in observer, so can access these without useComputeds
   const columns = tableState.layoutColumns;
   const controlColumns = tableState.controlColumns;
   const { row, api: rowApi, isActive, isLastKeptRow, level, aiMode } = rs;
+  // Without `onRowDrop`, `rowDrag` is undefined so there are no mark reads and no element refs registered.
+  const dragMark = rowDrag?.marks.get(row.id);
+  const registerRowElement = useMemo(() => rowDrag?.elementRef(row.id), [rowDrag, row.id]);
   // Children hoisted with a pinned parent sit in the pinned section too, so they look pinned
   const { showsPinned } = rs;
 
@@ -158,12 +150,6 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
   // True for the whole table once we have a collapse column. Leaves don't render a chevron, but they still need the indent.
   const hasCollapseColumn = controlColumns.some((column) => column.id === beamCollapseColumnId);
 
-  const containerCss = {
-    ...Css.add("transition", "padding 0.25s ease-in-out").$,
-    ...(rs.isDraggedOver === DraggedOver.Above && Css.ptPx(25).$),
-    ...(rs.isDraggedOver === DraggedOver.Below && Css.pbPx(25).$),
-  };
-
   // Narrow away `"none"` so the CSS var value is a plain color string (no cast needed).
   // Token names (`--b-*`) need `var(...)` when assigned to `--beam-row-hover-bg`.
   const rowHoverBg: string = maybeCssVar(
@@ -189,28 +175,8 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     // Row hover paints cells via Row.css.ts (`.beam-row-hover:hover > *`); set the var via Css.style
     // (React CSSProperties rejects custom props without a cast).
     ...(showRowHoverColor && Css.style({ [rowHoverBgVar]: rowHoverBg }).$),
+    ...rowDragCss(dragMark, as),
     // keptLastRowCss is now applied per-cell in cellCss below
-  };
-
-  // used to render the whole row when dragging with the handle
-  const ref = useRef<HTMLTableRowElement>(null);
-
-  // debounce drag over callback to avoid excessive re-renders
-  const dragOverCallback = useCallback(
-    (row: GridDataRow<R>, evt: React.DragEvent<HTMLElement>) => onDragOver?.(row, evt),
-    [onDragOver],
-  );
-  // when the event is not called, we still need to call preventDefault
-  const onDragOverDebounced = useDebouncedCallback(dragOverCallback, 100);
-
-  // Combine all our drag stuff into a mini-context/parameter object...
-  const dragData: DragData<R> = {
-    rowRenderRef: ref,
-    onDragStart,
-    onDragEnd,
-    onDrop,
-    onDragEnter,
-    onDragOver: onDragOverDebounced,
   };
 
   const rowDetailsForCellCss: RowDetailsForCellCss = {
@@ -267,7 +233,6 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     disableColumnResizing,
     calculatePreviewWidth,
     tableState,
-    dragData,
     isHeader,
     isTotals,
     isExpandableHeader,
@@ -275,13 +240,14 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     rowDetailsForCellCss,
   };
 
-  const RowContent = () => (
+  const rowElement = (
     <RowTag
       css={rowCss}
       {...others}
+      ref={registerRowElement}
       data-gridrow
+      data-row-id={row.id}
       {...getCount(row.id)}
-      ref={ref}
       className={`${BorderHoverParent}${showRowHoverColor ? ` ${RowHoverClass}` : ""}`}
     >
       {isKeptGroupRow ? (
@@ -300,7 +266,6 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
           row,
           rowApi,
           level,
-          dragData,
           tableState,
           isHeader,
           isTotals,
@@ -315,24 +280,13 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     </RowTag>
   );
 
-  return row.draggable ? (
-    <div
-      css={containerCss}
-      // these events are necessary to get the dragged-over row for the drop event
-      // and spacer styling
-      onDrop={(evt) => onDrop?.(row, evt)}
-      onDragEnter={(evt) => onDragEnter?.(row, evt)}
-      onDragOver={(evt) => {
-        // when the event isn't called due to debounce, we still need to
-        // call preventDefault for the drop event to fire
-        evt.preventDefault();
-        onDragOverDebounced(row, evt);
-      }}
-    >
-      {RowContent()}
-    </div>
-  ) : (
-    <>{RowContent()}</>
+  const gap = dragMark?.gap;
+  return (
+    <>
+      {gap?.edge === "above" && <DropPlaceholder as={as} colSpan={columns.length} height={gap.height} />}
+      {rowElement}
+      {gap?.edge === "below" && <DropPlaceholder as={as} colSpan={columns.length} height={gap.height} />}
+    </>
   );
 }
 
@@ -350,7 +304,6 @@ type RowCellRenderProps<R extends Kinded> = Pick<
   | "calculatePreviewWidth"
 > & {
   tableState: TableState<R>;
-  dragData: DragData<R>;
   isHeader: boolean;
   isTotals: boolean;
   isExpandableHeader: boolean;
@@ -359,7 +312,7 @@ type RowCellRenderProps<R extends Kinded> = Pick<
 };
 
 function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: ResolvedCell<R>): ReactNode {
-  const { as, rs, style, cellHighlight, disableColumnResizing, tableState, dragData, rowDetailsForCellCss } = props;
+  const { as, rs, style, cellHighlight, disableColumnResizing, tableState, rowDetailsForCellCss } = props;
   const { isHeader, isTotals, isExpandableHeader, isGroupHeader } = props;
   const { row, api: rowApi, level, isKept: isKeptRow, link: rowLink, hasOnClickFn } = rs;
   const { api, controlColumns, layoutColumns: columns } = tableState;
@@ -399,7 +352,12 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
   const controlNodes =
     isFirstContentColumn && controlColumns.length > 0
       ? controlColumns.flatMap((controlColumn) => {
-          const maybeControl = applyRowFn(controlColumn, row, rowApi, level, isExpanded, dragData);
+          const maybeControl = applyRowFn(controlColumn, row, rowApi, level, isExpanded);
+          if (controlColumn.id === beamDragHandleColumnId && isEmptyContent(maybeControl)) {
+            if (isTotals || isExpandableHeader || isGroupHeader) return [];
+            // Reserve the handle's width on header and non-draggable rows so chevrons and labels stay aligned.
+            return [<span key={controlColumn.id} aria-hidden css={Css.fs0.df.aic.h("1lh").mh0.wPx(dragHandlePx).$} />];
+          }
           if (isEmptyContent(maybeControl)) return [];
           // A row with no children doesn't get a chevron, but we still hold its width so the checkbox lines up.
           if (controlColumn.id === beamCollapseColumnId && !showsCollapseToggle(row, isKeptRow)) {
@@ -432,7 +390,7 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
           ];
         })
       : [];
-  // Keep the collapse toggle and checkbox outside a row link so they do not navigate.
+  // Keep row controls (drag handle, collapse toggle, checkbox) outside a row link so they do not navigate.
   const contentRowLink = controlNodes.length > 0 && wrapAction ? rowLink : undefined;
   const renderedContent = withRowControls(content, controlNodes, alignment, contentRowLink);
 
@@ -560,8 +518,8 @@ export type GridDataRow<R extends Kinded> = {
   inferSelectedState?: false;
   /** Total children, e.g. when they load lazily; a checked row counts as this many in `getSelectedLeafRowCount`. */
   childrenCount?: number;
-  /** Whether this row is draggable, usually to allow drag & drop reordering of rows */
-  draggable?: boolean;
+  /** When false, drops into this parent are rejected. Defaults to accepting. */
+  droppable?: boolean;
   /** Image src for the row, to be used for card view */
   imgSrc?: string;
   /** Paints the row with `Tokens.AiFieldBg`. Use `() => boolean` to read MobX without rebuilding `rows`. */
@@ -591,7 +549,7 @@ export const RowHoverClass = "beam-row-hover";
 /** CSS custom property for the row hover background color applied to cells. */
 export const rowHoverBgVar = "--beam-row-hover-bg";
 
-/** True when a collapse or select renderer is blank (totals, expandable header, group header), so we don't leave a gap. */
+/** True when a row control renderer is blank (totals, expandable header, group header), so we don't leave a gap. */
 function isEmptyContent(maybeContent: React.ReactNode | GridCellContent): boolean {
   if (maybeContent == null || maybeContent === false || maybeContent === "") return true;
   if (maybeContent === emptyCell) return true;

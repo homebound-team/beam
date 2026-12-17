@@ -18,6 +18,8 @@ import { type GridTableApi, GridTableApiImpl } from "src/components/Table/GridTa
 import { useColumnResizeHandlers } from "src/components/Table/hooks/useColumnResizeHandlers";
 import { useScrollStorage } from "src/components/Table/hooks/useScrollStorage";
 import { useSetupColumnSizes } from "src/components/Table/hooks/useSetupColumnSizes";
+import { useRowDrag } from "src/components/Table/rowDrag/RowDragState";
+import type { RowDropEvent } from "src/components/Table/rowDrag/rowDrop";
 import {
   defaultStyle,
   type GridStyle,
@@ -52,7 +54,6 @@ import {
   getTableRefWidthStyles,
   GROUP_HEADER,
   HEADER,
-  isCursorBelowMidpoint,
   KEPT_GROUP,
   TOTALS,
 } from "src/components/Table/utils/utils";
@@ -74,12 +75,11 @@ import { isPromise } from "src/utils/helpers";
 import { useTestIds } from "src/utils/useTestIds";
 import { zIndices } from "src/utils/zIndices";
 import { CompanionRow } from "./components/CompanionRow";
-import type { GridDataRow, GridRowKind } from "./components/Row";
-import { Row } from "./components/Row";
+import { type GridDataRow, type GridRowKind, Row } from "./components/Row";
 import { RowGroup } from "./components/RowGroup";
 import { TableCard } from "./components/TableCard";
 import { GridTableEmptyState, type GridTableEmptyStateProps } from "./GridTableEmptyState";
-import { DraggedOver, rowKey, type RowState } from "./utils/RowState";
+import { rowKey, type RowState } from "./utils/RowState";
 
 let runningInJest = false;
 
@@ -143,10 +143,6 @@ export type OnRowSelect<R extends Kinded> = {
     ? (data: D, isSelected: boolean, opts: { row: GridRowKind<R, K>; api: GridTableApi<R> }) => void
     : (data: undefined, isSelected: boolean, opts: { row: GridRowKind<R, K>; api: GridTableApi<R> }) => void;
 };
-
-type DragEventType = React.DragEvent<HTMLElement>;
-
-export type OnRowDragEvent<R extends Kinded> = (draggedRow: GridDataRow<R>, event: DragEventType) => void;
 
 export type GridTableProps<R extends Kinded, X> = {
   id?: string;
@@ -243,8 +239,12 @@ export type GridTableProps<R extends Kinded, X> = {
    * the csv output basically unchanged, albeit we will escape any special chars like double quotes and newlines.
    */
   csvPrefixRows?: string[][];
-  /** Drag & drop Callback. */
-  onRowDrop?: (draggedRow: GridDataRow<R>, droppedRow: GridDataRow<R>, indexOffset: number) => void;
+  /**
+   * Called after a row drag commits with the moved `row`, the flat `order`, and rebuilt `rows`.
+   * The new order is shown optimistically until `rows` updates (or a returned promise rejects).
+   * Drags are disabled while the table is searched (`filter`), sorted client-side, or has pinned rows.
+   */
+  onRowDrop?: (event: RowDropEvent<R>) => void | Promise<unknown>;
   /** Disable column resizing functionality. Defaults to false. */
   disableColumnResizing?: boolean;
   /** Injects fixed left/right gutter columns. Skipped when an ancestor already applies the inset. */
@@ -300,7 +300,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
     visibleColumnsStorageKey,
     infiniteScroll,
     onRowSelect,
-    onRowDrop: droppedCallback,
+    onRowDrop,
     csvPrefixRows,
     disableColumnResizing = false,
     columnGutter = false,
@@ -354,13 +354,6 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [props.api],
   );
-
-  const [draggedRow, _setDraggedRow] = useState<GridDataRow<R> | undefined>(undefined);
-  const draggedRowRef = useRef(draggedRow);
-  const setDraggedRow = (row: GridDataRow<R> | undefined) => {
-    draggedRowRef.current = row;
-    _setDraggedRow(row);
-  };
 
   const style = resolveStyles(maybeStyle, insetHandled, inDocumentScrollLayout);
   const { tableState } = api;
@@ -436,104 +429,6 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
     setResizedWidths,
   );
 
-  // allows us to unset children and grandchildren, etc.
-  function recursiveSetDraggedOver(rows: GridDataRow<R>[], draggedOver: DraggedOver) {
-    rows.forEach((r) => {
-      tableState.maybeSetRowDraggedOver(r.id, draggedOver);
-      if (r.children) {
-        recursiveSetDraggedOver(r.children, draggedOver);
-      }
-    });
-  }
-
-  function onDragStart(row: GridDataRow<R>, evt: DragEventType) {
-    if (!row.draggable || !droppedCallback) {
-      return;
-    }
-
-    evt.dataTransfer.effectAllowed = "move";
-    evt.dataTransfer.setData("text/plain", JSON.stringify({ row }));
-    setDraggedRow(row);
-  }
-
-  const onDragEnd = (row: GridDataRow<R>, evt: DragEventType) => {
-    if (!row.draggable || !droppedCallback) {
-      return;
-    }
-
-    evt.preventDefault();
-    recursiveSetDraggedOver(rows, DraggedOver.None);
-  };
-
-  const onDrop = (row: GridDataRow<R>, evt: DragEventType) => {
-    if (!row.draggable || !droppedCallback) {
-      return;
-    }
-
-    evt.preventDefault();
-    if (droppedCallback) {
-      recursiveSetDraggedOver(rows, DraggedOver.None);
-
-      try {
-        const draggedRowData = JSON.parse(evt.dataTransfer.getData("text/plain")).row;
-
-        if (draggedRowData.id === row.id) {
-          return;
-        }
-
-        const isBelow = isCursorBelowMidpoint(evt.currentTarget, evt.clientY);
-
-        droppedCallback(draggedRowData, row, isBelow ? 1 : 0);
-      } catch (e: any) {
-        console.error(e.message, e.stack);
-      }
-    }
-  };
-
-  const onDragEnter = (row: GridDataRow<R>, evt: DragEventType) => {
-    if (!row.draggable || !droppedCallback) {
-      return;
-    }
-
-    evt.preventDefault();
-
-    // set flags for css spacer
-    // don't set none for the row we are entering
-    recursiveSetDraggedOver(
-      rows.filter((r) => r.id !== row.id),
-      DraggedOver.None,
-    );
-
-    if (draggedRowRef.current) {
-      if (draggedRowRef.current.id === row.id) {
-        return;
-      }
-
-      // determine above or below
-      const isBelow = isCursorBelowMidpoint(evt.currentTarget, evt.clientY);
-      tableState.maybeSetRowDraggedOver(row.id, isBelow ? DraggedOver.Below : DraggedOver.Above, draggedRowRef.current);
-    }
-  };
-
-  const onDragOver = (row: GridDataRow<R>, evt: DragEventType) => {
-    if (!row.draggable || !droppedCallback) {
-      return;
-    }
-
-    evt.preventDefault();
-
-    if (draggedRowRef.current) {
-      if (draggedRowRef.current.id === row.id || !evt.currentTarget) {
-        tableState.maybeSetRowDraggedOver(row.id, DraggedOver.None, draggedRowRef.current);
-        return;
-      }
-
-      // continuously determine above or below
-      const isBelow = isCursorBelowMidpoint(evt.currentTarget, evt.clientY);
-      tableState.maybeSetRowDraggedOver(row.id, isBelow ? DraggedOver.Below : DraggedOver.Above, draggedRowRef.current);
-    }
-  };
-
   // Flatten, hide-if-filtered, hide-if-collapsed, and component-ize the sorted rows.
   const [tableHeadRows, visibleDataRows, keptSelectedRows, pinnedRows, tooManyClientSideRows]: [
     ReactElement[],
@@ -580,11 +475,6 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
     ): ReactElement => (
       <Row
         key={rs.key}
-        onDragStart={onDragStart}
-        onDragOver={onDragOver}
-        onDragEnd={onDragEnd}
-        onDrop={onDrop}
-        onDragEnter={onDragEnter}
         {...{
           as,
           rs,
@@ -778,9 +668,10 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
   // just trust the GridTable impl that, at runtime, `as=virtual` will (other than being virtualized)
   // behave semantically the same as `as=div` did for its tests.
   const _as = as === "virtual" && runningInJest ? "div" : as;
+  const rowDrag = useRowDrag(tableState, onRowDrop);
   const rowStateContext = useMemo(
-    () => ({ tableState: tableState, tableContainerRef }),
-    [tableState, tableContainerRef],
+    () => ({ tableState: tableState, tableContainerRef, rowDrag }),
+    [tableState, tableContainerRef, rowDrag],
   );
 
   // When columns may exceed the measurement, make the table as wide as they need.

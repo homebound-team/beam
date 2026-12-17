@@ -16,7 +16,7 @@ import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable, type OnRowSelect, setRunningInJest } from "src/components/Table/GridTable";
 import { type GridTableApi, GridTableApiImpl, useGridTableApi } from "src/components/Table/GridTableApi";
 import { defaultStyle, type RowStyles } from "src/components/Table/TableStyles";
-import type { GridColumn, GridColumnWithId } from "src/components/Table/types";
+import type { DragHandleColumnDef, GridColumn, GridColumnWithId } from "src/components/Table/types";
 import {
   actionColumn,
   assignDefaultColumnIds,
@@ -24,6 +24,7 @@ import {
   calcColumnSizes,
   collapseColumn,
   column,
+  dragHandleColumn,
   fieldColumn,
   firstContentControlPx,
   generateColumnId,
@@ -84,11 +85,6 @@ const rows: GridDataRow<Row>[] = [
   simpleHeader,
   { kind: "data", id: "1", data: { name: "foo", value: 1 } },
   { kind: "data", id: "2", data: { name: "bar", value: 2 } },
-];
-const draggableRows: GridDataRow<Row>[] = [
-  simpleHeader,
-  { kind: "data", id: "1", data: { name: "foo", value: 1 }, draggable: true },
-  { kind: "data", id: "2", data: { name: "bar", value: 2 }, draggable: true },
 ];
 
 // Make a `NestedRow` ADT for a table with a header + 3 levels of nesting
@@ -4612,8 +4608,8 @@ describe("GridTable", () => {
   });
 
   it("memoizes draggable rows based on the data attribute", async () => {
-    const [header, row1, row2] = draggableRows;
-    const columns = [nameColumn];
+    const [header, row1, row2] = rows;
+    const columns = [dragHandleColumn<Row>(), nameColumn];
     function onDropRow() {}
     // Given a table is initially rendered with 2 rows
     const r = await render(<GridTable key="a" columns={columns} rows={[header, row1, row2]} onRowDrop={onDropRow} />);
@@ -4624,8 +4620,8 @@ describe("GridTable", () => {
         columns={columns}
         rows={[
           header,
-          { kind: "data", id: row1.id, data: row1.data as Data, draggable: true },
-          { kind: "data", id: row2.id, data: row2.data as Data, draggable: true },
+          { kind: "data", id: row1.id, data: row1.data as Data },
+          { kind: "data", id: row2.id, data: row2.data as Data },
         ]}
         onRowDrop={onDropRow}
       />,
@@ -6825,6 +6821,604 @@ describe("GridTable", () => {
     // Then the new onClick fires, not the first one
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  describe("row drag", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("reorders a row under the same parent from the keyboard", async () => {
+      // Given two draggable siblings
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+
+      // When the first row moves down one slot and the drag commits
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      expect(r.rowDropPlaceholder).toBeInTheDocument();
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+
+      // Then the drop event carries the moved row, flat order, and rebuilt rows
+      expect(onRowDrop).toHaveBeenCalledWith({
+        row: { kind: "data", id: "a", data: { name: "A" } },
+        order: [
+          { id: "g1", parentId: undefined },
+          { id: "b", parentId: "g1" },
+          { id: "a", parentId: "g1" },
+          { id: "g2", parentId: undefined },
+          { id: "c", parentId: "g2" },
+        ],
+        rows: [
+          { kind: "header", id: "header", data: undefined },
+          {
+            kind: "group",
+            id: "g1",
+            data: { name: "G1" },
+            children: [
+              { kind: "data", id: "b", data: { name: "B" } },
+              { kind: "data", id: "a", data: { name: "A" } },
+            ],
+          },
+          {
+            kind: "group",
+            id: "g2",
+            data: { name: "G2" },
+            children: [{ kind: "data", id: "c", data: { name: "C" } }],
+          },
+        ],
+      });
+      expect(r.query.rowDropPlaceholder).toBeNull();
+    });
+
+    it("moves a row into another group from the keyboard", async () => {
+      // Given a row in the first group
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+
+      // When it moves down past its sibling into the next group
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+
+      // Then it belongs to the second group, ahead of that group's row
+      expect(onRowDrop.mock.calls[0][0].order).toEqual([
+        { id: "g1", parentId: undefined },
+        { id: "b", parentId: "g1" },
+        { id: "g2", parentId: undefined },
+        { id: "a", parentId: "g2" },
+        { id: "c", parentId: "g2" },
+      ]);
+    });
+
+    it("drops into an empty group and skips a group that refuses drops", async () => {
+      // Given a refusing group and an empty accepting group
+      const onRowDrop = vi.fn();
+      const rows = dragRows();
+      rows[2] = { ...rows[2], droppable: false };
+      rows.push({
+        kind: "group",
+        id: "g3",
+        data: { name: "G3" },
+        children: [],
+      });
+      const r = await render(<GridTable columns={dragColumns()} rows={rows} onRowDrop={onRowDrop} />);
+
+      // When the row moves past its sibling into the empty group
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+
+      // Then it lands in the empty group and the refusing group is unchanged
+      expect(onRowDrop.mock.calls[0][0].order).toEqual([
+        { id: "g1", parentId: undefined },
+        { id: "b", parentId: "g1" },
+        { id: "g2", parentId: undefined },
+        { id: "c", parentId: "g2" },
+        { id: "g3", parentId: undefined },
+        { id: "a", parentId: "g3" },
+      ]);
+    });
+
+    it("moves a parent together with its children at the same level", async () => {
+      // Given a table where top-level groups are draggable by default
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns({})} rows={dragRows()} onRowDrop={onRowDrop} />);
+
+      // When the group moves down one slot and the drag commits
+      fireEvent.keyDown(dragHandle(r, "g1"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "g1"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "g1"), { key: "Enter" });
+
+      // Then the group reorders after g2 at the root level, with its children still inside it
+      expect(onRowDrop.mock.calls[0][0].order).toEqual([
+        { id: "g2", parentId: undefined },
+        { id: "c", parentId: "g2" },
+        { id: "g1", parentId: undefined },
+        { id: "a", parentId: "g1" },
+        { id: "b", parentId: "g1" },
+      ]);
+    });
+
+    it("draws the gap below an expanded group's last child", async () => {
+      // Given a draggable group that is grabbed from the keyboard
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns({})} rows={dragRows()} onRowDrop={onRowDrop} />);
+      fireEvent.keyDown(dragHandle(r, "g1"), { key: " " });
+
+      // When it moves to the slot after the second group
+      fireEvent.keyDown(dragHandle(r, "g1"), { key: "ArrowDown" });
+
+      // Then the gap sits below the group's last visible child, not between the group and its children
+      expect(r.rowDropPlaceholder.previousElementSibling).toBe(rowElement(r, "c"));
+      fireEvent.keyDown(dragHandle(r, "g1"), { key: "Enter" });
+      expect(onRowDrop.mock.calls[0][0].order).toEqual([
+        { id: "g2", parentId: undefined },
+        { id: "c", parentId: "g2" },
+        { id: "g1", parentId: undefined },
+        { id: "a", parentId: "g1" },
+        { id: "b", parentId: "g1" },
+      ]);
+    });
+
+    it("cancels a keyboard drag without calling onRowDrop", async () => {
+      // Given a drag that has a slot
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      expect(r.rowDropPlaceholder).toBeInTheDocument();
+
+      // When the drag is cancelled
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Escape" });
+
+      // Then the placeholder leaves and the drop is not committed
+      expect(r.query.rowDropPlaceholder).toBeNull();
+      expect(onRowDrop).not.toHaveBeenCalled();
+    });
+
+    it("cancels a keyboard drag when focus leaves the handle", async () => {
+      // Given a drag that has a slot
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+
+      // When focus moves off the handle
+      fireEvent.focusOut(dragHandle(r, "a"));
+
+      // Then the placeholder leaves, and Enter has nothing to commit
+      expect(r.query.rowDropPlaceholder).toBeNull();
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+      expect(onRowDrop).not.toHaveBeenCalled();
+    });
+
+    it("drops the row at the gap nearest the pointer", async () => {
+      // Given rows laid out 40px apart, and a row grabbed by the pointer
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+      mockRowTops({ header: 0, g1: 40, a: 80, b: 120, g2: 160, c: 200 });
+
+      // When the pointer moves to just above the second group's only row and is released
+      fireEvent.pointerDown(dragHandle(r, "a"), { button: 0, clientY: 90 });
+      fireEvent.pointerMove(document, { clientY: 190 });
+      fireEvent.pointerUp(document, { clientY: 190 });
+
+      // Then the row lands above that row, in the second group
+      expect(onRowDrop.mock.calls[0][0].order).toEqual([
+        { id: "g1", parentId: undefined },
+        { id: "b", parentId: "g1" },
+        { id: "g2", parentId: undefined },
+        { id: "a", parentId: "g2" },
+        { id: "c", parentId: "g2" },
+      ]);
+    });
+
+    it("cancels a pointer drag when the pointer is cancelled", async () => {
+      // Given a pointer drag that has moved onto a slot
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+      mockRowTops({ header: 0, g1: 40, a: 80, b: 120, g2: 160, c: 200 });
+      fireEvent.pointerDown(dragHandle(r, "a"), { button: 0, clientY: 90 });
+      fireEvent.pointerMove(document, { clientY: 190 });
+      expect(r.rowDropPlaceholder).toBeInTheDocument();
+
+      // When the browser cancels the pointer
+      fireEvent.pointerCancel(document);
+
+      // Then the placeholder leaves, and a later release drops nothing
+      expect(r.query.rowDropPlaceholder).toBeNull();
+      fireEvent.pointerUp(document, { clientY: 190 });
+      expect(onRowDrop).not.toHaveBeenCalled();
+    });
+
+    it("does not start a drag while the table is filtered", async () => {
+      // Given a table filtered by a search
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} filter="A" />);
+
+      // When a keyboard drag is attempted
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+
+      // Then the handle is disabled, says why, and nothing is dropped
+      expect(dragHandle(r, "a")).toHaveAttribute("aria-disabled", "true");
+      expect(dragHandle(r, "a")).toHaveAttribute("title", "Clear the search to reorder rows");
+      expect(r.query.rowDropPlaceholder).toBeNull();
+      expect(onRowDrop).not.toHaveBeenCalled();
+    });
+
+    it("explains why the handle is disabled while a client-side sort is active", async () => {
+      // Given a table sorted on the client
+      const onRowDrop = vi.fn();
+      const r = await render(
+        <GridTable
+          columns={dragColumns()}
+          rows={dragRows()}
+          onRowDrop={onRowDrop}
+          sorting={{ on: "client", initial: ["name", "ASC"] }}
+        />,
+      );
+
+      // When the user tries to grab a row
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+
+      // Then the handle is disabled with the reason, and no drag starts
+      expect(dragHandle(r, "a")).toHaveAttribute("aria-disabled", "true");
+      expect(dragHandle(r, "a")).toHaveAttribute("title", "Clear the sort to reorder rows");
+      expect(r.query.rowDropPlaceholder).toBeNull();
+      expect(onRowDrop).not.toHaveBeenCalled();
+    });
+
+    it("enables the handle when onRowDrop is added after mount", async () => {
+      // Given a table rendered without onRowDrop
+      const columns = dragColumns();
+      const rows = dragRows();
+      const r = await render(<GridTable columns={columns} rows={rows} />);
+      expect(dragHandle(r, "a")).toHaveAttribute("aria-disabled", "true");
+
+      // When onRowDrop is provided on a later render
+      r.rerender(<GridTable columns={columns} rows={rows} onRowDrop={vi.fn()} />);
+
+      // Then the handle is no longer disabled
+      expect(dragHandle(r, "a")).not.toHaveAttribute("aria-disabled");
+    });
+
+    it("does not explain a disabled reason when no onRowDrop is set", async () => {
+      // Given a client-sorted table without onRowDrop
+      const r = await render(
+        <GridTable columns={dragColumns()} rows={dragRows()} sorting={{ on: "client", initial: ["name", "ASC"] }} />,
+      );
+
+      // Then the handle is disabled but gives no reason, since clearing the sort would not enable reordering
+      expect(dragHandle(r, "a")).toHaveAttribute("aria-disabled", "true");
+      expect(dragHandle(r, "a")).not.toHaveAttribute("title");
+    });
+
+    it("renders the drag handle inline in the first content cell with a spacer on non-draggable rows", async () => {
+      // Given a table where groups are not draggable and data rows are draggable
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={vi.fn()} />);
+
+      // When inspecting the rendered rows
+      // Then dragHandleColumn does not add a separate column, draggable rows show a handle, and header/non-draggable rows reserve space without a handle
+      expect(row(r, 0).children).toHaveLength(1);
+      expect(row(r, 0).querySelector("[aria-hidden]")).toBeInTheDocument();
+      expect(within(rowElement(r, "g1")).queryByTestId("dragHandle")).toBeNull();
+      expect(rowElement(r, "g1").querySelector("[aria-hidden]")).toBeInTheDocument();
+      expect(within(rowElement(r, "g1")).getByText("G1")).toBeInTheDocument();
+      expect(within(rowElement(r, "a")).getByTestId("dragHandle")).toBeInTheDocument();
+      expect(within(rowElement(r, "a")).getByText("A")).toBeInTheDocument();
+    });
+
+    it("supports per-row draggability callbacks on dragHandleColumn", async () => {
+      // Given a column definition that disables dragging on row B
+      const r = await render(
+        <GridTable
+          columns={dragColumns({ group: false, data: ({ name }) => name !== "B" })}
+          rows={dragRows()}
+          onRowDrop={vi.fn()}
+        />,
+      );
+
+      // When inspecting the data rows
+      // Then rows A and C have handles while row B does not
+      expect(within(rowElement(r, "a")).getByTestId("dragHandle")).toBeInTheDocument();
+      expect(within(rowElement(r, "b")).queryByTestId("dragHandle")).toBeNull();
+      expect(within(rowElement(r, "c")).getByTestId("dragHandle")).toBeInTheDocument();
+    });
+
+    it("optimistically keeps the dropped order across unrelated re-renders until props.rows changes order", async () => {
+      // Given a controlled table whose onRowDrop does not immediately update props.rows
+      const onRowDrop = vi.fn();
+      const columns = dragColumns();
+      const r = await render(<GridTable columns={columns} rows={dragRows()} onRowDrop={onRowDrop} />);
+
+      // When row A is dropped after row B
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+
+      // Then the DOM reflects the new order immediately
+      expect(renderedDataRowIds(r)).toEqual(["g1", "b", "a", "g2", "c"]);
+
+      // And when the parent re-renders with a fresh rows array in the old order (with updated row data)
+      const refreshed = dragRows();
+      refreshed[1].children![0] = { kind: "data", id: "a", data: { name: "A updated" } };
+      r.rerender(<GridTable columns={columns} rows={refreshed} onRowDrop={onRowDrop} />);
+
+      // Then the optimistic order is preserved on top of the latest row data
+      expect(renderedDataRowIds(r)).toEqual(["g1", "b", "a", "g2", "c"]);
+      expect(within(rowElement(r, "a")).getByText("A updated")).toBeInTheDocument();
+
+      // And once the server returns a new order, props.rows takes over
+      const serverRows = dragRows();
+      serverRows[1].children = [{ kind: "data", id: "a", data: { name: "A" } }];
+      serverRows[2].children = [
+        { kind: "data", id: "b", data: { name: "B" } },
+        { kind: "data", id: "c", data: { name: "C" } },
+      ];
+      r.rerender(<GridTable columns={columns} rows={serverRows} onRowDrop={onRowDrop} />);
+      expect(renderedDataRowIds(r)).toEqual(["g1", "a", "g2", "b", "c"]);
+    });
+
+    it("reverts the optimistic order when a promise returned from onRowDrop rejects", async () => {
+      // Given a table whose onRowDrop returns a promise that will reject
+      let rejectDrop!: (error: Error) => void;
+      const onRowDrop = vi.fn(
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            rejectDrop = reject;
+          }),
+      );
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+
+      // When row A is dropped after row B
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+      expect(renderedDataRowIds(r)).toEqual(["g1", "b", "a", "g2", "c"]);
+
+      // And the mutation rejects
+      await act(async () => {
+        rejectDrop(new Error("save failed"));
+        await Promise.resolve();
+      });
+
+      // Then the table reverts to the original props.rows order
+      expect(renderedDataRowIds(r)).toEqual(["g1", "a", "b", "g2", "c"]);
+    });
+
+    it("reverts the optimistic order when onRowDrop throws synchronously", async () => {
+      // Given a table whose onRowDrop throws synchronously
+      const onRowDrop = vi.fn(() => {
+        throw new Error("invalid move");
+      });
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+      let caught: Error | undefined;
+      const onWindowError = (event: ErrorEvent) => {
+        caught = event.error as Error;
+        event.preventDefault();
+      };
+      window.addEventListener("error", onWindowError);
+
+      try {
+        // When row A is dropped after row B
+        fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+        fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+        fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+      } finally {
+        window.removeEventListener("error", onWindowError);
+      }
+
+      // Then the error propagates and the table reverts to the original props.rows order
+      expect(caught?.message).toBe("invalid move");
+      expect(renderedDataRowIds(r)).toEqual(["g1", "a", "b", "g2", "c"]);
+    });
+
+    it("returns a row to its original position when dragged back over where it started", async () => {
+      // Given a pointer drag that has moved onto another row's slot
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+      mockRowTops({ header: 0, g1: 40, a: 80, b: 120, g2: 160, c: 200 });
+      fireEvent.pointerDown(dragHandle(r, "a"), { button: 0, clientY: 90 });
+      fireEvent.pointerMove(document, { clientY: 190 });
+      expect(r.rowDropPlaceholder.nextElementSibling).toBe(rowElement(r, "c"));
+
+      // When the pointer moves back over the row's starting position and releases
+      fireEvent.pointerMove(document, { clientY: 95 });
+      expect(r.rowDropPlaceholder.nextElementSibling).toBe(rowElement(r, "a"));
+      fireEvent.pointerUp(document, { clientY: 95 });
+
+      // Then the row stays put and onRowDrop is not called
+      expect(r.query.rowDropPlaceholder).toBeNull();
+      expect(onRowDrop).not.toHaveBeenCalled();
+    });
+
+    it("keeps a pointer drag alive and shifts targets when a scroll container scrolls", async () => {
+      // Given a table inside a scrollable container and a pointer drag started on row a
+      const onRowDrop = vi.fn();
+      const r = await render(
+        <div data-testid="scroller">
+          <GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />
+        </div>,
+      );
+      mockRowTops({ header: 0, g1: 40, a: 80, b: 120, g2: 160, c: 200 });
+      fireEvent.pointerDown(dragHandle(r, "a"), { button: 0, clientY: 90 });
+
+      // When the container scrolls down 100px while the pointer stays at y = 90 (now aligned with c's top at 200 - 100 = 100)
+      const scroller = r.scroller;
+      scroller.scrollTop = 100;
+      fireEvent.scroll(scroller);
+      expect(r.rowDropPlaceholder).toBeInTheDocument();
+      fireEvent.pointerUp(document, { clientY: 90 });
+
+      // Then the drag commits at the scrolled-into-view slot before c
+      expect(onRowDrop.mock.calls[0][0].order).toEqual([
+        { id: "g1", parentId: undefined },
+        { id: "b", parentId: "g1" },
+        { id: "g2", parentId: undefined },
+        { id: "a", parentId: "g2" },
+        { id: "c", parentId: "g2" },
+      ]);
+    });
+
+    it("steps from the grabbed row's own position on the first ArrowDown", async () => {
+      // Given a middle row with a legal slot above it (before a) and below it (before c in g2)
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+
+      // When grabbed and moved down once from the keyboard
+      fireEvent.keyDown(dragHandle(r, "b"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "b"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "b"), { key: "Enter" });
+
+      // Then it moves one slot down (before c), not to the top of the table
+      expect(onRowDrop.mock.calls[0][0].order).toEqual([
+        { id: "g1", parentId: undefined },
+        { id: "a", parentId: "g1" },
+        { id: "g2", parentId: undefined },
+        { id: "b", parentId: "g2" },
+        { id: "c", parentId: "g2" },
+      ]);
+    });
+
+    it("steps from the grabbed row's own position on the first ArrowUp", async () => {
+      // Given a middle row with a legal slot above it (before a) and below it (before c in g2)
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+
+      // When grabbed and moved up once from the keyboard
+      fireEvent.keyDown(dragHandle(r, "b"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "b"), { key: "ArrowUp" });
+      fireEvent.keyDown(dragHandle(r, "b"), { key: "Enter" });
+
+      // Then it moves one slot up (before a), not to the bottom of the table
+      expect(onRowDrop.mock.calls[0][0].order).toEqual([
+        { id: "g1", parentId: undefined },
+        { id: "b", parentId: "g1" },
+        { id: "a", parentId: "g1" },
+        { id: "g2", parentId: undefined },
+        { id: "c", parentId: "g2" },
+      ]);
+    });
+
+    it("disables dragging while any row is pinned and re-enables once unpinned", async () => {
+      // Given a draggable table where one row is pinned
+      const api = new GridTableApiImpl<DragRow>();
+      const onRowDrop = vi.fn();
+      const r = await render(<GridTable api={api} columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />);
+      act(() => api.pinRow("c"));
+
+      // When the user tries to grab another row
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+
+      // Then the handle is disabled with the pin reason and nothing drops
+      expect(dragHandle(r, "a")).toHaveAttribute("aria-disabled", "true");
+      expect(dragHandle(r, "a")).toHaveAttribute("title", "Unpin rows to reorder");
+      expect(onRowDrop).not.toHaveBeenCalled();
+
+      // And when the row is unpinned, the handle is enabled again
+      act(() => api.unpinRow("c"));
+      expect(dragHandle(r, "a")).not.toHaveAttribute("aria-disabled");
+      expect(dragHandle(r, "a")).not.toHaveAttribute("title");
+    });
+
+    it("ignores scroll events from unrelated containers during a pointer drag", async () => {
+      // Given a sibling scroll container beside the table and a pointer drag on row a
+      const onRowDrop = vi.fn();
+      const r = await render(
+        <div>
+          <div data-testid="sidebar" />
+          <GridTable columns={dragColumns()} rows={dragRows()} onRowDrop={onRowDrop} />
+        </div>,
+      );
+      mockRowTops({ header: 0, g1: 40, a: 80, b: 120, g2: 160, c: 200 });
+      fireEvent.pointerDown(dragHandle(r, "a"), { button: 0, clientY: 90 });
+
+      // When the unrelated sibling scrolls more than once
+      const sidebar = r.sidebar;
+      sidebar.scrollTop = 50;
+      fireEvent.scroll(sidebar);
+      sidebar.scrollTop = 150;
+      fireEvent.scroll(sidebar);
+      fireEvent.pointerUp(document, { clientY: 90 });
+
+      // Then the table's drop targets did not shift and the release is a no-op
+      expect(onRowDrop).not.toHaveBeenCalled();
+    });
+
+    type DragRow =
+      | { kind: "header"; id: string; data: undefined }
+      | {
+          kind: "group";
+          id: string;
+          data: { name: string };
+          children?: GridDataRow<DragRow>[];
+          droppable?: boolean;
+        }
+      | { kind: "data"; id: string; data: { name: string } };
+
+    function dragColumns(def: DragHandleColumnDef<DragRow> = { group: false }): GridColumn<DragRow>[] {
+      return [
+        dragHandleColumn<DragRow>(def),
+        column<DragRow>({
+          header: "Name",
+          group: ({ name }) => name,
+          data: ({ name }) => name,
+        }),
+      ];
+    }
+
+    function dragRows(): GridDataRow<DragRow>[] {
+      return [
+        { kind: "header", id: "header", data: undefined },
+        {
+          kind: "group",
+          id: "g1",
+          data: { name: "G1" },
+          children: [
+            { kind: "data", id: "a", data: { name: "A" } },
+            { kind: "data", id: "b", data: { name: "B" } },
+          ],
+        },
+        {
+          kind: "group",
+          id: "g2",
+          data: { name: "G2" },
+          children: [{ kind: "data", id: "c", data: { name: "C" } }],
+        },
+      ];
+    }
+
+    function renderedDataRowIds(r: { container: HTMLElement }): string[] {
+      return Array.from(r.container.querySelectorAll<HTMLElement>("[data-row-id]"))
+        .map((el) => el.getAttribute("data-row-id")!)
+        .filter((id) => id !== "header");
+    }
+
+    function dragHandle(r: { container: HTMLElement }, rowId: string): HTMLElement {
+      return within(rowElement(r, rowId)).getByTestId("dragHandle");
+    }
+
+    /** Rows carry `data-row-id` so a test can find one row among its siblings. */
+    function rowElement(r: { container: HTMLElement }, rowId: string): HTMLElement {
+      const el = r.container.querySelector<HTMLElement>(`[data-row-id="${rowId}"]`);
+      if (!el) throw new Error(`No rendered row ${rowId}`);
+      return el;
+    }
+
+    /** Gives each row a 40px box at the given top, so pointer slots resolve to known gaps. */
+    function mockRowTops(tops: Record<string, number>) {
+      return vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const top = tops[this.getAttribute("data-row-id") ?? ""] ?? 0;
+        return { top, bottom: top + 40, left: 0, right: 100, width: 100, height: 40, x: 0, y: top } as DOMRect;
+      });
+    }
   });
 });
 

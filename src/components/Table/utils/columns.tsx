@@ -1,11 +1,12 @@
-import { Icon } from "src/components/Icon";
 import { CollapseToggle } from "src/components/Table/components/CollapseToggle";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { RowActionsCell } from "src/components/Table/components/RowActionsCell";
 import { SelectToggle } from "src/components/Table/components/SelectToggle";
 import type { GridTableApi } from "src/components/Table/GridTableApi";
 import type { ResizedWidths } from "src/components/Table/hooks/useColumnResizing";
+import { RowDragHandle } from "src/components/Table/rowDrag/RowDragHandle";
 import {
+  type DragHandleColumnDef,
   type GridColumn,
   type GridColumnWithId,
   type Kinded,
@@ -14,8 +15,7 @@ import {
 } from "src/components/Table/types";
 import { getColumnNameOrHeader, withDefaultName } from "src/components/Table/utils/columnNames";
 import { beamRowActionsColumnId, isKindPinnable, resolveRowActions } from "src/components/Table/utils/rowActions";
-import { type DragData, emptyCell } from "src/components/Table/utils/utils";
-import { Css } from "src/Css";
+import { emptyCell, reservedRowKinds } from "src/components/Table/utils/utils";
 import { pageContentGutterPx } from "src/layouts/layoutSpacing";
 import { isFunction } from "src/utils/helpers";
 import { newMethodMissingProxy } from "src/utils/useTestIds";
@@ -142,7 +142,8 @@ export function withRowActionsWidth<T extends Kinded>(columns: GridColumn<T>[], 
   );
 }
 
-/** Stable ids for the select and collapse columns. These aren't layout columns. */
+/** Stable ids for the row control columns (drag handle, select, collapse). These aren't layout columns. */
+export const beamDragHandleColumnId = "beamDragHandleColumn";
 export const beamSelectColumnId = "beamSelectColumn";
 export const beamCollapseColumnId = "beamCollapseColumn";
 
@@ -211,27 +212,33 @@ export function isContentColumn(column: Pick<GridColumn<Kinded>, "isAction" | "i
   return !column.isAction && !column.isLayoutGutter;
 }
 
-/** Select and collapse stay in the column API, but we don't give them a layout slot. Each row draws them in the first content cell. */
+/** Drag handle, select, and collapse stay in the column API, but we don't give them a layout slot. Each row draws them in the first content cell. */
 export function isRowControlColumn(column: { id: string }): boolean {
-  return column.id === beamSelectColumnId || column.id === beamCollapseColumnId;
+  return column.id === beamDragHandleColumnId || column.id === beamSelectColumnId || column.id === beamCollapseColumnId;
 }
 
-/** Collapse, then select, no matter the order they were declared in. */
+/** Drag handle, collapse, then select, no matter the order they were declared in. */
 export function rowControlColumns<T extends Kinded>(columns: readonly GridColumnWithId<T>[]): GridColumnWithId<T>[] {
+  const drag = columns.find((column) => column.id === beamDragHandleColumnId);
   const collapse = columns.find((column) => column.id === beamCollapseColumnId);
   const select = columns.find((column) => column.id === beamSelectColumnId);
-  return [collapse, select].filter((column): column is GridColumnWithId<T> => !!column);
+  return [drag, collapse, select].filter((column): column is GridColumnWithId<T> => !!column);
 }
 
+/** Width of the drag handle. Header and non-draggable rows reserve this so chevrons and labels stay aligned. */
+export const dragHandlePx = 18;
+/** Drag handle plus the 8px gap before the next item. */
+const dragControlPx = dragHandlePx + 8;
 /** Width of the collapse button. A row without a chevron reserves this so the checkbox stays in column. */
 export const collapseTogglePx = 28;
 /** Collapse toggle plus the 8px gap before the next item. */
 const collapseControlPx = collapseTogglePx + 8;
 /** Select checkbox (16px) plus the 8px gap before the label. */
 const selectControlPx = 24;
-/** Extra width so the chevron and checkbox don't eat the label. */
+/** Extra width so the drag handle, chevron, and checkbox don't eat the label. */
 export function firstContentControlPx(columns: readonly { id?: string }[]): number {
   return columns.reduce((width, column) => {
+    if (column.id === beamDragHandleColumnId) return width + dragControlPx;
     if (column.id === beamCollapseColumnId) return width + collapseControlPx;
     if (column.id === beamSelectColumnId) return width + selectControlPx;
     return width;
@@ -239,7 +246,7 @@ export function firstContentControlPx(columns: readonly { id?: string }[]): numb
 }
 
 /**
- * Drops select and collapse from the laid-out columns.
+ * Drops row control columns (drag handle, select, collapse) from the laid-out columns.
  * If one of them was sticky, pin the first content column instead (unless that column is already sticky).
  */
 export function toLayoutColumns<T extends Kinded>(columns: readonly GridColumnWithId<T>[]): GridColumnWithId<T>[] {
@@ -395,7 +402,7 @@ export function calcColumnSizes<R extends Kinded>(
   tableMinWidthPx: number = 0,
   expandedColumnIds: string[],
   resizedWidths?: ResizedWidths,
-  /** Width of the in-cell collapse toggle and select checkbox, unless that column was resized. */
+  /** Width of the in-cell row controls (drag handle, collapse toggle, select checkbox), unless that column was resized. */
   controlPx: number = 0,
 ): string[] {
   // For both default columns (1fr) as well as `w: 4fr` columns, we translate the width into an expression that looks like:
@@ -512,7 +519,7 @@ export function calcColumnSizes<R extends Kinded>(
   return sizes;
 }
 
-/** Adds the collapse/select width onto a resolved column size. */
+/** Adds the row control width onto a resolved column size. */
 function withControlWidth(size: string, controlPx: number): string {
   if (size.endsWith("px")) {
     return `${parseFloat(size) + controlPx}px`;
@@ -594,49 +601,51 @@ export function assignDefaultColumnIds<T extends Kinded>(columns: GridColumn<T>[
 
 export const generateColumnId = (columnIndex: number) => `beamColumn_${columnIndex}`;
 
-export function dragHandleColumn<T extends Kinded>(columnDef?: Partial<GridColumn<T>>): GridColumn<T> {
+const dragHandleDefs = new WeakMap<object, DragHandleColumnDef<any> | undefined>();
+
+/** Whether `row` is draggable according to the table's `dragHandleColumn`. Reserved kinds are never draggable. */
+export function isRowDraggable<T extends Kinded>(
+  column: GridColumn<T>,
+  row: GridDataRow<T>,
+  api: GridTableApi<T>,
+): boolean {
+  if (reservedRowKinds.includes(row.kind)) return false;
+  const def = dragHandleDefs.get(column);
+  const rule = def?.[row.kind as T["kind"]];
+  if (rule === undefined) return true;
+  return typeof rule === "function" ? Boolean(rule(row.data as any, { row: row as any, api })) : rule;
+}
+
+/**
+ * Adds a drag handle to the front of the first content cell so rows can be reordered.
+ *
+ * Every non-reserved row kind is draggable by default; pass `false` or `(data, { row, api }) => boolean` for any
+ * kind that should opt out. This column isn't laid out — the handle renders inline like `collapseColumn` and `selectColumn`.
+ */
+export function dragHandleColumn<T extends Kinded>(def?: DragHandleColumnDef<T>): GridColumn<T> {
   const base = {
     ...nonKindDefaults(),
-    id: "beamDragHandleColumn",
+    id: beamDragHandleColumnId,
     clientSideSort: false,
     align: "center",
-    w: "40px",
     wrapAction: false,
     isAction: true,
+    canHide: false,
+    sticky: def?.sticky,
+    header: emptyCell,
     expandableHeader: emptyCell,
     groupHeader: emptyCell,
     totals: emptyCell,
-    // Use any of the user's per-row kind methods if they have them.
-    ...columnDef,
   };
 
-  return newMethodMissingProxy(base, (key) => {
-    return (data: any, { row, dragData }: { row: GridDataRow<T>; dragData: DragData<T> }) => {
-      if (!dragData) return;
-      const { rowRenderRef: ref, onDragStart, onDragEnd, onDrop, onDragEnter, onDragOver } = dragData;
-
-      return {
-        content: row.draggable ? (
-          <div
-            draggable={row.draggable}
-            onDragStart={(evt) => {
-              // show the whole row being dragged when dragging with the handle
-              ref.current && evt.dataTransfer.setDragImage(ref.current, 0, 0);
-              return onDragStart?.(row, evt);
-            }}
-            onDragEnd={(evt) => onDragEnd?.(row, evt)}
-            onDrop={(evt) => onDrop?.(row, evt)}
-            onDragEnter={(evt) => onDragEnter?.(row, evt)}
-            onDragOver={(evt) => onDragOver?.(row, evt)}
-            // Horizontal only, so the handle follows the table's `vAlign` like every other cell.
-            css={Css.mxa.cursorPointer.$}
-          >
-            <Icon icon="drag" inc={2.25} />
-          </div>
-        ) : undefined,
-      };
+  const col = newMethodMissingProxy(base, () => {
+    return (_data: any, { row, api }: { row: GridDataRow<T>; api: GridTableApi<T> }) => {
+      if (!isRowDraggable(col, row, api)) return emptyCell;
+      return { content: <RowDragHandle rowId={row.id} /> };
     };
-  }) as any;
+  }) as GridColumn<T>;
+  dragHandleDefs.set(col, def);
+  return col;
 }
 
 function parseFr(w: string | number | undefined): number | undefined {
