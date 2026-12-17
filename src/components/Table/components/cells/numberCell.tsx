@@ -15,8 +15,8 @@ import { getNumberFactor, getNumberFormatOptions } from "src/utils/numberFormat"
 export type CellDelta = {
   /**
    * The change, in the cell's own units (i.e. cents for a price), or a whole percent (`8` for 8%) with `percentChange`.
-   * The delta is hidden when it's missing or zero. A whole-number change that rounds to zero shows as under one, i.e.
-   * `0.3` as `<1% ↑`; with decimal places it's hidden instead (i.e. `0.04` with one decimal place).
+   * The delta is hidden when it's missing or zero. A change that rounds to zero shows as under the smallest step, i.e.
+   * `0.3` as `<1% ↑`, `0.04` as `<0.1% ↑` with one decimal place, or a fraction of a cent as `<$0.01 ↑`.
    */
   change: Maybe<number>;
   /** Whether an increase is good (green) or bad (red). A decrease gets the other color. */
@@ -81,14 +81,14 @@ export function percentCell(percent: Maybe<number>, opts: PercentCellOpts = {}):
 
 /**
  * `signed` shows a sign on everything but zero, for `displayDirection`. `factor` turns the stored value (i.e. cents)
- * into what `Intl` formats (i.e. dollars). `oneUnit` is i.e. `1%`, shown as `<1%` for a change that rounds to zero,
- * and is only set when the format has no decimal places.
+ * into what `Intl` formats (i.e. dollars). `smallestUnit` is the smallest step the format shows, i.e. `1%`, `0.1%`
+ * or `$0.01`, shown as `<1%` for a change that rounds to zero.
  */
 type Formatters = {
   value: Intl.NumberFormat;
   signed: Intl.NumberFormat;
   factor: number;
-  oneUnit: string | undefined;
+  smallestUnit: string;
 };
 
 // `Intl.NumberFormat` is slow to build, and builders run once per cell, so share one per format.
@@ -107,10 +107,17 @@ function formattersFor(type: NumberFieldType | undefined, numFractionDigits?: nu
     // Not `NumberField`'s `displayDirection`, which signs zero too (`+$0.00`).
     signed: new Intl.NumberFormat(undefined, { ...options, signDisplay: "exceptZero" }),
     factor,
-    oneUnit: value.resolvedOptions().maximumFractionDigits === 0 ? value.format(1 / factor) : undefined,
+    smallestUnit: formatSmallestUnit(value),
   };
   formatterCache.set(key, formatters);
   return formatters;
+}
+
+/** i.e. `1%`, `0.1%` or `$0.01`: one in the last decimal place the format shows. */
+function formatSmallestUnit(format: Intl.NumberFormat): string {
+  const { maximumFractionDigits = 0, style } = format.resolvedOptions();
+  // `Intl` multiplies percents by 100 itself, so `0.01` formats as `1%`.
+  return format.format(10 ** -maximumFractionDigits / (style === "percent" ? 100 : 1));
 }
 
 /** The empty check, formatting, sort value and (for price and percent) delta shared by the number cells. */
@@ -146,18 +153,21 @@ function buildNumberCell(
 /**
  * The unsigned change, since the arrow already shows its direction.
  *
- * A nonzero change that rounds to zero shows as `<1%` (or `<1` in the cell's units) when the format is whole numbers,
- * since `0% ↑` would claim a direction the text doesn't show. With decimal places, it's `undefined` instead, like no
- * change at all.
+ * A nonzero change that rounds to zero shows as under the smallest step the format shows (i.e. `<1%`, `<0.1%` or
+ * `<$0.01`), since `0% ↑` would claim a direction the text doesn't show.
  */
 function formatChange(delta: CellDelta, formatters: Formatters): FormattedChange | undefined {
   const { change, percentChange, numFractionDigits } = delta;
   if (isEmpty(change) || change === 0) return undefined;
-  const { value: format, factor, oneUnit } = percentChange ? formattersFor("percent", numFractionDigits) : formatters;
+  const {
+    value: format,
+    factor,
+    smallestUnit,
+  } = percentChange ? formattersFor("percent", numFractionDigits) : formatters;
   const text = format.format(Math.abs(change) / factor);
   const isIncrease = change > 0;
   if (text !== format.format(0)) return { text, isIncrease, isLessThan: false };
-  return oneUnit === undefined ? undefined : { text: oneUnit, isIncrease, isLessThan: true };
+  return { text: smallestUnit, isIncrease, isLessThan: true };
 }
 
 /** `isLessThan` shows `text` as an upper bound, i.e. `<1%`. */

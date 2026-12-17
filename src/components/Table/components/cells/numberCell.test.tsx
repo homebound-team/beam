@@ -235,8 +235,8 @@ describe("priceCell", () => {
     expect(cell(r, 1, 0)).toHaveTextContent(/^\$4,000\.000\.3% increase$/);
   });
 
-  it("shows a whole-number change that rounds to zero as less than one", async () => {
-    // Given 0.3% and -0.4% changes shown as whole percents, i.e. a small change on a large cost
+  it("shows a percent change that rounds to zero as less than the smallest step", async () => {
+    // Given 0.3% and -0.4% changes shown as whole percents, and a 0.04% change shown to one decimal place
     const columns: GridColumn<Row>[] = [
       {
         header: "Up",
@@ -246,38 +246,38 @@ describe("priceCell", () => {
         header: "Down",
         data: () => priceCell(1000, { delta: { change: -0.4, percentChange: true, increaseIsGood: true } }),
       },
-    ];
-    // When rendered
-    const r = await render(<GridTable columns={columns} rows={amountRows} />);
-    // Then each shows as under 1%, keeping its direction
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00<less than 1% increase$/);
-    expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
-    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00<less than 1% decrease$/);
-    expect(cell(r, 1, 1).querySelector("[data-icon=arrowDown]")).not.toBeNull();
-    // And screen readers hear "less than" rather than the "<"
-    expect(r.getAllByText("less than")).toHaveLength(2);
-    expect(cell(r, 1, 0).querySelector("[aria-hidden]")).toHaveTextContent(/^<$/);
-  });
-
-  it("hides a change that rounds to zero with decimal places", async () => {
-    // Given a 0.04% change shown to one decimal place, and a fraction of a cent
-    const columns: GridColumn<Row>[] = [
       {
-        header: "Percent",
+        header: "Decimal",
         data: () =>
           priceCell(1000, {
             delta: { change: 0.04, percentChange: true, numFractionDigits: 1, increaseIsGood: true },
           }),
       },
+    ];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={amountRows} />);
+    // Then the whole percents show as under 1%, keeping their direction
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00<less than 1% increase$/);
+    expect(cell(r, 1, 0).querySelector("[data-icon=arrowUp]")).not.toBeNull();
+    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00<less than 1% decrease$/);
+    expect(cell(r, 1, 1).querySelector("[data-icon=arrowDown]")).not.toBeNull();
+    // And the decimal one shows as under its smallest step
+    expect(cell(r, 1, 2)).toHaveTextContent(/^\$10\.00<less than 0\.1% increase$/);
+    // And screen readers hear "less than" rather than the "<"
+    expect(r.getAllByText("less than")).toHaveLength(3);
+    expect(cell(r, 1, 0).querySelector("[aria-hidden]")).toHaveTextContent(/^<$/);
+  });
+
+  it("shows a price change that rounds to zero as less than a cent", async () => {
+    // Given a fraction of a cent
+    const columns: GridColumn<Row>[] = [
       { header: "Price", data: () => priceCell(1000, { delta: { change: -0.4, increaseIsGood: true } }) },
     ];
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
-    // Then neither shows a delta, rather than a "0.0%" or "$0.00" with an arrow
-    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00$/);
-    expect(cell(r, 1, 1)).toHaveTextContent(/^\$10\.00$/);
-    expect(cell(r, 1, 0).querySelector("svg")).toBeNull();
-    expect(cell(r, 1, 1).querySelector("svg")).toBeNull();
+    // Then it shows as under a cent, rather than "$0.00" with an arrow
+    expect(cell(r, 1, 0)).toHaveTextContent(/^\$10\.00<less than \$0\.01 decrease$/);
+    expect(cell(r, 1, 0).querySelector("[data-icon=arrowDown]")).not.toBeNull();
   });
 
   it("shows a signed change as the value with displayDirection", async () => {
@@ -355,7 +355,7 @@ describe("percentCell", () => {
     expect(cell(r, 1, 0)).toHaveTextContent(/^12\.5%0\.3% increase$/);
   });
 
-  it("shows a whole-percent delta that rounds to zero as less than one", async () => {
+  it("shows a percent delta that rounds to zero as less than the smallest step", async () => {
     // Given a whole-percent column with a 0.3 point increase, and one with a decimal place and a 0.04 point increase
     const columns: GridColumn<Row>[] = [
       { header: "Whole", data: () => percentCell(25, { delta: { change: 0.3, increaseIsGood: true } }) },
@@ -366,10 +366,9 @@ describe("percentCell", () => {
     ];
     // When rendered
     const r = await render(<GridTable columns={columns} rows={amountRows} />);
-    // Then the whole percent shows as under 1%, in the cell's own units
+    // Then each shows as under its smallest step, in the cell's own units
     expect(cell(r, 1, 0)).toHaveTextContent(/^25%<less than 1% increase$/);
-    // And the decimal one hides it, since it rounds to 0.0%
-    expect(cell(r, 1, 1)).toHaveTextContent(/^12\.5%$/);
+    expect(cell(r, 1, 1)).toHaveTextContent(/^12\.5%<less than 0\.1% increase$/);
   });
 
   it("shows a plus on positive percents with displayDirection", () => {
