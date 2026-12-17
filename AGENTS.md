@@ -39,7 +39,7 @@ File order and placement for `*.tsx` component modules: **[`docs/components.md`]
 
 ## Deprecated components
 
-- **`DeprecatedChip`, `DeprecatedChips`, `DeprecatedToggleChip`, `DeprecatedToggleChips` (formerly `Chip`, `Chips`, `ToggleChip`, `ToggleChips`):** `@deprecated`. Do not use in new code. Use `Tag` (typically with `variant="secondary"` to replace the default chip, and `onRemove` for removable tags) and `TagGroup` instead.
+- **`DeprecatedChip`, `DeprecatedChips`, `DeprecatedToggleChip`, `DeprecatedToggleChips`, `DeprecatedToggleChipGroup`, `DeprecatedBoundToggleChipGroupField` (formerly `Chip`, `Chips`, `ToggleChip`, `ToggleChips`, `ToggleChipGroup`, `BoundToggleChipGroupField`):** `@deprecated`. Do not use in new code. Use `Tag` (typically with `variant="secondary"` to replace the default chip, and `onRemove` for removable tags) and `TagGroup` instead.
 
 ## Building a page from a Figma frame
 

@@ -15,8 +15,8 @@ import { BoundNumberField } from "src/forms/BoundNumberField";
 import { BoundSelectField } from "src/forms/BoundSelectField";
 import { BoundSwitchField } from "src/forms/BoundSwitchField";
 import { BoundTextField } from "src/forms/BoundTextField";
-import { BoundToggleChipGroupField } from "src/forms/BoundToggleChipGroupField";
 import { BoundTreeSelectField } from "src/forms/BoundTreeSelectField";
+import { DeprecatedBoundToggleChipGroupField } from "src/forms/DeprecatedBoundToggleChipGroupField";
 import { FieldGroup, FormDivider, FormLines } from "src/forms/FormLines";
 import { type AuthorInput, jan1 } from "src/forms/formStateDomain";
 import { StaticField } from "src/forms/StaticField";
@@ -90,7 +90,7 @@ export function FormStateApp() {
           <BoundTreeSelectField field={formState.favoriteGenres} options={genres} />
           <FormDivider />
           <BoundCheckboxGroupField field={formState.favoriteColors} options={colors} />
-          <BoundToggleChipGroupField field={formState.animals} options={animals} />
+          <DeprecatedBoundToggleChipGroupField field={formState.animals} options={animals} />
           <FormDivider />
           <BoundSwitchField field={formState.isAvailable} />
         </FormLines>
