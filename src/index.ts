@@ -4,7 +4,7 @@ export * from "./css/CssReset";
 export type { BeamColor } from "./colors";
 export type { CheckFn, DateMatcher, DateRange, HasIdAndName, Maybe, Optional, PlainDate } from "./types";
 // ./components
-export * from "./components/Chip";
+export * from "./components/DeprecatedChip";
 export * from "./components/Chips";
 export * from "./components/Table/GridTable";
 export * from "./components/ToggleChip";

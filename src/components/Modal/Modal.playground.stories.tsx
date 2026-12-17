@@ -1,7 +1,7 @@
 import type { Meta } from "@storybook/react-vite";
 import { useEffect } from "react";
 import { Button } from "src/components/Button";
-import { Chip } from "src/components/Chip";
+import { DeprecatedChip } from "src/components/DeprecatedChip";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "src/components/Modal/Modal";
 import { OpenModal } from "src/components/Modal/OpenModal";
 import { TestModalContent, VirtualizedTable } from "src/components/Modal/TestModalContent";
@@ -64,7 +64,7 @@ export const OpenModalTest = () => {
         <ModalBody>
           <div css={Css.df.fdc.gap2.$}>
             <p>Body</p>
-            <Chip text="Hover me for tooltip" title="This tooltip should not close the modal when clicked" />
+            <DeprecatedChip text="Hover me for tooltip" title="This tooltip should not close the modal when clicked" />
             <Tooltip title={<div css={Css.p1.$}>Click me — the modal should stay open</div>}>
               <Button label="Hover for Tooltip" onClick={noop} />
             </Tooltip>

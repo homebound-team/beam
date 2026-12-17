@@ -104,7 +104,7 @@ Each gets a `[WIP]` page in `BEAM_27_LIBRARY`, one component per page, with vari
 | `ToggleButton` | None | `[WIP] Toggle Button` |
 | `RadioGroupField`, `StyledRadio` | `Radio Button` in the older Beam Component Library | `[WIP] Radio Group`. The thumbnail layout is not drawn. |
 | `CheckboxGroup` | `Checkbox Group` in the older Beam Component Library | `[WIP] Checkbox Group` |
-| `Chip`, `Chips`, `ToggleChip` | `Chip` frames inside doc pages, no component | `[WIP] Chip`. `ToggleChips` is not drawn. Chips inside table cells are `Tag`s: see Table Cells. |
+| `DeprecatedChip` (formerly `Chip`), `Chips`, `ToggleChip` | `Chip` frames inside doc pages, no component | `DeprecatedChip` is `@deprecated` — use `Tag` instead (typically `variant="secondary"` for the default chip). `ToggleChips` is not drawn. Chips inside table cells are `Tag`s: see Table Cells. |
 | `Tooltip` | Only tooltip variants inside Table Cells | `[WIP] Tooltip`. The arrow and shadow are not drawn. |
 | `Toast`, `Snackbar` | `Toast` on the Grave page | `[WIP] Snackbar`. The expand link and mobile layout are not drawn. |
 | `Pagination` | None | `[WIP] Pagination` |

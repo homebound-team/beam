@@ -37,6 +37,10 @@ Match the existing conventions when adding files:
 
 File order and placement for `*.tsx` component modules: **[`docs/components.md`](docs/components.md)**.
 
+## Deprecated components
+
+- **`DeprecatedChip` (formerly `Chip`):** `@deprecated`. Do not use in new code. Use `Tag` instead (typically with `variant="secondary"` to replace the default chip).
+
 ## Building a page from a Figma frame
 
 Read [`docs/composition.md`](docs/composition.md) first. It has the procedure and the rules, and points to [`docs/figma-mapping.md`](docs/figma-mapping.md) (Figma component to Beam component and prop) and [`docs/composition-examples.md`](docs/composition-examples.md) (two finished pages).

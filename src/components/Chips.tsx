@@ -1,20 +1,20 @@
-import { Chip } from "src/components/Chip";
+import { DeprecatedChip } from "src/components/DeprecatedChip";
 import { usePresentationContext } from "src/components/PresentationContext";
 import { Css, type Margin, type Only, type Xss } from "src/Css";
 
 type ChipsXss = Xss<Margin>;
 
-export interface ChipValue {
+export type ChipValue = {
   text: string;
   title: string;
-}
+};
 
-export interface ChipsProps<X> {
+export type ChipsProps<X> = {
   values: string[] | ChipValue[];
   xss?: X;
   compact?: boolean;
   wrap?: boolean;
-}
+};
 
 /** Renders a list of `Chip`s, with wrapping & appropriate margin between each `Chip`. */
 export function Chips<X extends Only<ChipsXss, X>>(props: ChipsProps<X>) {
@@ -30,7 +30,7 @@ export function Chips<X extends Only<ChipsXss, X>>(props: ChipsProps<X>) {
     >
       {values.map((value, i) => {
         const { text, title } = (value.hasOwnProperty("text") ? value : { text: value }) as ChipValue;
-        return <Chip key={i} text={text} title={title} compact={compact} />;
+        return <DeprecatedChip key={i} text={text} title={title} compact={compact} />;
       })}
     </div>
   );

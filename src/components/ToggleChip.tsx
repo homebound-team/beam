@@ -1,19 +1,19 @@
+import { chipBaseStyles } from "src/components/DeprecatedChip";
 import { Icon, type IconKey } from "src/components/Icon";
 import { usePresentationContext } from "src/components/PresentationContext";
 import { Css, type Margin, type Only, Palette, type Xss } from "src/Css";
 import { useHover } from "src/hooks/useHover";
 import { useTestIds } from "src/utils/useTestIds";
-import { chipBaseStyles } from "./Chip";
 
 type ToggleChipXss = Xss<Margin>;
 
-export interface ToggleChipProps<X> {
+export type ToggleChipProps<X> = {
   text: string;
   onClick: () => void;
   xss?: X;
   disabled?: boolean;
   icon?: IconKey;
-}
+};
 
 export function ToggleChip<X extends Only<ToggleChipXss, X>>(props: ToggleChipProps<X>) {
   const { text, onClick, xss = {}, disabled = false, icon } = props;

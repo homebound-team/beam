@@ -2,7 +2,7 @@ import { camelCase } from "change-case";
 import { type JSX, type Key, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { mergeProps, useButton, useFocus, useOverlayPosition, useSelect } from "react-aria";
 import { Item, Section, useListData, useSelectState } from "react-stately";
-import { chipBaseStyles } from "src/components/Chip";
+import { chipBaseStyles } from "src/components/DeprecatedChip";
 import { Icon } from "src/components/Icon";
 import { Popover } from "src/components/internal/Popover";
 import { Label } from "src/components/Label";
