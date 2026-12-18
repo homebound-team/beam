@@ -167,6 +167,11 @@ export type GridTableProps<R extends Kinded, X> = {
   columns: GridColumn<R>[];
   /** The rows of data (including any header/footer rows), to be rendered by the column definitions. */
   rows: GridDataRow<R>[];
+  /**
+   * Every selectable data row ID for the current query, including rows not yet loaded, so a header select-all covers them.
+   * Only include the flat list's main data kind; see "Select all across pages" in `GridTableLayoutActions.mdx`.
+   */
+  allRowIds?: string[];
   /** Optional row-kind-level styling. */
   rowStyles?: RowStyles<R>;
   /**
@@ -281,6 +286,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
     as = "div",
     columns: _columns,
     rows,
+    allRowIds,
     style: maybeStyle = defaults.style,
     rowStyles,
     stickyHeader = defaults.stickyHeader,
@@ -375,6 +381,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
   useEffect(() => {
     // Use runInAction so mobx delays any reactions until all the mutations happen
     runInAction(() => {
+      tableState.setAllRowIds(allRowIds);
       tableState.setRows(rows);
       tableState.setColumns(columnsWithIds, visibleColumnsStorageKey);
       tableState.setSearch(filter);
@@ -383,7 +390,17 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
       tableState.activeCellId = activeCellId;
     });
     tableStateSyncedFromPropsRef.current = true;
-  }, [tableState, rows, columnsWithIds, visibleColumnsStorageKey, activeRowId, activeCellId, filter, csvPrefixRows]);
+  }, [
+    tableState,
+    rows,
+    allRowIds,
+    columnsWithIds,
+    visibleColumnsStorageKey,
+    activeRowId,
+    activeCellId,
+    filter,
+    csvPrefixRows,
+  ]);
 
   const columns: GridColumnWithId<R>[] = useComputed(() => {
     return tableState.visibleColumns as GridColumnWithId<R>[];

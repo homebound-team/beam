@@ -1,5 +1,6 @@
 import type { Meta } from "@storybook/react-vite";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { action } from "storybook/actions";
 import { Button } from "src/components/Button";
 import { checkboxFilter } from "src/components/Filters/CheckboxFilter";
 import { multiFilter } from "src/components/Filters/MultiFilter";
@@ -105,6 +106,57 @@ export function WithInfiniteScroll() {
             },
           },
         }}
+      />
+    </TestProjectLayout>
+  );
+}
+
+/**
+ * A flat, lazy-loaded table with `allRowIds`, so a header select-all covers rows that aren't loaded yet.
+ *
+ * Select all, then load more rows and the new ones are selected too. Deselecting a loaded row leaves it out of the count.
+ * Filtering by status changes `allRowIds`, but the selection stays fixed: the selected rows it hides move to the kept group.
+ */
+export function SelectAllAcrossPages() {
+  const [loadedCount, setLoadedCount] = useState(50);
+  const filterDefs = useMemo(
+    () => ({
+      status: multiFilter({
+        options: [
+          { label: "Active", value: "active" },
+          { label: "Inactive", value: "inactive" },
+        ],
+        getOptionLabel: (cs) => cs.label,
+        getOptionValue: (cs) => cs.value,
+        label: "Status",
+      }),
+    }),
+    [],
+  );
+  const layoutState = useGridTableLayoutState({ filter: { filterDefs, storageKey: "select-all-across-pages" } });
+  const { filter } = layoutState;
+  const dataset = useMemo(() => createSelectAllRows(200), []);
+  const matches = useMemo(
+    () => dataset.filter((row) => !filter.status?.length || filter.status.includes(row.data.status)),
+    [dataset, filter.status],
+  );
+  const allRowIds = useMemo(() => matches.map((row) => row.id), [matches]);
+  const rows = useMemo(() => [simpleHeader, ...matches.slice(0, loadedCount)], [matches, loadedCount]);
+  const columns = useMemo(() => getColumns(), []);
+  const infiniteScroll = useMemo(() => ({ onEndReached: () => setLoadedCount((count) => count + 50) }), []);
+
+  return (
+    <TestProjectLayout>
+      <PageHeader title="Select all across pages" />
+      <GridTableLayoutComponent
+        layoutState={layoutState}
+        allRowIds={allRowIds}
+        bulkCta={{
+          label: "Assign",
+          onClick: (selectedRows, selectedRowIds) =>
+            action("Assign")({ loadedRows: selectedRows.length, selectedRowIds }),
+        }}
+        tableProps={{ as: "virtual", rows, columns, infiniteScroll }}
       />
     </TestProjectLayout>
   );
@@ -317,6 +369,19 @@ function getFilterDefs() {
       label: "Needs Revision",
     }),
   };
+}
+
+function createSelectAllRows(count: number) {
+  return zeroTo(count).map((i) => ({
+    kind: "data" as const,
+    id: String(i + 1),
+    data: {
+      name: `row ${i + 1}`,
+      value: i + 1,
+      status: i % 3 === 0 ? "active" : "inactive",
+      priority: (i % 3) + 1,
+    },
+  }));
 }
 
 function getColumns() {

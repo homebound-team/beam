@@ -9,14 +9,14 @@ import { Css } from "src/Css";
 import { useComputed } from "src/hooks/useComputed";
 import { pluralize } from "src/utils/helpers";
 
-interface KeptGroupRowProps {
+type KeptGroupRowProps = {
   as: RenderAs;
   columnSizes: string[];
   style: GridStyle;
   row: GridDataRow<any>;
   colSpan: number;
   isLastBodyRow: boolean;
-}
+};
 
 /**
  * Renders the synthetic group row for kept rows.
@@ -25,12 +25,17 @@ interface KeptGroupRowProps {
  * table results because a client-side search or server-side filter removed
  * them from the active dataset. We keep these rows selected and grouped so
  * users can still review or unselect them before taking bulk actions.
+ *
+ * Selected rows that aren't loaded, but were hidden by a filter (see `allRowIds`), are counted here too, but can't be expanded.
  */
 export function KeptGroupRow(props: KeptGroupRowProps) {
   const { as, columnSizes, style, row, colSpan, isLastBodyRow } = props;
   const CellTag = as === "table" ? "td" : "div";
   const { tableState } = useContext(TableStateContext);
-  const numHiddenSelectedRows: number = useComputed(() => tableState.keptRows.length, [tableState]);
+  const numKeptRows: number = useComputed(() => tableState.keptRows.length, [tableState]);
+  const numHiddenUnloaded: number = useComputed(() => tableState.hiddenUnloadedSelectedCount, [tableState]);
+  const numHiddenSelectedRows = numKeptRows + numHiddenUnloaded;
+  const unloadedSuffix = numKeptRows > 0 && numHiddenUnloaded > 0 ? ` (${numHiddenUnloaded} not loaded)` : "";
 
   return (
     <CellTag
@@ -47,13 +52,11 @@ export function KeptGroupRow(props: KeptGroupRowProps) {
     >
       <div css={Css.df.aic.gapPx(12).$}>
         {/* Mimic the collapse column styles to make sure it lines up as expected */}
-        <div css={Css.wPx(38).df.jcc.$}>
-          <CollapseToggle row={row} compact />
-        </div>
+        <div css={Css.wPx(38).df.jcc.$}>{numKeptRows > 0 && <CollapseToggle row={row} compact />}</div>
 
         <div css={Css.df.aic.gap1.$}>
           <Icon icon="infoCircle" inc={2} />
-          {`${numHiddenSelectedRows} selected ${pluralize(numHiddenSelectedRows, "row")} hidden due to filters`}
+          {`${numHiddenSelectedRows} selected ${pluralize(numHiddenSelectedRows, "row")} hidden due to filters${unloadedSuffix}`}
         </div>
       </div>
     </CellTag>

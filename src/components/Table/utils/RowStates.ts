@@ -35,6 +35,12 @@ export class RowStates<R extends Kinded> {
     return [...this.map.values()];
   }
 
+  /** Whether `id` has a live `RowState` (loaded or soft-removed as a kept row, not hard-removed). */
+  hasActive(id: string): boolean {
+    const rs = this.map.get(id);
+    return !!rs && rs.removed !== "hard";
+  }
+
   /** Returns the `RowState` for the given `id`. We should probably require `kind`. */
   get(id: string): RowState<R> {
     const rs = this.map.get(id);
@@ -72,9 +78,14 @@ export class RowStates<R extends Kinded> {
         state = new RowState(states, parent, row);
         map.set(key, state);
       } else {
+        const wasHardRemoved = state.removed === "hard";
         state.parent = parent;
         state.row = row;
         state.removed = false;
+        // A row that left `props.rows` while unselected stays in `map` as hard-removed, so re-apply select-all when it returns
+        if (wasHardRemoved && states.table.isSelectAllIncluded(row.id) && row.selectable !== false) {
+          state.selected = true;
+        }
         maybeKept.delete(state);
       }
       state.children = row.children?.map((child) => addRowAndChildren(state, child));
