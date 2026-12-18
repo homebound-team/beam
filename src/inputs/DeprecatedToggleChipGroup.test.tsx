@@ -1,7 +1,7 @@
 import { render } from "@homebound/rtl-utils";
-import { ToggleChipGroup } from "src/inputs/ToggleChipGroup";
+import { DeprecatedToggleChipGroup } from "src/inputs/DeprecatedToggleChipGroup";
 
-describe("ToggleGroupChip", () => {
+describe("DeprecatedToggleChipGroup", () => {
   it("adds test ids", async () => {
     const options = [
       { label: "Bahamas", value: "m:1" },
@@ -9,7 +9,13 @@ describe("ToggleGroupChip", () => {
       { label: "Northern California", value: "m:3" },
     ];
     const r = await render(
-      <ToggleChipGroup label="Market" options={options} values={["m:2"]} onChange={() => {}} data-testid="market" />,
+      <DeprecatedToggleChipGroup
+        label="Market"
+        options={options}
+        values={["m:2"]}
+        onChange={() => {}}
+        data-testid="market"
+      />,
     );
     expect(r.market_m1).toHaveAttribute("data-selected", "false");
     expect(r.market_m2).toHaveAttribute("data-selected", "true");
@@ -17,7 +23,7 @@ describe("ToggleGroupChip", () => {
 
   it("shows tooltip via an info icon beside the label", async () => {
     const r = await render(
-      <ToggleChipGroup
+      <DeprecatedToggleChipGroup
         label="Market"
         tooltip="What this field is for"
         options={[{ label: "Bahamas", value: "m:1" }]}
@@ -36,7 +42,13 @@ describe("ToggleGroupChip", () => {
       { label: "Northern California", value: "m:3", disabled: "No data" },
     ];
     const r = await render(
-      <ToggleChipGroup label="Market" options={options} values={["m:2"]} onChange={() => {}} data-testid="market" />,
+      <DeprecatedToggleChipGroup
+        label="Market"
+        options={options}
+        values={["m:2"]}
+        onChange={() => {}}
+        data-testid="market"
+      />,
     );
 
     expect(r.market_m2).toHaveAttribute("data-disabled", "true");
@@ -52,7 +64,7 @@ describe("ToggleGroupChip", () => {
       { label: "Northern California", value: "m:3" },
     ];
     const r = await render(
-      <ToggleChipGroup
+      <DeprecatedToggleChipGroup
         label="Market"
         options={options}
         values={["m:2"]}

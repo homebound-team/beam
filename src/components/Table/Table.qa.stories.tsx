@@ -3,7 +3,7 @@ import type { Meta } from "@storybook/react-vite";
 import { camelCase } from "change-case";
 import { type ReactNode, useMemo, useState } from "react";
 import { Button } from "src";
-import { Chips } from "src/components/Chips";
+import { DeprecatedChips } from "src/components/DeprecatedChips";
 import { Icon } from "src/components/Icon";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
 import { dateCell } from "src/components/Table/components/cells/dateCell";
@@ -881,7 +881,7 @@ function beamStyleColumns() {
   const tradeCol = column<BeamRow>({
     header: "Trade Categories",
     data: ({ tradeCategories }) => ({
-      content: () => <Chips values={tradeCategories.sort()} />,
+      content: () => <DeprecatedChips values={tradeCategories.sort()} />,
       sortValue: tradeCategories.sort().join(" "),
     }),
   });

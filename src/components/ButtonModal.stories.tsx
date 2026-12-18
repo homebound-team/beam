@@ -2,7 +2,7 @@ import type { Meta } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
 import { Button } from "src/components/Button";
 import { ButtonModal } from "src/components/ButtonModal";
-import { Chip } from "src/components/Chip";
+import { DeprecatedChip } from "src/components/DeprecatedChip";
 import { Css } from "src/Css";
 import { MenuSelectField } from "src/inputs/MenuSelectField/MenuSelectField";
 import { groupByOptions } from "src/inputs/MenuSelectField/storyHelpers";
@@ -61,7 +61,7 @@ export function TriggerAndContentVariants() {
           storybookDefaultOpen
           title={"Modal Title"}
           content={
-            <Chip
+            <DeprecatedChip
               text="Chip text content, hover me"
               title={<p css={Css.tac.$}>Obiligation document must besigned and all templates set to active</p>}
             />

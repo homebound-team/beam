@@ -1,7 +1,7 @@
 import type { Meta } from "@storybook/react-vite";
 import type { JSX } from "react";
 import { Carousel } from "src/components/Carousel";
-import { Chip } from "src/components/Chip";
+import { DeprecatedChip } from "src/components/DeprecatedChip";
 import { Css, Tokens } from "src/Css";
 import { LabeledExamples, withRouter } from "src/utils/sb";
 
@@ -74,7 +74,7 @@ export function Children() {
               <Carousel gap={4}>
                 {["Kohler", "Moen", "Delta", "Grohe", "Hansgrohe", "Brizo", "Pfister", "American Standard"].map(
                   (brand) => (
-                    <Chip key={brand} text={brand} />
+                    <DeprecatedChip key={brand} text={brand} />
                   ),
                 )}
               </Carousel>

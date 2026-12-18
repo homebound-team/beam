@@ -1,7 +1,7 @@
 import type { Meta } from "@storybook/react-vite";
 import type { AccordionProps } from "src/components/Accordion";
 import { AccordionList } from "src/components/AccordionList";
-import { Chip } from "src/components/Chip";
+import { DeprecatedChip } from "src/components/DeprecatedChip";
 import { Css } from "src/Css";
 import { LabeledExamples } from "src/utils/sb";
 
@@ -80,7 +80,7 @@ export function Compact() {
       title: (
         <div css={Css.df.w100.jcsb.aic.$}>
           <span>First accordion title</span>
-          <Chip text="$145.85" type="success" compact />
+          <DeprecatedChip text="$145.85" type="success" compact />
         </div>
       ),
       children: <div>Fisrt accordion description</div>,
@@ -89,7 +89,7 @@ export function Compact() {
       title: (
         <div css={Css.df.w100.jcsb.aic.$}>
           <span>Second accordion title</span>
-          <Chip text="$145.85" type="success" compact />
+          <DeprecatedChip text="$145.85" type="success" compact />
         </div>
       ),
       children: <div>Second accordion description</div>,
@@ -99,7 +99,7 @@ export function Compact() {
       title: (
         <div css={Css.df.w100.jcsb.aic.$}>
           <span>Third accordion title</span>
-          <Chip text="$145.85" type="success" compact />
+          <DeprecatedChip text="$145.85" type="success" compact />
         </div>
       ),
       children: <div>Third accordion description</div>,

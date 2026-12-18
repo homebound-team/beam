@@ -23,6 +23,7 @@ type ToggleChipItemProps = {
   readonly?: boolean;
 };
 
+/** @deprecated Do not use in new code. */
 export type ToggleChipGroupProps = {
   label: string;
   /** Adds tooltip for the field, shown via an info icon beside the label. */
@@ -35,7 +36,8 @@ export type ToggleChipGroupProps = {
   xss?: ToggleChipXss;
 } & Pick<PresentationFieldProps, "labelStyle">;
 
-export function ToggleChipGroup(props: ToggleChipGroupProps) {
+/** @deprecated Do not use in new code. */
+export function DeprecatedToggleChipGroup(props: ToggleChipGroupProps) {
   const { fieldProps } = usePresentationContext();
   const { labelLeftFieldWidth = "50%" } = fieldProps ?? {};
   const {

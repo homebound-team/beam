@@ -2,9 +2,9 @@ import type { JSX } from "react";
 import { BaseFilter } from "src/components/Filters/BaseFilter";
 import { resolveOptionSelectedFilterLabel } from "src/components/Filters/selectedFilterLabelUtils";
 import type { Filter, SelectedFilterLabelValue } from "src/components/Filters/types";
+import { DeprecatedToggleChipGroup } from "src/inputs/DeprecatedToggleChipGroup";
 import { disabledOptionToKeyedTuple } from "src/inputs/internal/selectFieldHelpers";
 import { MenuMultiSelectField, type MenuMultiSelectFieldProps } from "src/inputs/MenuSelectField/MenuMultiSelectField";
-import { ToggleChipGroup } from "src/inputs/ToggleChipGroup";
 import type { Value } from "src/inputs/Value";
 import { defaultTestId } from "src/utils/defaultTestId";
 import type { TestIds } from "src/utils/useTestIds";
@@ -48,7 +48,7 @@ class MultiFilter<O, V extends Value> extends BaseFilter<V[], MultiFilterProps<O
       const disabledOptionsWithReasons = Object.fromEntries(disabledOptions?.map(disabledOptionToKeyedTuple) ?? []);
       const disabledKeys = Object.keys(disabledOptionsWithReasons);
       return (
-        <ToggleChipGroup
+        <DeprecatedToggleChipGroup
           label={this.label}
           options={this.props.options.map((option: O) => {
             const optionValue = getOptionValue(option);

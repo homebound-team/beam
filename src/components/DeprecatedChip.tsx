@@ -5,8 +5,10 @@ import { maybeTooltip } from "src/components/Tooltip";
 import { Css, type Margin, type Only, type Properties, type Xss } from "src/Css";
 import { useTestIds } from "src/utils/useTestIds";
 
+/** @deprecated Use `Tag` instead (typically with `variant="secondary"` to replace the default chip). */
 export type ChipType = "caution" | "warning" | "success" | "light" | "dark" | "neutral" | "darkMode" | "info";
 
+/** @deprecated Use `Tag` instead (typically with `variant="secondary"` to replace the default chip). */
 // exporting for using in type prop as constant - this could be moved and become a global list for colors
 export const ChipTypes: Record<ChipType, ChipType> = {
   caution: "caution",
@@ -19,6 +21,7 @@ export const ChipTypes: Record<ChipType, ChipType> = {
   info: "info",
 };
 
+/** @deprecated Use `Tag` instead (typically with `variant="secondary"` to replace the default chip). */
 export type ChipProps<X> = {
   text: ReactNode;
   title?: ReactNode;
@@ -29,8 +32,12 @@ export type ChipProps<X> = {
   icon?: IconKey;
 };
 
-/** Kinda like a chip, but read-only, so no `onClick` or `hover`. */
-export function Chip<X extends Only<Xss<Margin | "color" | "backgroundColor">, X>>(props: ChipProps<X>) {
+/**
+ * Kinda like a chip, but read-only, so no `onClick` or `hover`.
+ *
+ * @deprecated Use `Tag` instead (typically with `variant="secondary"` to replace the default chip).
+ */
+export function DeprecatedChip<X extends Only<Xss<Margin | "color" | "backgroundColor">, X>>(props: ChipProps<X>) {
   const { fieldProps } = usePresentationContext();
   const { text, title, xss = {}, compact = fieldProps?.compact, icon, type = ChipTypes.neutral } = props;
   const tid = useTestIds(props, "chip");

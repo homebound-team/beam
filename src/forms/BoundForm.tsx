@@ -2,6 +2,10 @@ import type { FieldState, ObjectState } from "@homebound/form-state";
 import { type ReactNode, useCallback, useMemo } from "react";
 import { LoadingSkeleton } from "src/components/LoadingSkeleton";
 import { Css, type Only, type Properties } from "src/Css";
+import {
+  type BoundToggleChipGroupFieldProps,
+  DeprecatedBoundToggleChipGroupField,
+} from "src/forms/DeprecatedBoundToggleChipGroupField";
 import { useComputed } from "src/hooks/useComputed";
 import type { Value } from "src/inputs/Value";
 import type { TextFieldXss } from "src/interfaces";
@@ -29,7 +33,6 @@ import { BoundSelectField, type BoundSelectFieldProps } from "./BoundSelectField
 import { BoundSwitchField, type BoundSwitchFieldProps } from "./BoundSwitchField";
 import { BoundTextAreaField, type BoundTextAreaFieldProps } from "./BoundTextAreaField";
 import { BoundTextField, type BoundTextFieldProps } from "./BoundTextField";
-import { BoundToggleChipGroupField, type BoundToggleChipGroupFieldProps } from "./BoundToggleChipGroupField";
 import { BoundTreeSelectField, type BoundTreeSelectFieldProps } from "./BoundTreeSelectField";
 import { FormLines } from "./FormLines";
 
@@ -299,7 +302,7 @@ export function boundSwitchField(props?: Omit<BoundSwitchFieldProps, KeysToOmit>
 
 export function boundToggleChipGroupField(props: Omit<BoundToggleChipGroupFieldProps, KeysToOmit>) {
   return (field: FieldState<any>): BoundFieldInputFnReturn => ({
-    component: <BoundToggleChipGroupField field={field} {...props} />,
+    component: <DeprecatedBoundToggleChipGroupField field={field} {...props} />,
     minWidth: "100%",
   });
 }

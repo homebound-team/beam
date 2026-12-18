@@ -1,6 +1,6 @@
 import type { Key as AriaKey } from "@react-types/shared";
 import type { ListState } from "react-stately";
-import { ToggleChip } from "src/components/ToggleChip";
+import { DeprecatedToggleChip } from "src/components/DeprecatedToggleChip";
 import { Css } from "src/Css";
 
 type ListBoxToggleChipProps<O, V extends AriaKey> = {
@@ -16,7 +16,7 @@ export function ListBoxToggleChip<O, V extends AriaKey>(props: ListBoxToggleChip
   const { state, option, getOptionLabel, getOptionValue, disabled = false } = props;
   return (
     <li css={Css.mr1.mb1.$}>
-      <ToggleChip
+      <DeprecatedToggleChip
         text={getOptionLabel(option)}
         onClick={() => {
           state.selectionManager.toggleSelection(String(getOptionValue(option)));
