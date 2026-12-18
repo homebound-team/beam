@@ -73,7 +73,11 @@ export function liftRowGroup(rows: HTMLElement[], clientY: number): RowDragPrevi
   };
 }
 
-/** Top and bottom viewport edges of each registered row, leaving out `skipIds`. */
+/**
+ * Top and bottom viewport edges of each registered row, leaving out `skipIds`.
+ *
+ * This is the "First" step of FLIP: the positions to animate from. See `flipRows`.
+ */
 export function snapshotRowRects(
   elements: ReadonlyMap<string, HTMLElement>,
   skipIds: ReadonlySet<string>,
@@ -87,7 +91,14 @@ export function snapshotRowRects(
   return rects;
 }
 
-/** Slides each registered row from its `before` position to where it sits now. */
+/**
+ * Slides each registered row from its `before` position to where it sits now.
+ *
+ * FLIP (First, Last, Invert, Play) animates a layout change without animating layout. Each row's new position is
+ * measured ("Last"), then the row is shifted back with `transform: translateY` to its old spot ("Invert"), and the
+ * transform is cleared with a transition ("Play"). We avoid animating `top` and `height`, which relayout the table on
+ * every frame. `transform` runs on the compositor, so the slide stays smooth. See https://aerotwist.com/blog/flip-your-animations/
+ */
 export function flipRows(elements: ReadonlyMap<string, HTMLElement>, before: ReadonlyMap<string, RowRect>): void {
   // Read every rect before writing any style, so the layout is measured once rather than once per row.
   const moves: { el: HTMLElement; dy: number }[] = [];
