@@ -18,8 +18,7 @@ import { type GridTableApi, GridTableApiImpl } from "src/components/Table/GridTa
 import { useColumnResizeHandlers } from "src/components/Table/hooks/useColumnResizeHandlers";
 import { useScrollStorage } from "src/components/Table/hooks/useScrollStorage";
 import { useSetupColumnSizes } from "src/components/Table/hooks/useSetupColumnSizes";
-import { useRowDrag } from "src/components/Table/rowDrag/RowDragState";
-import type { RowDropEvent } from "src/components/Table/rowDrag/rowDrop";
+import { type GridTableDragAndDrop, isDraggableRow, useRowDrag } from "src/components/Table/rowDrag/RowDragState";
 import {
   defaultStyle,
   type GridStyle,
@@ -41,6 +40,7 @@ import type {
 } from "src/components/Table/types";
 import {
   assignDefaultColumnIds,
+  dragControlPx,
   isContentColumn,
   withColumnGutters,
   withRowActionsWidth,
@@ -240,11 +240,11 @@ export type GridTableProps<R extends Kinded, X> = {
    */
   csvPrefixRows?: string[][];
   /**
-   * Called after a row drag commits with the moved `row`, the flat `order`, and rebuilt `rows`.
+   * Enables row drag-and-drop reordering.
    * The new order is shown optimistically until `rows` updates (or a returned promise rejects).
    * Drags are disabled while the table is searched (`filter`), sorted client-side, or has pinned rows.
    */
-  onRowDrop?: (event: RowDropEvent<R>) => void | Promise<unknown>;
+  dragAndDrop?: GridTableDragAndDrop<R>;
   /** Disable column resizing functionality. Defaults to false. */
   disableColumnResizing?: boolean;
   /** Injects fixed left/right gutter columns. Skipped when an ancestor already applies the inset. */
@@ -300,7 +300,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
     visibleColumnsStorageKey,
     infiniteScroll,
     onRowSelect,
-    onRowDrop,
+    dragAndDrop,
     csvPrefixRows,
     disableColumnResizing = false,
     columnGutter = false,
@@ -383,7 +383,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
   }, [tableState]);
 
   const layoutColumns = useComputed(() => tableState.layoutColumns, [tableState]);
-  const controlWidthPx = useComputed(() => tableState.controlWidthPx, [tableState]);
+  const controlWidthPx = useComputed(() => tableState.controlWidthPx, [tableState]) + (dragAndDrop ? dragControlPx : 0);
 
   // Calculate which columns should be striped, if any.
   const stripedColumnIds = useMemo(
@@ -428,6 +428,10 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
     setResizedWidth,
     setResizedWidths,
   );
+
+  const hasDragAndDrop = !!dragAndDrop;
+  const canDrag = dragAndDrop?.canDrag;
+  const canDropInto = dragAndDrop?.canDropInto;
 
   // Flatten, hide-if-filtered, hide-if-collapsed, and component-ize the sorted rows.
   const [tableHeadRows, visibleDataRows, keptSelectedRows, pinnedRows, tooManyClientSideRows]: [
@@ -495,6 +499,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
           disableColumnResizing,
           calculatePreviewWidth,
           stripedColumnIds,
+          isDraggable: hasDragAndDrop && isDraggableRow(rs.row, canDrag, rs.parent?.row, canDropInto),
         }}
       />
     );
@@ -621,6 +626,9 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
     filterMaxRows,
     cardHeight,
     cardImageFit,
+    hasDragAndDrop,
+    canDrag,
+    canDropInto,
   ]);
 
   // Push back to the caller a way to ask us where a row is.
@@ -668,7 +676,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
   // just trust the GridTable impl that, at runtime, `as=virtual` will (other than being virtualized)
   // behave semantically the same as `as=div` did for its tests.
   const _as = as === "virtual" && runningInJest ? "div" : as;
-  const rowDrag = useRowDrag(tableState, onRowDrop);
+  const rowDrag = useRowDrag(tableState, dragAndDrop);
   const rowStateContext = useMemo(
     () => ({ tableState: tableState, tableContainerRef, rowDrag }),
     [tableState, tableContainerRef, rowDrag],

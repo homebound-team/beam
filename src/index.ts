@@ -8,6 +8,7 @@ export * from "./components/DeprecatedChip";
 export * from "./components/DeprecatedChips";
 export * from "./components/Table/GridTable";
 export type { DroppedRow, RowDropEvent } from "./components/Table/rowDrag/rowDrop";
+export type { GridTableDragAndDrop } from "./components/Table/rowDrag/RowDragState";
 export * from "./components/DeprecatedToggleChip";
 export * from "./components/DeprecatedToggleChips";
 export * from "./css/CssReset";

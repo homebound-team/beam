@@ -78,14 +78,27 @@ describe("rowDrop", () => {
     ]);
   });
 
-  it("refuses a group marked droppable false", () => {
+  it("refuses a group when canDropInto returns false", () => {
     // Given a group that rejects drops
     const rows = tree();
-    rows[2] = { ...group("g2", [{ id: "c", name: "C" }]), droppable: false };
     // When a row targets a child of that group
-    const event = rowsAfterDrop(rows, "a", { overId: "c", place: "before" });
+    const event = rowsAfterDrop(rows, "a", { overId: "c", place: "before" }, (row) => row.id !== "g2");
     // Then the drop is ignored
     expect(event).toBeUndefined();
+  });
+
+  it("refuses dragging a child out of or within a group when canDropInto returns false", () => {
+    // Given a group locked by canDropInto
+    const rows = tree();
+    const canDropInto = (row: { id: string }) => row.id !== "g1";
+    // When its child tries to reorder with a sibling, move into another group, or query legal slots
+    const within = rowsAfterDrop(rows, "a", { overId: "b", place: "after" }, canDropInto);
+    const out = rowsAfterDrop(rows, "a", { overId: "c", place: "before" }, canDropInto);
+    const slots = dropSlots(rows, "a", new Set(), canDropInto);
+    // Then both drops are ignored and no slots are offered
+    expect(within).toBeUndefined();
+    expect(out).toBeUndefined();
+    expect(slots).toEqual([]);
   });
 
   it("leaves the tree unchanged when the row would not move", () => {
@@ -127,9 +140,8 @@ describe("rowDrop", () => {
     it("offers slots that skip a refusing group and duplicate neighbor slots, including home", () => {
       // Given a refusing group between an accepting group and an empty one
       const rows = tree();
-      rows[2] = { ...group("g2", [{ id: "c", name: "C" }]), droppable: false };
       // When the slots for the first row are listed
-      const slots = dropSlots(rows, "a");
+      const slots = dropSlots(rows, "a", undefined, (row) => row.id !== "g2");
       // Then the home slot is included, while the duplicate neighbor and the refusing group are absent
       expect(slots).toEqual([
         { overId: "a", place: "before" },

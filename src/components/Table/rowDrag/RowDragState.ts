@@ -1,6 +1,7 @@
 import { ObservableMap, runInAction } from "mobx";
 import { useEffect, useMemo } from "react";
 import { flushSync } from "react-dom";
+import type { GridDataRow } from "src/components/Table/components/Row";
 import {
   attachPointerDrag,
   flipRows,
@@ -17,13 +18,43 @@ import {
   rowsAfterDrop,
 } from "src/components/Table/rowDrag/rowDrop";
 import type { Kinded, RenderAs } from "src/components/Table/types";
-import { beamDragHandleColumnId, isRowDraggable } from "src/components/Table/utils/columns";
 import type { RowState } from "src/components/Table/utils/RowState";
 import type { TableState } from "src/components/Table/utils/TableState";
+import { reservedRowKinds } from "src/components/Table/utils/utils";
 import { Css, type Properties, Tokens } from "src/Css";
 import { isPromise } from "src/utils/helpers";
 
-export type OnRowDrop<R extends Kinded> = (event: RowDropEvent<R>) => void | Promise<unknown>;
+/** Configures row drag-and-drop reordering on `GridTable`. */
+export type GridTableDragAndDrop<R extends Kinded> = {
+  /** Called after a row drag commits with the moved `row`, the flat `order`, and rebuilt `rows`. */
+  onDrop: (event: RowDropEvent<R>) => void | Promise<unknown>;
+  /** Whether a row can be dragged. Defaults to `true` for all non-reserved rows. */
+  canDrag?: (row: GridDataRow<R>) => boolean;
+  /**
+   * Whether a group row (a row with `children` defined) accepts drops. Defaults to `true`.
+   *
+   * Returning `false` locks the group in both directions: nothing can be dropped into it, and its direct children cannot
+   * be dragged out or reordered within it.
+   */
+  canDropInto?: (row: GridDataRow<R>) => boolean;
+};
+
+/**
+ * Whether `row` can be dragged.
+ *
+ * Reserved kinds and direct children of a group where `canDropInto` returns `false` cannot be dragged; otherwise
+ * `canDrag` decides and defaults to `true`.
+ */
+export function isDraggableRow<R extends Kinded>(
+  row: GridDataRow<R>,
+  canDrag: ((row: GridDataRow<R>) => boolean) | undefined,
+  parentRow?: GridDataRow<R>,
+  canDropInto?: (row: GridDataRow<R>) => boolean,
+): boolean {
+  if (reservedRowKinds.includes(row.kind)) return false;
+  if (parentRow && canDropInto && !canDropInto(parentRow)) return false;
+  return canDrag ? canDrag(row) : true;
+}
 
 /** What one row draws while a drag is in progress. */
 export type RowDragMark = {
@@ -61,7 +92,7 @@ const defaultGapHeight = 40;
 export class RowDragState<R extends Kinded> {
   /** Marks for rows that draw something during a drag. Each row reads only its own key. */
   readonly marks = new ObservableMap<string, RowDragMark>();
-  private onRowDrop: OnRowDrop<R> | undefined;
+  private config: GridTableDragAndDrop<R> | undefined;
   private readonly table: TableState<R>;
   private readonly elements = new Map<string, HTMLElement>();
   private session: DragSession | undefined = undefined;
@@ -70,14 +101,12 @@ export class RowDragState<R extends Kinded> {
     this.table = table;
   }
 
-  setOnRowDrop(onRowDrop: OnRowDrop<R> | undefined): void {
-    // A drag started with a handler must not outlive it; drop the handler and the drag together.
-    if (!onRowDrop) this.cancel();
-    this.onRowDrop = onRowDrop;
+  setConfig(config: GridTableDragAndDrop<R>): void {
+    this.config = config;
   }
 
   /** Whether a drag can start: the table rows are currently in data order. */
-  get canDrag(): boolean {
+  get canReorder(): boolean {
     return this.disabledReason === undefined;
   }
 
@@ -126,7 +155,7 @@ export class RowDragState<R extends Kinded> {
     const isSpace = event.key === " ";
     const session = this.session;
     if (isSpace && !session) {
-      if (!this.canDrag) return;
+      if (!this.canReorder) return;
       event.preventDefault();
       this.startDragSession(rowId, true);
       return;
@@ -157,7 +186,7 @@ export class RowDragState<R extends Kinded> {
     if (this.session?.viaKeyboard && this.session.activeId === rowId) this.cancel();
   }
 
-  /** Commits the current slot optimistically and notifies `onRowDrop`. Reverts if `onRowDrop` throws or rejects. */
+  /** Commits the current slot optimistically and notifies `onDrop`. Reverts if `onDrop` throws or rejects. */
   commit(): void {
     const session = this.session;
     if (!session) return;
@@ -165,16 +194,16 @@ export class RowDragState<R extends Kinded> {
     const slot = session.slots[session.slotIndex];
     const before = this.measureVisibleRowRects();
     this.endDragSession();
-    const onRowDrop = this.onRowDrop;
-    if (!slot || !onRowDrop) return;
-    const event = rowsAfterDrop(this.table.dataRows, activeId, slot);
+    const config = this.config;
+    if (!slot || !config) return;
+    const event = rowsAfterDrop(this.table.dataRows, activeId, slot, config.canDropInto);
     if (!event) return;
     // Update the table synchronously so the row stays in place while the parent or server settles, and slide rows in the same frame.
     flushSync(() => this.table.applyOptimisticRowOrder(event.order));
     flipRows(this.elements, before);
     let result: void | Promise<unknown>;
     try {
-      result = onRowDrop(event);
+      result = config.onDrop(event);
     } catch (error) {
       this.table.revertOptimisticRowOrder(event.order);
       throw error;
@@ -196,11 +225,15 @@ export class RowDragState<R extends Kinded> {
   }
 
   private startDragSession(rowId: string, viaKeyboard: boolean, clientY?: number): boolean {
-    if (this.session || !this.canDrag) return false;
+    if (this.session || !this.canReorder) return false;
     const visible = this.table.visibleRows;
     const index = visible.findIndex((rs) => rs.row.id === rowId);
-    const dragColumn = this.table.controlColumns.find((column) => column.id === beamDragHandleColumnId);
-    if (index === -1 || !dragColumn || !isRowDraggable(dragColumn, visible[index].row, this.table.api)) return false;
+    if (
+      index === -1 ||
+      !isDraggableRow(visible[index].row, this.config?.canDrag, visible[index].parent?.row, this.config?.canDropInto)
+    ) {
+      return false;
+    }
 
     let end = index;
     while (end + 1 < visible.length && visible[end + 1].level > visible[index].level) end++;
@@ -214,7 +247,7 @@ export class RowDragState<R extends Kinded> {
 
     const draggedRowIds = draggedRows.map((rs) => rs.row.id);
     const lastVisibleOf = lastVisibleDescendants(visible);
-    const slots = dropSlots(this.table.dataRows, rowId, new Set(this.table.collapsedIds));
+    const slots = dropSlots(this.table.dataRows, rowId, new Set(this.table.collapsedIds), this.config?.canDropInto);
     const homeIndex = slots.findIndex((slot) => slot.overId === rowId);
     this.session = {
       activeId: rowId,
@@ -310,16 +343,16 @@ export class RowDragState<R extends Kinded> {
   }
 }
 
-/** Owns one table's `RowDragState`, returning `undefined` while `onRowDrop` is unset so rows skip drag overhead. */
+/** Owns one table's `RowDragState`, returning `undefined` while `dragAndDrop` is unset so rows skip drag overhead. */
 export function useRowDrag<R extends Kinded>(
   tableState: TableState<R>,
-  onRowDrop: OnRowDrop<R> | undefined,
+  config: GridTableDragAndDrop<R> | undefined,
 ): RowDragState<R> | undefined {
-  const hasHandler = !!onRowDrop;
-  const state = useMemo(() => (hasHandler ? new RowDragState(tableState) : undefined), [tableState, hasHandler]);
+  const hasConfig = !!config;
+  const state = useMemo(() => (hasConfig ? new RowDragState(tableState) : undefined), [tableState, hasConfig]);
   useEffect(() => {
-    state?.setOnRowDrop(onRowDrop);
-  }, [state, onRowDrop]);
+    if (state && config) state.setConfig(config);
+  }, [state, config]);
   useEffect(() => () => state?.dispose(), [state]);
   return state;
 }

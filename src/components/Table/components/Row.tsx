@@ -7,7 +7,8 @@ import type { GridRowCompanion } from "src/components/Table/components/Companion
 import { KeptGroupRow } from "src/components/Table/components/KeptGroupRow";
 import type { ResizedWidths } from "src/components/Table/hooks/useColumnResizing";
 import { DropPlaceholder } from "src/components/Table/rowDrag/DropPlaceholder";
-import { rowDragCss } from "src/components/Table/rowDrag/RowDragState";
+import { RowDragHandle } from "src/components/Table/rowDrag/RowDragHandle";
+import { rowDragCss, type RowDragState } from "src/components/Table/rowDrag/RowDragState";
 import {
   type GridStyle,
   hierarchyFirstContentCss,
@@ -27,7 +28,6 @@ import type {
 import { cellCss, type RowDetailsForCellCss } from "src/components/Table/utils/cellCss";
 import {
   beamCollapseColumnId,
-  beamDragHandleColumnId,
   collapseTogglePx,
   dragHandlePx,
   isContentColumn,
@@ -76,6 +76,8 @@ type RowProps<R extends Kinded> = {
   calculatePreviewWidth: (columnId: string, newWidth: number, columnIndex: number) => number;
   /** Column ids that take `columnStriping`. Stable until the visible columns change. */
   stripedColumnIds?: ReadonlySet<string>;
+  /** Whether this row can be dragged (from `dragAndDrop.canDrag` and parent `canDropInto`). Passed as a boolean so rows re-render only when it flips. */
+  isDraggable: boolean;
 };
 
 function maybeApplyFunction<T>(
@@ -107,6 +109,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     disableColumnResizing = true,
     calculatePreviewWidth,
     stripedColumnIds,
+    isDraggable,
     ...others
   } = props;
 
@@ -115,7 +118,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
   const columns = tableState.layoutColumns;
   const controlColumns = tableState.controlColumns;
   const { row, api: rowApi, isActive, isLastKeptRow, level, aiMode } = rs;
-  // Without `onRowDrop`, `rowDrag` is undefined so there are no mark reads and no element refs registered.
+  // Without `dragAndDrop`, `rowDrag` is undefined so there are no mark reads and no element refs registered.
   const dragMark = rowDrag?.marks.get(row.id);
   const registerRowElement = useMemo(() => rowDrag?.elementRef(row.id), [rowDrag, row.id]);
   // Children hoisted with a pinned parent sit in the pinned section too, so they look pinned
@@ -233,6 +236,8 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     disableColumnResizing,
     calculatePreviewWidth,
     tableState,
+    rowDrag,
+    isDraggable,
     isHeader,
     isTotals,
     isExpandableHeader,
@@ -304,6 +309,8 @@ type RowCellRenderProps<R extends Kinded> = Pick<
   | "calculatePreviewWidth"
 > & {
   tableState: TableState<R>;
+  rowDrag: RowDragState<R> | undefined;
+  isDraggable: boolean;
   isHeader: boolean;
   isTotals: boolean;
   isExpandableHeader: boolean;
@@ -312,7 +319,17 @@ type RowCellRenderProps<R extends Kinded> = Pick<
 };
 
 function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: ResolvedCell<R>): ReactNode {
-  const { as, rs, style, cellHighlight, disableColumnResizing, tableState, rowDetailsForCellCss } = props;
+  const {
+    as,
+    rs,
+    style,
+    cellHighlight,
+    disableColumnResizing,
+    tableState,
+    rowDrag,
+    isDraggable,
+    rowDetailsForCellCss,
+  } = props;
   const { isHeader, isTotals, isExpandableHeader, isGroupHeader } = props;
   const { row, api: rowApi, level, isKept: isKeptRow, link: rowLink, hasOnClickFn } = rs;
   const { api, controlColumns, layoutColumns: columns } = tableState;
@@ -349,15 +366,30 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
     minStickyLeftOffset,
   );
 
-  const controlNodes =
-    isFirstContentColumn && controlColumns.length > 0
+  const dragControlNode =
+    isFirstContentColumn && rowDrag
+      ? isDraggable
+        ? [
+            <span
+              key="beamDragHandle"
+              // One line tall, so the control centers on the first line when the label wraps.
+              css={Css.fs0.df.aic.h("1lh").mh0.$}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <RowDragHandle rowId={row.id} />
+            </span>,
+          ]
+        : isTotals || isExpandableHeader || isGroupHeader
+          ? []
+          : // Reserve the handle's width on header and non-draggable rows so chevrons and labels stay aligned.
+            [<span key="beamDragHandle" aria-hidden css={Css.fs0.df.aic.h("1lh").mh0.wPx(dragHandlePx).$} />]
+      : [];
+
+  const controlNodes = [
+    ...dragControlNode,
+    ...(isFirstContentColumn && controlColumns.length > 0
       ? controlColumns.flatMap((controlColumn) => {
           const maybeControl = applyRowFn(controlColumn, row, rowApi, level, isExpanded);
-          if (controlColumn.id === beamDragHandleColumnId && isEmptyContent(maybeControl)) {
-            if (isTotals || isExpandableHeader || isGroupHeader) return [];
-            // Reserve the handle's width on header and non-draggable rows so chevrons and labels stay aligned.
-            return [<span key={controlColumn.id} aria-hidden css={Css.fs0.df.aic.h("1lh").mh0.wPx(dragHandlePx).$} />];
-          }
           if (isEmptyContent(maybeControl)) return [];
           // A row with no children doesn't get a chevron, but we still hold its width so the checkbox lines up.
           if (controlColumn.id === beamCollapseColumnId && !showsCollapseToggle(row, isKeptRow)) {
@@ -389,7 +421,8 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
             </span>,
           ];
         })
-      : [];
+      : []),
+  ];
   // Keep row controls (drag handle, collapse toggle, checkbox) outside a row link so they do not navigate.
   const contentRowLink = controlNodes.length > 0 && wrapAction ? rowLink : undefined;
   const renderedContent = withRowControls(content, controlNodes, alignment, contentRowLink);
@@ -518,8 +551,6 @@ export type GridDataRow<R extends Kinded> = {
   inferSelectedState?: false;
   /** Total children, e.g. when they load lazily; a checked row counts as this many in `getSelectedLeafRowCount`. */
   childrenCount?: number;
-  /** When false, drops into this parent are rejected. Defaults to accepting. */
-  droppable?: boolean;
   /** Image src for the row, to be used for card view */
   imgSrc?: string;
   /** Paints the row with `Tokens.AiFieldBg`. Use `() => boolean` to read MobX without rebuilding `rows`. */

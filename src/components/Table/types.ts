@@ -191,18 +191,6 @@ export type RowActionsColumnDef<R extends Kinded> = {
   };
 
 /**
- * The argument to `dragHandleColumn`: whether each row `kind` can be dragged, static or computed from the row.
- * Kinds that aren't listed default to draggable. Reserved kinds (header, totals, etc.) are never draggable.
- */
-export type DragHandleColumnDef<R extends Kinded> = {
-  [K in R["kind"]]?:
-    | boolean
-    | (DiscriminateUnion<R, "kind", K> extends { data: infer D }
-        ? (data: D, opts: { row: GridRowKind<R, K>; api: GridTableApi<R> }) => boolean
-        : (data: undefined, opts: { row: GridRowKind<R, K>; api: GridTableApi<R> }) => boolean);
-} & Pick<GridColumn<R>, "sticky">;
-
-/**
  * Adds an `id` to `GridColumn`, for use in storage/APIs.
  *
  * Ideally we'd require this on `GridColumn` itself, but that would be

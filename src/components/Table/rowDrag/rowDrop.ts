@@ -9,7 +9,7 @@ export type DroppedRow = {
   parentId: string | undefined;
 };
 
-/** Passed to `GridTable.onRowDrop` when a row drag commits. */
+/** Passed to `GridTable.dragAndDrop.onDrop` when a row drag commits. */
 export type RowDropEvent<R extends Kinded> = {
   /** The row that was moved. */
   row: GridDataRow<R>;
@@ -51,22 +51,24 @@ export function rowsAfterDrop<R extends Kinded>(
   rows: GridDataRow<R>[],
   activeId: string,
   slot: DropSlot,
+  canDropInto?: (row: GridDataRow<R>) => boolean,
 ): RowDropEvent<R> | undefined {
   const roots = toTreeNodes(rows);
   const active = findRowTreeNode(roots, activeId);
   const target = findRowTreeNode(roots, slot.overId);
   if (!active || !target) return undefined;
   if (active.node.id === target.node.id || isDescendant(active.node, target.node.id)) return undefined;
+  if (active.parent && !acceptsDrop(active.parent.row, canDropInto)) return undefined;
 
   let destList: RowTreeNode<R>[];
   let destIndex: number;
   if (slot.place === "into") {
-    if (target.depth + 1 !== active.depth || target.node.row.droppable === false) return undefined;
+    if (target.depth + 1 !== active.depth || !acceptsDrop(target.node.row, canDropInto)) return undefined;
     destList = target.node.children;
     destIndex = 0;
   } else {
     if (target.depth !== active.depth) return undefined;
-    if (target.parent && target.parent.row.droppable === false) return undefined;
+    if (target.parent && !acceptsDrop(target.parent.row, canDropInto)) return undefined;
     destList = target.list;
     destIndex = target.index + (slot.place === "after" ? 1 : 0);
   }
@@ -129,10 +131,11 @@ export function dropSlots<R extends Kinded>(
   rows: GridDataRow<R>[],
   activeId: string,
   collapsedIds: ReadonlySet<string> = new Set(),
+  canDropInto?: (row: GridDataRow<R>) => boolean,
 ): DropSlot[] {
   const roots = toTreeNodes(rows);
   const active = findRowTreeNode(roots, activeId);
-  if (!active) return [];
+  if (!active || (active.parent && !acceptsDrop(active.parent.row, canDropInto))) return [];
   const activeDepth = active.depth;
   const candidates: DropSlot[] = [];
 
@@ -142,7 +145,7 @@ export function dropSlots<R extends Kinded>(
 
   function walk(list: RowTreeNode<R>[], parent: RowTreeNode<R> | undefined, depth: number) {
     if (parent?.id === activeId) return;
-    const parentAccepts = !parent || parent.row.droppable !== false;
+    const parentAccepts = !parent || acceptsDrop(parent.row, canDropInto);
     const canLandAsSibling = depth === activeDepth && parentAccepts;
 
     for (let index = 0; index < list.length; index++) {
@@ -155,7 +158,7 @@ export function dropSlots<R extends Kinded>(
       const isGroup = node.row.children !== undefined;
       if (!isGroup || collapsedIds.has(node.id) || node.id === activeId || depth >= activeDepth) continue;
       if (node.children.length === 0) {
-        if (depth + 1 === activeDepth && node.row.droppable !== false) {
+        if (depth + 1 === activeDepth && acceptsDrop(node.row, canDropInto)) {
           candidates.push({ overId: node.id, place: "into" });
         }
       } else {
@@ -240,6 +243,13 @@ function flattenRowOrder<R extends Kinded>(nodes: RowTreeNode<R>[], parentId: st
     dropped.push(...flattenRowOrder(node.children, node.id));
   }
   return dropped;
+}
+
+function acceptsDrop<R extends Kinded>(
+  row: GridDataRow<R>,
+  canDropInto: ((row: GridDataRow<R>) => boolean) | undefined,
+): boolean {
+  return canDropInto ? canDropInto(row) : true;
 }
 
 function toGridDataRows<R extends Kinded>(nodes: RowTreeNode<R>[]): GridDataRow<R>[] {

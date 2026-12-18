@@ -26,7 +26,6 @@ import {
   collapseColumn,
   column,
   dateColumn,
-  dragHandleColumn,
   fieldColumn,
   groupColumns,
   numericColumn,
@@ -1369,7 +1368,6 @@ function TooltipsExample() {
 }
 
 export const DraggableWithInputColumns = newStory(() => {
-  const dragColumn = dragHandleColumn<Row2>();
   const nameCol = column<Row2>({ header: "Name", data: ({ name }) => name });
   const priceCol = numericColumn<Row2>({
     header: "Price",
@@ -1387,9 +1385,9 @@ export const DraggableWithInputColumns = newStory(() => {
 
   return (
     <GridTable<Row2>
-      columns={[dragColumn, nameCol, priceCol, actionCol]}
+      columns={[nameCol, priceCol, actionCol]}
       rows={rows}
-      onRowDrop={({ rows }) => setRows(rows)}
+      dragAndDrop={{ onDrop: ({ rows }) => setRows(rows) }}
     />
   );
 }, {});

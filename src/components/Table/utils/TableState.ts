@@ -185,7 +185,7 @@ export class TableState<R extends Kinded> {
   }
 
   /**
-   * Reverts a pending optimistic drag order when `onRowDrop` throws or rejects.
+   * Reverts a pending optimistic drag order when `dragAndDrop.onDrop` throws or rejects.
    * Note: if multiple drags happen before `props.rows` updates and the latest fails, this rolls back to `propRows`.
    */
   revertOptimisticRowOrder(order: DroppedRow[]): void {
@@ -225,17 +225,17 @@ export class TableState<R extends Kinded> {
     return this.columnStates.allVisibleColumns("web").map((cs) => cs.column);
   }
 
-  /** Visible columns that take a layout slot. Row control columns (drag handle, select, collapse) are left out. */
+  /** Visible columns that take a layout slot. Row control columns (select, collapse) are left out. */
   get layoutColumns(): GridColumnWithId<R>[] {
     return toLayoutColumns(this.visibleColumns);
   }
 
-  /** Row control columns (drag handle, collapse, select), when visible. Drawn in the first content cell. */
+  /** Row control columns (collapse, select), when visible. Drawn in the first content cell. */
   get controlColumns(): GridColumnWithId<R>[] {
     return rowControlColumns(this.visibleColumns);
   }
 
-  /** Extra width the first content column needs for the in-cell drag handle, chevron, and checkbox. */
+  /** Extra width the first content column needs for the in-cell chevron and checkbox. */
   get controlWidthPx(): number {
     return firstContentControlPx(this.controlColumns);
   }

@@ -20,13 +20,7 @@ import { GridTable } from "src/components/Table/GridTable";
 import { useGridTableApi } from "src/components/Table/GridTableApi";
 import { cardStyle } from "src/components/Table/TableStyles";
 import type { GridColumn } from "src/components/Table/types";
-import {
-  collapseColumn,
-  column,
-  dragHandleColumn,
-  rowActionsColumn,
-  selectColumn,
-} from "src/components/Table/utils/columns";
+import { collapseColumn, column, rowActionsColumn, selectColumn } from "src/components/Table/utils/columns";
 import type { GridRowLookup } from "src/components/Table/utils/GridRowLookup";
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
 import { emptyCell } from "src/components/Table/utils/utils";
@@ -997,7 +991,6 @@ export function ExpandableColumnsWithSetTimeout() {
  * Shows how drag & drop reordering can be implemented with GridTable drag events
  */
 export function DraggableRows() {
-  const dragColumn = dragHandleColumn<Row>();
   const nameColumn: GridColumn<Row> = {
     header: "Name",
     data: ({ name }) => ({ content: <div>{name}</div>, sortValue: name }),
@@ -1020,13 +1013,12 @@ export function DraggableRows() {
 
   // also works with as="table" and as="virtual"
   return (
-    <GridTable columns={[dragColumn, nameColumn, actionColumn]} onRowDrop={({ rows }) => setRows(rows)} rows={rows} />
+    <GridTable columns={[nameColumn, actionColumn]} dragAndDrop={{ onDrop: ({ rows }) => setRows(rows) }} rows={rows} />
   );
 }
 
 /** Drag & drop reordering inside a virtualized (`as="virtual"` / react-virtuoso) table. */
 export function DraggableVirtualRows() {
-  const dragColumn = dragHandleColumn<Row>();
   const nameColumn: GridColumn<Row> = {
     header: "Name",
     data: ({ name }) => ({ content: <div>{name}</div>, sortValue: name }),
@@ -1052,8 +1044,8 @@ export function DraggableVirtualRows() {
       <GridTable
         as="virtual"
         stickyHeader
-        columns={[dragColumn, nameColumn, actionColumn]}
-        onRowDrop={({ rows }) => setRows(rows)}
+        columns={[nameColumn, actionColumn]}
+        dragAndDrop={{ onDrop: ({ rows }) => setRows(rows) }}
         rows={rows}
       />
     </div>
@@ -1061,7 +1053,6 @@ export function DraggableVirtualRows() {
 }
 
 export function DraggableNestedRows() {
-  const dragColumn = dragHandleColumn<NestedRow>({ add: false });
   const nameColumn: GridColumn<NestedRow> = {
     header: () => "Name",
     parent: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
@@ -1074,16 +1065,15 @@ export function DraggableNestedRows() {
 
   return (
     <GridTable
-      columns={[dragColumn, collapseColumn<NestedRow>(), nameColumn]}
+      columns={[collapseColumn<NestedRow>(), nameColumn]}
       rows={rows}
-      onRowDrop={({ rows }) => setRows(rows)}
+      dragAndDrop={{ onDrop: ({ rows }) => setRows(rows), canDrag: (row) => row.kind !== "add" }}
     />
   );
 }
 
 /** Top-level groups are fixed; subgroups and items can be reordered within their own level. */
 export function DraggableNestedRowsFixedGroups() {
-  const dragColumn = dragHandleColumn<NestedRow>({ parent: false, add: false });
   const nameColumn: GridColumn<NestedRow> = {
     header: () => "Name",
     parent: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
@@ -1096,15 +1086,17 @@ export function DraggableNestedRowsFixedGroups() {
 
   return (
     <GridTable
-      columns={[dragColumn, collapseColumn<NestedRow>(), nameColumn]}
+      columns={[collapseColumn<NestedRow>(), nameColumn]}
       rows={rows}
-      onRowDrop={({ rows }) => setRows(rows)}
+      dragAndDrop={{
+        onDrop: ({ rows }) => setRows(rows),
+        canDrag: (row) => row.kind !== "parent" && row.kind !== "add",
+      }}
     />
   );
 }
 
 export function DraggableCardRows() {
-  const dragColumn = dragHandleColumn<Row>();
   const nameColumn: GridColumn<Row> = {
     header: "Name",
     data: ({ name }) => ({ content: <div>{name}</div>, sortValue: name }),
@@ -1128,8 +1120,8 @@ export function DraggableCardRows() {
   // also works with as="table" and as="virtual"
   return (
     <GridTable
-      columns={[dragColumn, nameColumn, actionColumn]}
-      onRowDrop={({ rows }) => setRows(rows)}
+      columns={[nameColumn, actionColumn]}
+      dragAndDrop={{ onDrop: ({ rows }) => setRows(rows) }}
       rows={rows}
       style={cardStyle}
     />

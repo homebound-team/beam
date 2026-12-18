@@ -8,16 +8,24 @@ Row reordering for `GridTable` lives in `src/components/Table/rowDrag/` as a sel
 
 ## Wiring it up
 
-- Add `dragHandleColumn<Row>()` to `columns`. Like `collapseColumn` and `selectColumn`, it renders inside the first content cell (order: drag handle → collapse chevron → select checkbox → content) rather than as a separate column.
-- All non-reserved data rows are draggable by default. Override per row kind on `dragHandleColumn` with a boolean or `(data, { row, api }) => boolean` (e.g. `dragHandleColumn<Row>({ parent: false, data: (d) => !d.locked })`). Header and non-draggable body rows reserve the handle width so text stays aligned.
-- Set `droppable: false` on a parent row to refuse drops into it.
-- Pass `onRowDrop={(event: RowDropEvent<R>) => ...}` to `GridTable`. The event provides:
+- Pass `dragAndDrop` to `GridTable`. A drag handle renders inside the first content cell (order: drag handle → collapse chevron → select checkbox → content).
+- `onDrop` is required and receives a `RowDropEvent<R>` with:
   - `row` — the moved row
   - `order` — flat `DroppedRow[]` (`{ id, parentId }`) of every data row in the new order
-  - `rows` — rebuilt `GridDataRow<R>[]` ready for local state (`onRowDrop={({ rows }) => setRows(rows)}`)
+  - `rows` — rebuilt `GridDataRow<R>[]` ready for local state (`onDrop: ({ rows }) => setRows(rows)`)
+- `canDrag?: (row) => boolean` — all non-reserved data rows are draggable by default. Return `false` for rows that should opt out (header and non-draggable body rows reserve the handle width so text stays aligned).
+- `canDropInto?: (row) => boolean` — any group row (a row with `children` defined, including `children: []`) accepts drops by default. Return `false` to lock the group in both directions: nothing can be dropped into it, and its direct children cannot be dragged out or reordered within it (their handle renders as an alignment spacer).
 
 ```tsx
-<GridTable columns={[dragHandleColumn<Row>(), nameColumn]} rows={rows} onRowDrop={({ rows }) => setRows(rows)} />
+<GridTable
+  columns={[nameColumn]}
+  rows={rows}
+  dragAndDrop={{
+    onDrop: ({ rows }) => setRows(rows),
+    canDrag: (row) => row.kind !== "parent",
+    canDropInto: (row) => row.id !== "locked-group",
+  }}
+/>
 ```
 
 ## Optimistic ordering
@@ -26,12 +34,12 @@ Row reordering for `GridTable` lives in `src/components/Table/rowDrag/` as a sel
 
 - The optimistic order stays active across unrelated parent re-renders as long as `props.rows` keeps the pre-drop order (applying the optimistic order onto the latest row data).
 - Once `props.rows` arrives in a new order, the optimistic override clears and `props.rows` wins.
-- If `onRowDrop` throws or returns a `Promise` that rejects, the table reverts to `props.rows`. A rejected `Promise` is marked handled after reverting, so callers can return a mutation promise directly and handle any user-facing error notification inside `onRowDrop`.
+- If `onDrop` throws or returns a `Promise` that rejects, the table reverts to `props.rows`. A rejected `Promise` is marked handled after reverting, so callers can return a mutation promise directly and handle any user-facing error notification inside `onDrop`.
 
 ## Hierarchy rules
 
 - **Same level only.** A row always stays at its own hierarchy depth. Top-level groups reorder with top-level groups, subgroups move between top-level groups (never inside another subgroup), and items move between subgroups (never hoisted directly under a top-level group).
-- **Empty groups.** A row can drop `into` an empty group only when that group sits one level above the row's depth (`target.depth + 1 === active.depth`) and does not have `droppable: false`.
+- **Empty groups.** A row can drop `into` an empty group (`children: []`) only when that group sits one level above the row's depth (`target.depth + 1 === active.depth`) and `canDropInto` does not return `false`.
 - **Subtrees move together.** Grabbing a parent lifts and moves all of its descendants with it.
 - **Collapsed groups.** A collapsed group keeps its own drop slots at its level while hiding its children as targets.
 
@@ -39,21 +47,20 @@ Row reordering for `GridTable` lives in `src/components/Table/rowDrag/` as a sel
 
 - **Placeholder only — no group tinting.** Show only the dashed drop placeholder where the row will land. Do not tint other rows or target groups blue.
 - **Gap below an expanded group.** A drop slot `after` an expanded group draws its placeholder below the group's last visible descendant, not between the group and its children.
-- **Return to origin.** Moving the pointer back over the row's starting position restores the placeholder there and releases as a no-op (without calling `onRowDrop`).
+- **Return to origin.** Moving the pointer back over the row's starting position restores the placeholder there and releases as a no-op (without calling `onDrop`).
 - **Virtual lists (`as="virtual"`).** Lifted virtual rows collapse to `1px` (`visibility: hidden`) instead of `display: none` so `react-virtuoso` never measures a zero-sized item.
 
 ## Pointer, keyboard, and disabled states
 
 - **Pointer:** Press and drag the handle (`touch-action: none`). Scrolling a container during a drag keeps the drag alive, shifts the measured slots by the scroll delta, and measures newly mounted virtual rows. `Escape` or `pointercancel` cancels.
 - **Keyboard:** `Space` grabs, `ArrowUp` / `ArrowDown` step through legal slots, `Enter` / `Space` / `Tab` commits, `Escape` or focus leaving the handle cancels.
-- **Disabled when view order diverges from data order:** Dragging is disabled while a `filter` search, client-side sort, or runtime row pin is active, because `onRowDrop` reports data order. The handle sets `aria-disabled="true"` and a `title` explaining why (`"Clear the search to reorder rows"`, `"Clear the sort to reorder rows"`, or `"Unpin rows to reorder"`). Server-side sorting keeps drag enabled.
+- **Disabled when view order diverges from data order:** Dragging is disabled while a `filter` search, client-side sort, or runtime row pin is active, because `onDrop` reports data order. The handle sets `aria-disabled="true"` and a `title` explaining why (`"Clear the search to reorder rows"`, `"Clear the sort to reorder rows"`, or `"Unpin rows to reorder"`). Server-side sorting keeps drag enabled.
 
 ## Module seams
 
-Everything for row drag lives under `src/components/Table/rowDrag/` and connects to the rest of `GridTable` at five points:
+Everything for row drag lives under `src/components/Table/rowDrag/` and connects to the rest of `GridTable` at four points:
 
-- `GridTable.tsx` — instantiates `useRowDrag` and exposes `rowDrag` on `TableStateContext` when `onRowDrop` is set.
-- `Row.tsx` — reads `rowDrag` from `TableStateContext`, registers its DOM element, applies `rowDragCss`, renders `<DropPlaceholder>`, and aligns non-draggable rows with a handle spacer inside the first content cell.
-- `columns.tsx` — `dragHandleColumn` registers as a row control column (like `collapseColumn` and `selectColumn`) and renders `<RowDragHandle>` when `isRowDraggable` holds.
-- `TableState.ts` — exposes `dataRows` and manages the pending optimistic order until `props.rows` updates or `onRowDrop` throws/rejects.
-- `src/index.ts` — exports `type DroppedRow` and `type RowDropEvent`.
+- `GridTable.tsx` — instantiates `useRowDrag`, reserves handle width in `controlWidthPx`, and exposes `rowDrag` on `TableStateContext` when `dragAndDrop` is set.
+- `Row.tsx` — reads `rowDrag` from `TableStateContext`, registers its DOM element, applies `rowDragCss`, renders `<DropPlaceholder>`, and renders `<RowDragHandle>` (or an alignment spacer) inside the first content cell.
+- `TableState.ts` — exposes `dataRows` and manages the pending optimistic order until `props.rows` updates or `onDrop` throws/rejects.
+- `src/index.ts` — exports `type DroppedRow`, `type RowDropEvent`, and `type GridTableDragAndDrop`.
