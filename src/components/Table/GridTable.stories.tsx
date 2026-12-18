@@ -15,7 +15,9 @@ import {
   cardProgressSlot,
   cardTitleSlot,
 } from "src/components/Table/cardSlots";
-import { fieldCell } from "src/components/Table/components/cell";
+import { fieldCell, splitCell } from "src/components/Table/components/cell";
+import { priceCell } from "src/components/Table/components/cells/numberCell";
+import { textCell } from "src/components/Table/components/cells/textCell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
 import { useGridTableApi } from "src/components/Table/GridTableApi";
@@ -778,6 +780,71 @@ export function ColSpan() {
         { kind: "total", id: "total", data: { totalPriceInCents: 14_083_64 } },
       ]}
     />
+  );
+}
+
+/** Resize Scope to see how wrapped descriptions move the dividers across all three split columns. */
+export function SplitCells(props: { as?: "div" | "virtual" | "table" }): JSX.Element {
+  type Estimate = SimpleHeaderAndData<{
+    category: string;
+    items: { type: string; scope: string; costInCents: number }[];
+  }>;
+  const columns: GridColumn<Estimate>[] = [
+    { header: "Category", data: (d) => textCell(d.category), w: "150px", sticky: "left" },
+    { header: "Type", data: (d) => splitCell(d.items.map((item) => textCell(item.type))), w: "112px" },
+    { header: "Scope", data: (d) => splitCell(d.items.map((item) => textCell(item.scope))), mw: "150px" },
+    {
+      header: "Estimate",
+      data: (d) => splitCell(d.items.map((item) => priceCell(item.costInCents))),
+      align: "right",
+      w: "120px",
+    },
+    {
+      header: "Total",
+      data: (d) => priceCell(d.items.reduce((total, item) => total + item.costInCents, 0)),
+      align: "right",
+      w: "120px",
+    },
+  ];
+  const rows: GridDataRow<Estimate>[] = [
+    simpleHeader,
+    {
+      kind: "data",
+      id: "foundation",
+      data: {
+        category: "Foundation",
+        items: [
+          {
+            type: "Materials",
+            scope: "Concrete, reinforcing steel, vapor barrier and perimeter insulation for the slab and footings",
+            costInCents: 8_450_00,
+          },
+          { type: "Labor", scope: "Form, pour and finish the slab", costInCents: 4_200_00 },
+          { type: "Equipment", scope: "Concrete pump rental", costInCents: 850_00 },
+        ],
+      },
+    },
+    {
+      kind: "data",
+      id: "framing",
+      data: {
+        category: "Framing",
+        items: [
+          { type: "Materials", scope: "Lumber and hardware", costInCents: 12_600_00 },
+          {
+            type: "Labor",
+            scope:
+              "Frame exterior walls, install roof trusses and add blocking for kitchen cabinets and bathroom fixtures",
+            costInCents: 7_300_00,
+          },
+        ],
+      },
+    },
+  ];
+  return (
+    <div css={Css.maxwPx(900).p3.vh100.$}>
+      <GridTable as={props.as} columns={columns} rows={rows} style={{ vAlign: "center", bordered: true }} />
+    </div>
   );
 }
 

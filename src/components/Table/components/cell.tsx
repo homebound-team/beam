@@ -28,6 +28,8 @@ export type GridCellContent = {
   /** The value to use specifically for sorting (i.e. if `value` is used for filtering); defaults to `value`. */
   sortValue?: MaybeFn<GridCellValue>;
   colspan?: number;
+  /** Lines after the first body cell. An empty array marks a one-line split; shared cells omit it. */
+  extraLines?: readonly GridCellContent[];
   typeScale?: Typography;
   /** Allows the cell to stay in place when the user scrolls horizontally, i.e. frozen columns. */
   sticky?: "left" | "right";
@@ -60,6 +62,18 @@ export type CellBuilderOpts = Pick<
   GridCellContent,
   "tooltip" | "subText" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot"
 >;
+
+/**
+ * Stacks a nonempty list of cells in one record.
+ *
+ * Split columns in the same row must have the same line count.
+ * Filtering searches every line. The first cell determines sorting, CSV export, sticky position and colspan.
+ */
+export function splitCell(cells: readonly GridCellContent[]): GridCellContent {
+  const [first, ...extraLines] = cells;
+  if (!first) throw new Error("splitCell expects at least one cell");
+  return { ...first, extraLines };
+}
 
 /** Marks a cell as hosting a field. Flexible rows use 4px vertical padding so the field lines up with text cells. */
 export function fieldCell(cell: ReactNode | Omit<GridCellContent, "field">): GridCellContent {
@@ -99,6 +113,7 @@ export type CellElementProps = {
   /** Header, totals, and expandable/group header cells render as `th` and ignore clicks. */
   head: boolean;
   colSpan: number;
+  rowSpan?: number;
   css: Properties;
   content: ReactNode;
   /** The row's link. The whole cell becomes the link. */
@@ -111,7 +126,7 @@ export type CellElementProps = {
 /** Renders the element for one cell of a row. A plain function, not a component, so each cell stays a single element. */
 export function renderCellElement(props: CellElementProps): ReactNode {
   const { key, as, head, colSpan, css, content, link, onRowClick, onClick } = props;
-  const tableProps = as === "table" ? { colSpan } : {};
+  const tableProps = as === "table" ? { colSpan, rowSpan: props.rowSpan } : {};
   if (link) {
     return as === "table" ? (
       <td key={key} css={css} {...tableProps}>

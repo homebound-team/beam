@@ -325,7 +325,13 @@ function filterValue(value: ReactNode | GridCellContent): any {
   return maybeFn;
 }
 
+/** A search term can match any line of a split cell. */
 export function matchesFilter(maybeContent: ReactNode | GridCellContent, filter: string): boolean {
+  if (matchesLine(maybeContent, filter)) return true;
+  return isGridCellContent(maybeContent) && !!maybeContent.extraLines?.some((line) => matchesLine(line, filter));
+}
+
+function matchesLine(maybeContent: ReactNode | GridCellContent, filter: string): boolean {
   const value = filterValue(maybeContent);
   if (typeof value === "string") {
     return value.toLowerCase().includes(filter.toLowerCase());
