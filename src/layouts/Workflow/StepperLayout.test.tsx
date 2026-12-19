@@ -3,6 +3,7 @@ import { usePageBanner } from "src/layouts/PageBanner/usePageBanner";
 import { setViewport } from "src/tests/viewport";
 import { click, clickAndWait, render, withRouter } from "src/utils/rtl";
 import { StepperLayout, type StepperLayoutProps, type StepperLayoutStep } from "./StepperLayout";
+import { type StepperLayoutContextValue, useStepperLayout } from "./StepperLayoutContext";
 
 describe("StepperLayout", () => {
   it("renders the header and the active step's content", async () => {
@@ -404,7 +405,209 @@ describe("StepperLayout", () => {
     expect(r.save).toBeDisabled();
     expect(r.save_tooltip).toHaveAttribute("title", "Fill all required fields to continue.");
   });
+
+  describe("useStepperLayout", () => {
+    it("throws a clear error when called outside a StepperLayout", async () => {
+      // Given a component calling useStepperLayout outside StepperLayout
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      // When rendered without a StepperLayout ancestor
+      // Then it throws a clear error
+      await expect(render(<TestOutsideStepper />)).rejects.toThrow(
+        "useStepperLayout must be used within a StepperLayout",
+      );
+      spy.mockRestore();
+    });
+
+    it("exposes currentStep, currentIndex, isFirstStep, and isLastStep", async () => {
+      // Given a three-step StepperLayout with a step reading useStepperLayout
+      const r = await render(
+        <StepperLayout
+          {...baseProps({
+            steps: [
+              { label: "Select Template", content: <TestStepNav /> },
+              { label: "Map Items", content: <TestStepNav /> },
+              { label: "Summary", content: <TestStepNav /> },
+            ],
+          })}
+        />,
+        withRouter(),
+      );
+
+      // Then on the first step
+      expect(r.navState).toHaveTextContent("selectTemplate|0|true|false");
+
+      // When advancing to the middle step
+      await clickAndWait(r.goForward);
+      expect(r.navState).toHaveTextContent("mapItems|1|false|false");
+
+      // When advancing to the last step
+      await clickAndWait(r.goForward);
+      expect(r.navState).toHaveTextContent("summary|2|false|true");
+    });
+
+    it("navigates with goToStep by label or derived value", async () => {
+      // Given a three-step StepperLayout starting on Summary
+      const r = await render(
+        <StepperLayout
+          {...baseProps({
+            defaultStep: "summary",
+            steps: [
+              { label: "Select Template", content: <TestStepNav /> },
+              { label: "Map Items", content: <TestStepNav /> },
+              { label: "Summary", content: <TestStepNav /> },
+            ],
+          })}
+        />,
+        withRouter(),
+      );
+      expect(r.navState).toHaveTextContent("summary|2|false|true");
+
+      // When calling goToStep with a step label
+      click(r.jumpByLabel);
+      // Then it jumps to Map Items
+      expect(r.navState).toHaveTextContent("mapItems|1|false|false");
+
+      // When calling goToStep with a derived value
+      click(r.jumpByValue);
+      // Then it jumps to Select Template
+      expect(r.navState).toHaveTextContent("selectTemplate|0|true|false");
+    });
+
+    it("does not navigate to a disabled step with goToStep", async () => {
+      // Given a StepperLayout where Map Items is disabled
+      const r = await render(
+        <StepperLayout
+          {...baseProps({
+            steps: [
+              { label: "Select Template", content: <TestStepNav /> },
+              { label: "Map Items", disabled: true, content: <TestStepNav /> },
+              { label: "Summary", content: <TestStepNav /> },
+            ],
+          })}
+        />,
+        withRouter(),
+      );
+
+      // When calling goToStep targeting the disabled step
+      click(r.jumpByLabel);
+
+      // Then the active step does not change
+      expect(r.navState).toHaveTextContent("selectTemplate|0|true|false");
+    });
+
+    it("runs onContinue on goForward and respects false return", async () => {
+      // Given a step whose onContinue blocks the first call and allows the second
+      const onContinue = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+      const r = await render(
+        <StepperLayout
+          {...baseProps({
+            steps: [
+              { label: "Select Template", onContinue, content: <TestStepNav /> },
+              { label: "Map Items", content: <TestStepNav /> },
+            ],
+          })}
+        />,
+        withRouter(),
+      );
+
+      // When goForward is called and onContinue returns false
+      await clickAndWait(r.goForward);
+      // Then it stays on the first step
+      expect(onContinue).toHaveBeenCalledTimes(1);
+      expect(r.navState).toHaveTextContent("selectTemplate|0|true|false");
+
+      // When goForward is called again and onContinue returns true
+      await clickAndWait(r.goForward);
+      // Then it advances to the second step
+      expect(onContinue).toHaveBeenCalledTimes(2);
+      expect(r.navState).toHaveTextContent("mapItems|1|false|true");
+    });
+
+    it("treats goBack on the first step and goForward on the last step as no-ops", async () => {
+      // Given a two-step StepperLayout
+      const r = await render(
+        <StepperLayout
+          {...baseProps({
+            steps: [
+              { label: "Select Template", content: <TestStepNav /> },
+              { label: "Map Items", content: <TestStepNav /> },
+            ],
+          })}
+        />,
+        withRouter(),
+      );
+
+      // When goBack is called on the first step
+      click(r.goBack);
+      // Then it stays on the first step
+      expect(r.navState).toHaveTextContent("selectTemplate|0|true|false");
+
+      // When advancing to the last step and calling goForward again
+      await clickAndWait(r.goForward);
+      await clickAndWait(r.goForward);
+      // Then it stays on the last step
+      expect(r.navState).toHaveTextContent("mapItems|1|false|true");
+
+      // When calling goBack from the last step
+      click(r.goBack);
+      // Then it returns to the first step
+      expect(r.navState).toHaveTextContent("selectTemplate|0|true|false");
+    });
+
+    it("memoizes the context value across unrelated parent re-renders", async () => {
+      // Given a StepperLayout whose step captures the context value identity
+      const seen: StepperLayoutContextValue[] = [];
+      const makeRecordedSteps = (): StepperLayoutStep[] => [
+        { label: "Select Template", content: <TestContextRecorder seen={seen} /> },
+        { label: "Map Items", content: <div>Second</div> },
+      ];
+      const r = await render(
+        <StepperLayout {...baseProps({ steps: makeRecordedSteps(), title: "Title A" })} />,
+        withRouter(),
+      );
+
+      // When the parent re-renders with an unrelated prop change and a fresh steps array
+      r.rerender(<StepperLayout {...baseProps({ steps: makeRecordedSteps(), title: "Title B" })} />);
+
+      // Then the context value reference is unchanged
+      expect(seen.length).toBe(2);
+      expect(seen[1]).toBe(seen[0]);
+    });
+  });
 });
+
+function TestOutsideStepper() {
+  useStepperLayout();
+  return null;
+}
+
+function TestStepNav() {
+  const { currentStep, currentIndex, isFirstStep, isLastStep, goToStep, goBack, goForward } = useStepperLayout();
+  return (
+    <div>
+      <div data-testid="navState">{`${currentStep}|${currentIndex}|${isFirstStep}|${isLastStep}`}</div>
+      <button type="button" data-testid="jumpByLabel" onClick={() => goToStep("Map Items")}>
+        Map Items
+      </button>
+      <button type="button" data-testid="jumpByValue" onClick={() => goToStep("selectTemplate")}>
+        Select Template
+      </button>
+      <button type="button" data-testid="goBack" onClick={goBack}>
+        Back
+      </button>
+      <button type="button" data-testid="goForward" onClick={() => void goForward()}>
+        Forward
+      </button>
+    </div>
+  );
+}
+
+function TestContextRecorder({ seen }: { seen: StepperLayoutContextValue[] }) {
+  const ctx = useStepperLayout();
+  seen.push(ctx);
+  return <div>Recorded</div>;
+}
 
 function makeSteps(
   overrides: {

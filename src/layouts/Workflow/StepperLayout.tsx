@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { BaseHeaderProps } from "src/components/Headers/BaseHeader";
 import { closeRightPaneThen } from "src/components/Layout/RightPaneLayout/rightPaneStore";
 import type { PageBannerProps } from "src/components/StatusBanner/StatusBanner";
@@ -6,6 +6,7 @@ import type { StepperTabsStep } from "src/components/StepperTabs/StepperTabs";
 import { defaultTestId } from "src/utils/defaultTestId";
 import { useTestIds } from "src/utils/useTestIds";
 import type { RightPaneTrigger } from "./RightPaneTriggers";
+import { StepperLayoutContext } from "./StepperLayoutContext";
 import type { AllowNavigationArgs } from "./useUnsavedChangesGuard";
 import type { WorkflowActionsProps } from "./WorkflowActions";
 import { WorkflowPageLayout } from "./WorkflowPageLayout";
@@ -75,48 +76,71 @@ export function StepperLayout(props: StepperLayoutProps) {
   const isLastStep = currentIndex >= stepTabs.length - 1;
   const activeStep = stepTabs[currentIndex];
 
-  function goToStep(value: string) {
-    if (value === currentStep) return;
-    closeRightPaneThen(() => setCurrentStep(value));
-  }
+  // Latest step state for the stable navigation callbacks. `steps` is usually an inline array, so reading it through a ref keeps `useStepperLayout()` consumers from re-rendering on every parent render.
+  const stateRef = useRef({ stepTabs, currentStep, currentIndex, activeStep });
+  useLayoutEffect(() => {
+    stateRef.current = { stepTabs, currentStep, currentIndex, activeStep };
+  });
+
+  const goToStep = useCallback((labelOrValue: string) => {
+    const { stepTabs: tabs, currentStep: current } = stateRef.current;
+    const derived = defaultTestId(labelOrValue);
+    const target = tabs.find((step) => step.value === labelOrValue || step.value === derived);
+    if (!target || target.disabled || target.value === current) return;
+    closeRightPaneThen(() => setCurrentStep(target.value));
+  }, []);
+
+  const goBack = useCallback(() => {
+    const { stepTabs: tabs, currentIndex: idx } = stateRef.current;
+    const prev = tabs[idx - 1];
+    if (prev) goToStep(prev.value);
+  }, [goToStep]);
+
+  const goForward = useCallback(async () => {
+    const { stepTabs: tabs, currentIndex: idx, activeStep: active } = stateRef.current;
+    if (idx >= tabs.length - 1) return;
+    const onContinue = active?.onContinue;
+    if (onContinue) {
+      const allowed = await onContinue();
+      if (allowed === false) return;
+    }
+    const next = tabs[idx + 1];
+    if (next) goToStep(next.value);
+  }, [goToStep]);
+
+  const contextValue = useMemo(
+    () => ({ currentStep, currentIndex, isFirstStep, isLastStep, goToStep, goBack, goForward }),
+    [currentStep, currentIndex, isFirstStep, isLastStep, goToStep, goBack, goForward],
+  );
 
   return (
-    <WorkflowPageLayout
-      {...tid}
-      title={title}
-      documentTitleSuffix={documentTitleSuffix}
-      breadcrumbs={breadcrumbs}
-      banner={banner}
-      aiMode={aiMode}
-      stepperTabs={{ steps: stepTabs, currentStep, onChange: goToStep }}
-      isDirty={isDirty}
-      allowNavigation={allowNavigation}
-      isFirstStep={isFirstStep}
-      isLastStep={isLastStep}
-      onBack={() => {
-        const prev = stepTabs[currentIndex - 1];
-        if (prev) goToStep(prev.value);
-      }}
-      onCancel={onCancel}
-      onSaveAndExit={onSaveAndExit}
-      destructiveAction={destructiveAction}
-      completeLabel={completeLabel}
-      nonStandardCompleteLabel={nonStandardCompleteLabel}
-      onComplete={onComplete}
-      primaryDisabled={activeStep?.primaryDisabled}
-      rightPaneTriggers={activeStep?.rightPaneTriggers}
-      onContinue={async () => {
-        const onContinue = activeStep?.onContinue;
-        if (onContinue) {
-          const allowed = await onContinue();
-          if (allowed === false) return;
-        }
-        const next = stepTabs[currentIndex + 1];
-        if (next) goToStep(next.value);
-      }}
-    >
-      {activeStep?.content}
-    </WorkflowPageLayout>
+    <StepperLayoutContext.Provider value={contextValue}>
+      <WorkflowPageLayout
+        {...tid}
+        title={title}
+        documentTitleSuffix={documentTitleSuffix}
+        breadcrumbs={breadcrumbs}
+        banner={banner}
+        aiMode={aiMode}
+        stepperTabs={{ steps: stepTabs, currentStep, onChange: goToStep }}
+        isDirty={isDirty}
+        allowNavigation={allowNavigation}
+        isFirstStep={isFirstStep}
+        isLastStep={isLastStep}
+        onBack={goBack}
+        onCancel={onCancel}
+        onSaveAndExit={onSaveAndExit}
+        destructiveAction={destructiveAction}
+        completeLabel={completeLabel}
+        nonStandardCompleteLabel={nonStandardCompleteLabel}
+        onComplete={onComplete}
+        primaryDisabled={activeStep?.primaryDisabled}
+        rightPaneTriggers={activeStep?.rightPaneTriggers}
+        onContinue={goForward}
+      >
+        {activeStep?.content}
+      </WorkflowPageLayout>
+    </StepperLayoutContext.Provider>
   );
 }
 
