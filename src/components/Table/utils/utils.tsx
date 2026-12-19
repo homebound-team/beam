@@ -218,15 +218,6 @@ function isContentEmpty(content: ReactNode): boolean {
   return emptyValues.includes(content);
 }
 
-export type DragData<R extends Kinded> = {
-  rowRenderRef: React.RefObject<HTMLTableRowElement | null>;
-  onDragStart?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void;
-  onDragEnd?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void;
-  onDrop?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void;
-  onDragEnter?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void;
-  onDragOver?: (row: GridDataRow<R>, event: React.DragEvent<HTMLElement>) => void;
-};
-
 /** Return the content for a given column def applied to a given row. */
 export function applyRowFn<R extends Kinded>(
   column: GridColumnWithId<R>,
@@ -234,13 +225,12 @@ export function applyRowFn<R extends Kinded>(
   api: GridRowApi<R>,
   level: number,
   expanded: boolean,
-  dragData?: DragData<R>,
 ): ReactNode | GridCellContent {
   // Usually this is a function to apply against the row, but sometimes it's a hard-coded value, i.e. for headers
   const maybeContent = column[row.kind];
   if (typeof maybeContent === "function") {
     // Auto-destructure data
-    return (maybeContent as Function)((row as any)["data"], { row: row as any, api, level, expanded, dragData });
+    return (maybeContent as Function)((row as any)["data"], { row: row as any, api, level, expanded });
   } else {
     return maybeContent;
   }
@@ -358,16 +348,6 @@ export function loadArrayOrUndefined(key: string) {
 
 export function insertAtIndex<T>(array: Array<T>, element: T, index: number): Array<T> {
   return [...array.slice(0, index), element, ...array.slice(index, array.length)];
-}
-
-export function isCursorBelowMidpoint(target: HTMLElement, clientY: number) {
-  const style = window.getComputedStyle(target);
-  const rect = target.getBoundingClientRect();
-
-  const pt = parseFloat(style.getPropertyValue("padding-top"));
-  const pb = parseFloat(style.getPropertyValue("padding-bottom"));
-
-  return clientY > rect.top + pt + (rect.height - pb) / 2;
 }
 
 export function recursivelyGetContainingRow<R extends Kinded>(

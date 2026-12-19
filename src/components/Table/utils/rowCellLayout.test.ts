@@ -28,7 +28,6 @@ function resolve(
     row,
     rowApi: {} as any,
     level: 0,
-    dragData: { rowRenderRef: { current: null } },
     tableState: {
       isExpandedColumn: (id: string) => id in expanded,
       numberOfExpandedChildren: (id: string) => expanded[id] ?? 0,

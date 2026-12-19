@@ -6,6 +6,7 @@ import {
   collapseColumn,
   firstContentControlPx,
   groupColumns,
+  rowControlColumns,
   selectColumn,
   toLayoutColumns,
 } from "src/components/Table/utils/columns";
@@ -25,6 +26,17 @@ describe("columns", () => {
 
     // Then only the content and action columns remain, in order
     expect(layout.map((column) => column.id)).toEqual(["name", "value"]);
+  });
+
+  it("orders row control columns as collapse, then select", () => {
+    // Given row control columns passed in any order
+    const columns = [selectColumn(), collapseColumn()] as GridColumnWithId<any>[];
+
+    // When extracting row control columns
+    const controls = rowControlColumns(columns);
+
+    // Then they render in collapse -> select order
+    expect(controls.map((c) => c.id)).toEqual(["beamCollapseColumn", "beamSelectColumn"]);
   });
 
   it("pins the first content column when a control column is sticky", () => {
@@ -55,7 +67,7 @@ describe("columns", () => {
   });
 
   it("adds collapse and select width to the first content column", () => {
-    // Given a fixed name column and both the collapse toggle and the select checkbox
+    // Given a fixed name column and collapse and select controls
     const columns = [
       { id: "name", w: "220px" },
       { id: "value", w: "100px" },
@@ -71,7 +83,7 @@ describe("columns", () => {
       firstContentControlPx([collapseColumn(), selectColumn()]),
     );
 
-    // Then the name column grows by the chevron (36px) and the checkbox (24px)
+    // Then the name column grows by collapse (36px) and select (24px)
     expect(sizes).toEqual(["280px", "100px"]);
   });
 

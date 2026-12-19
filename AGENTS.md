@@ -59,6 +59,10 @@ Use `MenuSelectField` and `MenuMultiSelectField` for a new select. Both take nes
 
 In camelCase utility files (e.g. `formatDocumentTitle.ts`), put **types first**, then the **primary exported function** the file exists for, then other exports and private helpers. Do not bury the main export below unrelated helpers.
 
+## Naming
+
+Name functions and variables so a reader can tell **what** they act on or hold, not just the bare verb or generic noun (`flushRowState` over `flush`, `startDragSession` over `begin`, `draggedRowIds` over `stack`). Only add context when it genuinely improves readability — leave idiomatic or already-clear names short (`onChange`, not `onChangeTextInput`).
+
 ## Comments
 
 Say what the code does. Name the result, where it comes from, and the case that changes the result (a fallback, a tree, a value that was removed). One or two lines. A second sentence is for that second case, not for a walk through the steps. Leave out a sentence that does not change what the reader does ("a flat list is unchanged", "so a nested current stays listed").
