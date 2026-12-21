@@ -270,35 +270,21 @@ describe("GridTable", () => {
     expect(cell(r, 1, 1)).not.toHaveStyle({ paddingBottom: "4px" });
   });
 
-  it("gives fields in field cells and field columns their standalone look, but not fields in other cells", async () => {
-    // Given a field column, a conditional field cell, and a plain column, each holding a text field
-    const field = (id: string) => <TextField label={id} value="x" onChange={noop} />;
+  it("outlines fields in table cells, without the row hover border", async () => {
+    // Given a table with a text field in each body row
     const columns: GridColumn<Row>[] = [
-      { header: "Plain", data: (_, { row }) => field(`plain_${row.id}`) },
-      { header: "Cell", data: (_, { row }) => (row.id === "1" ? fieldCell(field("cell")) : field("notCell")) },
-      fieldColumn({ header: "Column", data: (_, { row }) => field(`column_${row.id}`) }),
+      { header: "Name", data: (_, { row }) => <TextField label={`name_${row.id}`} value="x" onChange={noop} /> },
     ];
-    const rows: GridDataRow<Row>[] = [
-      simpleHeader,
-      { kind: "data", id: "1", data: { name: "foo", value: 1 } },
-      { kind: "data", id: "2", data: { name: "bar", value: 2 } },
-    ];
+    const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { name: "foo", value: 1 } }];
     // When rendered
     const r = await render(<GridTable columns={columns} rows={rows} />);
-    // Then field cell and field column fields have the default outline and fill, and don't react to row hover
-    for (const outlined of [r.cell, r.column_1, r.column_2]) {
-      // jsdom doesn't compute `border-color` from truss's variable, so read the value truss sets
-      expect(outlined.parentElement!.style.getPropertyValue("--borderColor")).toBe(
-        maybeCssVar(Tokens.FieldBorderDefault),
-      );
-      expect(outlined.parentElement).toHaveStyle({ backgroundColor: maybeCssVar(Tokens.FieldBgDefault) });
-      expect(outlined.parentElement).not.toHaveClass("beam-bhc");
-    }
-    // And fields in other cells stay borderless, with the row hover border
-    for (const plain of [r.plain_1, r.notCell]) {
-      expect(plain.parentElement).toHaveStyle({ borderColor: Palette.Transparent });
-      expect(plain.parentElement).toHaveClass("beam-bhc");
-    }
+    // Then the field has the default outline and fill (jsdom doesn't compute `border-color` from truss's variable)
+    expect(r.name_1.parentElement!.style.getPropertyValue("--borderColor")).toBe(
+      maybeCssVar(Tokens.FieldBorderDefault),
+    );
+    expect(r.name_1.parentElement).toHaveStyle({ backgroundColor: maybeCssVar(Tokens.FieldBgDefault) });
+    // And it doesn't take the row hover border
+    expect(r.name_1.parentElement).not.toHaveClass("beam-bhc");
   });
 
   it("lets field cell css override the flexible padding", async () => {

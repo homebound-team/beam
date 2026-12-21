@@ -124,8 +124,6 @@ export type GridStyleDef = {
   vAlign?: "top" | "center" | "bottom";
   /** Defines the Typography for the table body's cells (not the header). This only applies to rows that are not nested/grouped */
   cellTypography?: Typography;
-  /** Defines if the table should highlight the row on hover. Defaults to true */
-  highlightOnHover?: boolean;
   /** Rounds the top corners of the first head-row cells. Defaults to true */
   roundedHeader?: boolean;
   /**
@@ -148,7 +146,6 @@ function memoizedTableStyles() {
       bordered = false,
       vAlign = rowHeight === "fixed" ? "center" : "top",
       cellTypography = "xs" as const,
-      highlightOnHover = true,
       roundedHeader = true,
       columnStriping,
     } = props;
@@ -226,10 +223,8 @@ function memoizedTableStyles() {
         lastRowFirstCellCss: borderAll ? Css.add("borderBottomLeftRadius", "8px").$ : undefined,
         lastRowLastCellCss: borderAll ? Css.add("borderBottomRightRadius", "8px").$ : undefined,
         presentationSettings: {
-          borderless: true,
           typeScale: "xs",
           wrap: rowHeight === "flexible",
-          borderOnHover: highlightOnHover,
         },
         levels: grouped ? groupedLevels : defaultLevels,
         // Dedicated table-row hover token (neutral); blue selection fills stay palette below.
@@ -374,7 +369,6 @@ const gridStyleDefKeysRecord: Record<keyof GridStyleDef, boolean> = {
   rowHover: true,
   vAlign: true,
   cellTypography: true,
-  highlightOnHover: true,
   roundedHeader: true,
   columnStriping: true,
 };

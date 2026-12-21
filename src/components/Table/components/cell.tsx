@@ -49,7 +49,7 @@ export type GridCellContent = {
   tooltip?: ReactNode;
   /** A second line of smaller, muted text under the cell's content. Hidden when the content is empty. */
   subText?: ReactNode;
-  /** Set by `fieldCell`. Flexible body rows use 4px vertical padding, and the cell's fields keep their standalone look. */
+  /** Set by `fieldCell`. Flexible body rows use 4px vertical padding. */
   field?: true;
   /** Styles the cell's text with the AI treatment (`Tokens.AiFieldFg`, semibold), e.g. for text cells in a `GridDataRow.aiMode` row. */
   aiMode?: boolean;
@@ -61,12 +61,7 @@ export type CellBuilderOpts = Pick<
   "tooltip" | "subText" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot"
 >;
 
-/**
- * Marks a cell as hosting a field. Flexible rows use 4px vertical padding so the field lines up with text cells.
- *
- * The field keeps its standalone look instead of the table's borderless style: outlined, with the normal hover, focus,
- * and disabled states.
- */
+/** Marks a cell as hosting a field. Flexible rows use 4px vertical padding so the field lines up with text cells. */
 export function fieldCell(cell: ReactNode | Omit<GridCellContent, "field">): GridCellContent {
   if (typeof cell === "object" && cell !== null && "content" in cell) {
     return { ...cell, field: true };
