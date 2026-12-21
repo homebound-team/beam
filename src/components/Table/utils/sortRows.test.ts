@@ -150,6 +150,24 @@ describe("sortRows", () => {
     expect(rowsToIdArray(sorted)).toEqual(["2", "3", "1"]);
   });
 
+  it("sorts PlainDate values chronologically, not by their text", () => {
+    // Given dates whose US text sorts differently than the dates ("01/01/21" < "12/31/20" as strings)
+    const dateColumn: GridColumnWithId<Row> = {
+      id: "date",
+      header: "Date",
+      parent: (data) => ({ content: data.name, value: data.name, sortValue: Temporal.PlainDate.from(data.name!) }),
+      child: (data) => ({ content: data.name, value: data.name, sortValue: Temporal.PlainDate.from(data.name!) }),
+    };
+    const rows: GridDataRow<Row>[] = [
+      { kind: "parent", id: "1", data: { name: "2021-01-01" } },
+      { kind: "parent", id: "2", data: { name: "2020-12-31" } },
+    ];
+    // When sorted ascending
+    const sorted = sortRows([dateColumn], rows, { current: { columnId: dateColumn.id, direction: "ASC" } }, false);
+    // Then the earlier date comes first
+    expect(rowsToIdArray(sorted)).toEqual(["2", "1"]);
+  });
+
   it("accepts ZonedDateTime sort values for client-side sorting", () => {
     const zonedDateTimeColumn: GridColumnWithId<any> = {
       id: "dateTime",

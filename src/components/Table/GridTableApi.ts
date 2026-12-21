@@ -362,7 +362,7 @@ export class GridTableApiImpl<R extends Kinded> implements GridTableApi<R> {
     const dataRows = this.tableState.visibleRows.map((rs) => {
       const values = this.tableState.visibleCsvColumns.map((c) => {
         // Just guessing for level=1
-        const maybeContent = applyRowFn(c, rs.row, this as any as GridRowApi<R>, 1, true, undefined);
+        const maybeContent = applyRowFn(c, rs.row, this as any as GridRowApi<R>, 1, true);
         if (isGridCellContent(maybeContent)) {
           const cell = maybeContent;
           const content = maybeApply(cell.content);

@@ -17,7 +17,7 @@ only-run-on-release-branches: &only-run-on-release-branches
       - next-major
 
 parameters:
-  # Set by .github/workflows/chromatic-on-ready.yml when a draft PR is marked ready for review.
+  # Set by .github/workflows/chromatic-on-label.yml when the run-chromatic label is added to a PR.
   chromatic-pr:
     type: string
     default: ""
@@ -47,6 +47,7 @@ workflows:
             - build
           filters:
             <<: *only-run-on-release-branches
+      # Runs on main only. PR snapshots come from the run-chromatic label (see chromatic-on-label).
       - chromatic:
           context:
             - npm-readonly
@@ -54,9 +55,12 @@ workflows:
             - dockerhub
           requires:
             - build
+          filters:
+            branches:
+              only: main
 
-  # Runs only Chromatic, for a PR that was just marked ready for review.
-  chromatic-on-ready:
+  # Runs only Chromatic, for a PR that had the run-chromatic label added.
+  chromatic-on-label:
     when:
       not:
         equal: ["", << pipeline.parameters.chromatic-pr >>]

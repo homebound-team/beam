@@ -26,16 +26,20 @@ Match the existing conventions when adding files:
 | ------------------------ | ----------------------------- |
 | `SelectField` | `MenuSelectField` |
 | `MultiSelectField` | `MenuMultiSelectField` |
-| `TreeSelectField` | `MenuTreeSelectField` |
+| `TreeSelectField` | `MenuMultiSelectField` (nested options) |
 | `BoundSelectField` | `BoundMenuSelectField` |
 | `BoundMultiSelectField` | `BoundMenuMultiSelectField` |
-| `BoundTreeSelectField` | `BoundMenuTreeSelectField` |
+| `BoundTreeSelectField` | `BoundMenuMultiSelectField` (nested options) |
 
 - **Width:** Fields have no max width and fill their container. Constrain width with the parent (e.g. a grid, `FieldRow`, or a wrapper). The `fullWidth` field prop is `@deprecated`, has no effect, and should not be passed. (`fullWidth` on `Button`, `ButtonGroup`, `Card`, `AiPanel` and `Checkbox` is a separate prop and unchanged.)
 
 ## Component files
 
 File order and placement for `*.tsx` component modules: **[`docs/components.md`](docs/components.md)**.
+
+## Deprecated components
+
+- **`DeprecatedChip`, `DeprecatedChips`, `DeprecatedToggleChip`, `DeprecatedToggleChips`, `DeprecatedToggleChipGroup`, `DeprecatedBoundToggleChipGroupField` (formerly `Chip`, `Chips`, `ToggleChip`, `ToggleChips`, `ToggleChipGroup`, `BoundToggleChipGroupField`):** `@deprecated`. Do not use in new code. Use `Tag` (typically with `variant="secondary"` to replace the default chip, and `onRemove` for removable tags) and `TagGroup` instead.
 
 ## Building a page from a Figma frame
 
@@ -47,13 +51,17 @@ Use the Node version in `.nvmrc` (`nvm use`). Lint and typecheck fail on older v
 
 ## Selects
 
-Use `MenuSelectField`, `MenuMultiSelectField`, and `MenuTreeSelectField` for a new select. With form state, use `BoundMenuSelectField`, `BoundMenuMultiSelectField`, and `BoundMenuTreeSelectField`.
+Use `MenuSelectField` and `MenuMultiSelectField` for a new select. Both take nested options (a row with `children`). With form state, use `BoundMenuSelectField` and `BoundMenuMultiSelectField`.
 
 `SelectField`, `MultiSelectField`, and `TreeSelectField`, and their `Bound*` wrappers, are deprecated. The contract is [`SelectFields.mdx`](src/inputs/MenuSelectField/SelectFields.mdx).
 
 ## Utility modules
 
 In camelCase utility files (e.g. `formatDocumentTitle.ts`), put **types first**, then the **primary exported function** the file exists for, then other exports and private helpers. Do not bury the main export below unrelated helpers.
+
+## Naming
+
+Name functions and variables so a reader can tell **what** they act on or hold, not just the bare verb or generic noun (`flushRowState` over `flush`, `startDragSession` over `begin`, `draggedRowIds` over `stack`). Only add context when it genuinely improves readability — leave idiomatic or already-clear names short (`onChange`, not `onChangeTextInput`).
 
 ## Comments
 

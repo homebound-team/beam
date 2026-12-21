@@ -2,6 +2,10 @@ import type { FieldState, ObjectState } from "@homebound/form-state";
 import { type ReactNode, useCallback, useMemo } from "react";
 import { LoadingSkeleton } from "src/components/LoadingSkeleton";
 import { Css, type Only, type Properties } from "src/Css";
+import {
+  type BoundToggleChipGroupFieldProps,
+  DeprecatedBoundToggleChipGroupField,
+} from "src/forms/DeprecatedBoundToggleChipGroupField";
 import { useComputed } from "src/hooks/useComputed";
 import type { Value } from "src/inputs/Value";
 import type { TextFieldXss } from "src/interfaces";
@@ -15,7 +19,6 @@ import { BoundDateRangeField, type BoundDateRangeFieldProps } from "./BoundDateR
 import { isListFieldRow, ListField, type ListFieldConfig, type ListFieldKey } from "./BoundListField";
 import { BoundMenuMultiSelectField, type BoundMenuMultiSelectFieldProps } from "./BoundMenuMultiSelectField";
 import { BoundMenuSelectField, type BoundMenuSelectFieldProps } from "./BoundMenuSelectField";
-import { BoundMenuTreeSelectField, type BoundMenuTreeSelectFieldProps } from "./BoundMenuTreeSelectField";
 import { BoundMultiLineSelectField, type BoundMultiLineSelectFieldProps } from "./BoundMultiLineSelectField";
 import {
   BoundMultiSelectCardGroupField,
@@ -30,7 +33,6 @@ import { BoundSelectField, type BoundSelectFieldProps } from "./BoundSelectField
 import { BoundSwitchField, type BoundSwitchFieldProps } from "./BoundSwitchField";
 import { BoundTextAreaField, type BoundTextAreaFieldProps } from "./BoundTextAreaField";
 import { BoundTextField, type BoundTextFieldProps } from "./BoundTextField";
-import { BoundToggleChipGroupField, type BoundToggleChipGroupFieldProps } from "./BoundToggleChipGroupField";
 import { BoundTreeSelectField, type BoundTreeSelectFieldProps } from "./BoundTreeSelectField";
 import { FormLines } from "./FormLines";
 
@@ -183,15 +185,6 @@ export function boundMenuMultiSelectField<O, V extends Value>(
   });
 }
 
-export function boundMenuTreeSelectField<O, V extends Value>(
-  props: Omit<BoundMenuTreeSelectFieldProps<O, V>, KeysToOmit>,
-) {
-  return (field: FieldState<any>): BoundFieldInputFnReturn => ({
-    component: <BoundMenuTreeSelectField field={field} {...props} />,
-    minWidth: "200px",
-  });
-}
-
 export function boundSelectField<O, V extends Value>(props: Omit<BoundSelectFieldProps<O, V>, KeysToOmit>) {
   return (field: FieldState<any>): BoundFieldInputFnReturn => ({
     component: <BoundSelectField field={field} {...props} />,
@@ -309,7 +302,7 @@ export function boundSwitchField(props?: Omit<BoundSwitchFieldProps, KeysToOmit>
 
 export function boundToggleChipGroupField(props: Omit<BoundToggleChipGroupFieldProps, KeysToOmit>) {
   return (field: FieldState<any>): BoundFieldInputFnReturn => ({
-    component: <BoundToggleChipGroupField field={field} {...props} />,
+    component: <DeprecatedBoundToggleChipGroupField field={field} {...props} />,
     minWidth: "100%",
   });
 }

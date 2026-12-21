@@ -454,8 +454,8 @@ type NestedAddRow = { kind: "add" };
 export type GridTableNestedRow =
   NestedHeaderRow | NestedParentRow | NestedChildRow | NestedGrandChildRow | NestedAddRow;
 
-/** Parent / child / grandchild rows, optionally draggable. */
-export function createNestedRows(repeat: number = 1, draggable: boolean = false): GridDataRow<GridTableNestedRow>[] {
+/** Parent / child / grandchild rows for nested-table stories. */
+export function createNestedRows(repeat: number = 1): GridDataRow<GridTableNestedRow>[] {
   let parentId = 0;
   return zeroTo(repeat).flatMap((i) => {
     // Make three unique parent ids for this iteration
@@ -466,39 +466,36 @@ export function createNestedRows(repeat: number = 1, draggable: boolean = false)
     const rows: GridDataRow<GridTableNestedRow>[] = [
       // a parent w/ two children, 1st child has 2 grandchild, 2nd child has 1 grandchild
       {
-        ...{ kind: "parent", id: p1, data: { name: `parent ${prefix}1` }, draggable },
+        ...{ kind: "parent", id: p1, data: { name: `parent ${prefix}1` } },
         children: [
           {
-            ...{ kind: "child", id: `${p1}c1`, data: { name: `child ${prefix}p1c1` }, draggable },
+            ...{ kind: "child", id: `${p1}c1`, data: { name: `child ${prefix}p1c1` } },
             children: [
               {
                 kind: "grandChild",
                 id: `${p1}c1g1`,
                 data: { name: `grandchild ${prefix}p1c1g1` + " foo".repeat(20) },
-                draggable,
               },
-              { kind: "grandChild", id: `${p1}c1g2`, data: { name: `grandchild ${prefix}p1c1g2` }, draggable },
+              { kind: "grandChild", id: `${p1}c1g2`, data: { name: `grandchild ${prefix}p1c1g2` } },
             ],
           },
           {
-            ...{ kind: "child", id: `${p1}c2`, data: { name: `child ${prefix}p1c2` }, draggable },
-            children: [
-              { kind: "grandChild", id: `${p1}c2g1`, data: { name: `grandchild ${prefix}p1c2g1` }, draggable },
-            ],
+            ...{ kind: "child", id: `${p1}c2`, data: { name: `child ${prefix}p1c2` } },
+            children: [{ kind: "grandChild", id: `${p1}c2g1`, data: { name: `grandchild ${prefix}p1c2g1` } }],
           },
           // Put this "grandchild" in the 2nd level to show heterogeneous levels
-          { kind: "grandChild", id: `${p1}g1`, data: { name: `grandchild ${prefix}p1g1` }, draggable },
+          { kind: "grandChild", id: `${p1}g1`, data: { name: `grandchild ${prefix}p1g1` } },
           // Put this "kind" into the 2nd level to show it doesn't have to be a card
-          { kind: "add", id: `${p1}add`, fixedSort: "last", data: {}, draggable },
+          { kind: "add", id: `${p1}add`, fixedSort: "last", data: {} },
         ],
       },
       // a parent with just a child
       {
-        ...{ kind: "parent", id: p2, data: { name: `parent ${prefix}2` }, draggable },
-        children: [{ kind: "child", id: `${p2}c1`, data: { name: `child ${prefix}p2c1` }, draggable }],
+        ...{ kind: "parent", id: p2, data: { name: `parent ${prefix}2` } },
+        children: [{ kind: "child", id: `${p2}c1`, data: { name: `child ${prefix}p2c1` } }],
       },
       // a parent with no children
-      { kind: "parent", id: p3, data: { name: `parent ${prefix}3` }, draggable },
+      { kind: "parent", id: p3, data: { name: `parent ${prefix}3` } },
     ];
     return rows;
   });

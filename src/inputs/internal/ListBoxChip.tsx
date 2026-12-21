@@ -1,10 +1,10 @@
-import { chipBaseStyles } from "src/components/Chip";
+import { chipBaseStyles } from "src/components/DeprecatedChip";
 import { usePresentationContext } from "src/components/PresentationContext";
 import { Css } from "src/Css";
 
-interface ListBoxChipProps {
+type ListBoxChipProps = {
   label: string;
-}
+};
 
 export function ListBoxChip({ label }: ListBoxChipProps) {
   const { fieldProps } = usePresentationContext();

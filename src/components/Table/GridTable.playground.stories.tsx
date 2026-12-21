@@ -2,7 +2,7 @@ import type { Meta } from "@storybook/react-vite";
 import { observable } from "mobx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "src/components/Button";
-import { Chips } from "src/components/Chips";
+import { DeprecatedChips } from "src/components/DeprecatedChips";
 import { Icon } from "src/components/Icon";
 import { IconButton } from "src/components/IconButton";
 import { GridTableLayout, useGridTableLayoutState } from "src/components/Layout/GridTableLayout/GridTableLayout";
@@ -20,23 +20,16 @@ import { GridTable } from "src/components/Table/GridTable";
 import { useGridTableApi } from "src/components/Table/GridTableApi";
 import { cardStyle } from "src/components/Table/TableStyles";
 import type { GridColumn } from "src/components/Table/types";
-import {
-  collapseColumn,
-  column,
-  dragHandleColumn,
-  rowActionsColumn,
-  selectColumn,
-} from "src/components/Table/utils/columns";
+import { collapseColumn, column, rowActionsColumn, selectColumn } from "src/components/Table/utils/columns";
 import type { GridRowLookup } from "src/components/Table/utils/GridRowLookup";
 import { simpleHeader, type SimpleHeaderAndData } from "src/components/Table/utils/simpleHelpers";
-import { emptyCell, insertAtIndex, recursivelyGetContainingRow } from "src/components/Table/utils/utils";
+import { emptyCell } from "src/components/Table/utils/utils";
 import { Css, Palette } from "src/Css";
 import { useComputed } from "src/hooks/useComputed";
 import { noop } from "src/utils/helpers";
 import { newStory, withBeamDecorator, withRouter, zeroTo } from "src/utils/sb";
 import {
   companionOptionCell,
-  createNestedRows,
   createPlanCardRows,
   planStatusCardSlot,
   TableCompanionBanner,
@@ -980,7 +973,7 @@ export function ExpandableColumnsWithSetTimeout() {
         expandableHeader: () => "Favorite Sports",
         header: emptyCell,
         data: ({ favoriteSports = [] }, { expanded }) =>
-          expanded ? <Chips values={favoriteSports} /> : favoriteSports.length,
+          expanded ? <DeprecatedChips values={favoriteSports} /> : favoriteSports.length,
         w: "160px",
         expandedWidth: "280px",
       }),
@@ -998,7 +991,6 @@ export function ExpandableColumnsWithSetTimeout() {
  * Shows how drag & drop reordering can be implemented with GridTable drag events
  */
 export function DraggableRows() {
-  const dragColumn = dragHandleColumn<Row>({});
   const nameColumn: GridColumn<Row> = {
     header: "Name",
     data: ({ name }) => ({ content: <div>{name}</div>, sortValue: name }),
@@ -1014,92 +1006,97 @@ export function DraggableRows() {
   rowArray = rowArray.map((elem, idx) => ({
     kind: "data",
     id: "" + (idx + 1),
-    order: idx + 1,
     data: { name: "" + (idx + 1), value: idx + 1 },
-    draggable: true,
   }));
 
   const [rows, setRows] = useState<GridDataRow<Row>[]>([simpleHeader, ...rowArray]);
 
   // also works with as="table" and as="virtual"
   return (
-    <GridTable
-      columns={[dragColumn, nameColumn, actionColumn]}
-      onRowDrop={(draggedRow, droppedRow, indexOffset) => {
-        const tempRows = [...rows];
-        // remove dragged row
-        const draggedRowIndex = tempRows.findIndex((r) => r.id === draggedRow.id);
-        const reorderRow = tempRows.splice(draggedRowIndex, 1)[0];
+    <GridTable columns={[nameColumn, actionColumn]} dragAndDrop={{ onDrop: ({ rows }) => setRows(rows) }} rows={rows} />
+  );
+}
 
-        const droppedRowIndex = tempRows.findIndex((r) => r.id === droppedRow.id);
+/** Drag & drop reordering inside a virtualized (`as="virtual"` / react-virtuoso) table. */
+export function DraggableVirtualRows() {
+  const nameColumn: GridColumn<Row> = {
+    header: "Name",
+    data: ({ name }) => ({ content: <div>{name}</div>, sortValue: name }),
+  };
 
-        // insert it at the dropped row index
-        setRows([...insertAtIndex(tempRows, reorderRow, droppedRowIndex + indexOffset)]);
-      }}
-      rows={[...rows]}
-    />
+  const actionColumn: GridColumn<Row> = {
+    header: "Action",
+    data: () => <div>Actions</div>,
+    clientSideSort: false,
+  };
+
+  const [rows, setRows] = useState<GridDataRow<Row>[]>(() => [
+    simpleHeader,
+    ...zeroTo(100).map((i) => ({
+      kind: "data" as const,
+      id: `${i + 1}`,
+      data: { name: `Row ${i + 1}`, value: i + 1 },
+    })),
+  ]);
+
+  return (
+    <div css={Css.vh100.$}>
+      <GridTable
+        as="virtual"
+        stickyHeader
+        columns={[nameColumn, actionColumn]}
+        dragAndDrop={{ onDrop: ({ rows }) => setRows(rows) }}
+        rows={rows}
+      />
+    </div>
   );
 }
 
 export function DraggableNestedRows() {
-  const dragColumn = dragHandleColumn<NestedRow>({});
   const nameColumn: GridColumn<NestedRow> = {
     header: () => "Name",
-    parent: (row) => ({
-      content: <div>{row.name}</div>,
-      value: row.name,
-    }),
-    child: (row) => ({
-      content: <div css={Css.ml2.$}>{row.name}</div>,
-      value: row.name,
-    }),
-    grandChild: (row) => ({
-      content: <div css={Css.ml4.$}>{row.name}</div>,
-      value: row.name,
-    }),
+    parent: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    child: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    grandChild: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
     add: () => "Add",
   };
 
-  const [rows, setRows] = useState<GridDataRow<NestedRow>[]>(() => [simpleHeader, ...createNestedRows(1, true)]);
+  const [rows, setRows] = useState<GridDataRow<NestedRow>[]>(() => [simpleHeader, ...createDraggableGroupRows()]);
 
   return (
     <GridTable
-      columns={[dragColumn, collapseColumn<NestedRow>(), nameColumn]}
+      columns={[collapseColumn<NestedRow>(), nameColumn]}
       rows={rows}
-      sorting={{ on: "client", initial: ["c1", "ASC"] }}
-      onRowDrop={(draggedRow, droppedRow, indexOffset) => {
-        const tempRows = [...rows];
-        const foundRowContainer = recursivelyGetContainingRow(draggedRow.id, tempRows)!;
-        if (!foundRowContainer) {
-          console.error("Could not find row array for row", draggedRow);
-          return;
-        }
-        if (!foundRowContainer.array.some((row) => row.id === droppedRow.id)) {
-          console.error("Could not find dropped row in row array", droppedRow);
-          return;
-        }
-        // remove dragged row
-        const draggedRowIndex = foundRowContainer.array.findIndex((r) => r.id === draggedRow.id);
-        const reorderRow = foundRowContainer.array.splice(draggedRowIndex, 1)[0];
+      dragAndDrop={{ onDrop: ({ rows }) => setRows(rows), canDrag: (row) => row.kind !== "add" }}
+    />
+  );
+}
 
-        const droppedRowIndex = foundRowContainer.array.findIndex((r) => r.id === droppedRow.id);
+/** Top-level groups are fixed; subgroups and items can be reordered within their own level. */
+export function DraggableNestedRowsFixedGroups() {
+  const nameColumn: GridColumn<NestedRow> = {
+    header: () => "Name",
+    parent: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    child: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    grandChild: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    add: () => "Add",
+  };
 
-        // we also need the parent row so we can set the newly inserted array
-        if (foundRowContainer.parent && foundRowContainer.parent?.children) {
-          foundRowContainer.parent.children = [
-            ...insertAtIndex(foundRowContainer.parent?.children, reorderRow, droppedRowIndex + indexOffset),
-          ];
-          setRows([...tempRows]);
-        } else {
-          setRows([...insertAtIndex(tempRows, reorderRow, droppedRowIndex + indexOffset)]);
-        }
+  const [rows, setRows] = useState<GridDataRow<NestedRow>[]>(() => [simpleHeader, ...createDraggableGroupRows()]);
+
+  return (
+    <GridTable
+      columns={[collapseColumn<NestedRow>(), nameColumn]}
+      rows={rows}
+      dragAndDrop={{
+        onDrop: ({ rows }) => setRows(rows),
+        canDrag: (row) => row.kind !== "parent" && row.kind !== "add",
       }}
     />
   );
 }
 
 export function DraggableCardRows() {
-  const dragColumn = dragHandleColumn<Row>({});
   const nameColumn: GridColumn<Row> = {
     header: "Name",
     data: ({ name }) => ({ content: <div>{name}</div>, sortValue: name }),
@@ -1115,9 +1112,7 @@ export function DraggableCardRows() {
   rowArray = rowArray.map((elem, idx) => ({
     kind: "data",
     id: "" + (idx + 1),
-    order: idx + 1,
     data: { name: "" + (idx + 1), value: idx + 1 },
-    draggable: true,
   }));
 
   const [rows, setRows] = useState<GridDataRow<Row>[]>([simpleHeader, ...rowArray]);
@@ -1125,19 +1120,9 @@ export function DraggableCardRows() {
   // also works with as="table" and as="virtual"
   return (
     <GridTable
-      columns={[dragColumn, nameColumn, actionColumn]}
-      onRowDrop={(draggedRow, droppedRow, indexOffset) => {
-        const tempRows = [...rows];
-        // remove dragged row
-        const draggedRowIndex = tempRows.findIndex((r) => r.id === draggedRow.id);
-        const reorderRow = tempRows.splice(draggedRowIndex, 1)[0];
-
-        const droppedRowIndex = tempRows.findIndex((r) => r.id === droppedRow.id);
-
-        // insert it at the dropped row index
-        setRows([...insertAtIndex(tempRows, reorderRow, droppedRowIndex + indexOffset)]);
-      }}
-      rows={[...rows]}
+      columns={[nameColumn, actionColumn]}
+      dragAndDrop={{ onDrop: ({ rows }) => setRows(rows) }}
+      rows={rows}
       style={cardStyle}
     />
   );
@@ -1563,4 +1548,38 @@ function createHierarchyTypeRows(levels: 1 | 2 | 3 | 4): GridDataRow<HierarchyTy
     ...(level < levels - 1 ? { children: [leafAt(level + 1), branchAt(level + 1)] } : {}),
   });
   return [leafAt(0), branchAt(0)];
+}
+
+function createDraggableGroupRows(): GridDataRow<NestedRow>[] {
+  const item = (id: string, name: string): GridDataRow<NestedRow> => ({
+    kind: "grandChild",
+    id,
+    data: { name },
+  });
+  const subgroup = (id: string, name: string, items: GridDataRow<NestedRow>[]): GridDataRow<NestedRow> => ({
+    kind: "child",
+    id,
+    data: { name },
+    children: items,
+  });
+  return [
+    {
+      kind: "parent",
+      id: "group-a",
+      data: { name: "Group A" },
+      children: [
+        subgroup("sg-1", "Subgroup 1", [item("i-1", "Item 1"), item("i-2", "Item 2")]),
+        subgroup("sg-2", "Subgroup 2", [item("i-3", "Item 3"), item("i-4", "Item 4")]),
+      ],
+    },
+    {
+      kind: "parent",
+      id: "group-b",
+      data: { name: "Group B" },
+      children: [
+        subgroup("sg-3", "Subgroup 3", [item("i-5", "Item 5"), item("i-6", "Item 6")]),
+        subgroup("sg-4", "Subgroup 4", [item("i-7", "Item 7")]),
+      ],
+    },
+  ];
 }

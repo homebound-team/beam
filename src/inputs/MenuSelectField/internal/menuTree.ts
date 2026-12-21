@@ -13,6 +13,8 @@ export type MenuTreeNode<O> = {
 export type MenuTree<O> = {
   nodes: Map<string, MenuTreeNode<O>>;
   orderedKeys: string[];
+  /** All occurrences of each option value, in pre-order. */
+  nodesByValueKey: Map<string, MenuTreeNode<O>[]>;
 };
 
 /** Indexes every occurrence in `roots`. A repeated value stays, once under each parent. */
@@ -23,17 +25,21 @@ export function buildMenuTree<O>(
 ): MenuTree<O> {
   const nodes = new Map<string, MenuTreeNode<O>>();
   const orderedKeys: string[] = [];
+  const nodesByValueKey = new Map<string, MenuTreeNode<O>[]>();
   function visit(option: O, parentKey: string | undefined): string {
     const valueKey = getKey(option);
     const key = occurrenceKey(parentKey, valueKey, nodes);
     const node: MenuTreeNode<O> = { key, valueKey, option, parentKey, childKeys: [] };
     nodes.set(key, node);
     orderedKeys.push(key);
+    const byValue = nodesByValueKey.get(valueKey);
+    if (byValue) byValue.push(node);
+    else nodesByValueKey.set(valueKey, [node]);
     for (const child of getChildren(option) ?? []) node.childKeys.push(visit(child, key));
     return key;
   }
   roots.forEach((root) => visit(root, undefined));
-  return { nodes, orderedKeys };
+  return { nodes, orderedKeys, nodesByValueKey };
 }
 
 /** `parent/value` for a repeated value, then `parent/value#2` if that path is taken too. */
@@ -59,19 +65,18 @@ export function normalizeTreeSelection<O>(
   disabledKeys: ReadonlySet<string>,
 ): Set<string> {
   const selected = new Set<string>();
+  const visited = new Set<string>();
   for (const valueKey of valueKeys) {
-    const nodes = nodesWithValue(tree, valueKey);
-    if (nodes.length === 0) continue;
+    const nodes = tree.nodesByValueKey.get(valueKey);
+    if (!nodes) continue;
     selected.add(valueKey);
     for (const node of nodes) {
-      descendantValueKeys(tree, node)
-        .filter((key) => !disabledKeys.has(key))
-        .forEach((key) => selected.add(key));
+      collectEnabledDescendants(tree, node, selected, disabledKeys, visited);
     }
   }
   // Reverse pre-order visits children before their parents.
-  for (const key of [...tree.orderedKeys].reverse()) {
-    const node = tree.nodes.get(key)!;
+  for (let i = tree.orderedKeys.length - 1; i >= 0; i -= 1) {
+    const node = tree.nodes.get(tree.orderedKeys[i])!;
     if (isFullySelected(tree, node, selected, disabledKeys)) selected.add(node.valueKey);
   }
   return selected;
@@ -86,12 +91,11 @@ export function toggleTreeSelection<O>(
   disabledKeys: ReadonlySet<string>,
 ): Set<string> {
   const next = new Set(selected);
-  const nodes = nodesWithValue(tree, valueKey);
+  const nodes = tree.nodesByValueKey.get(valueKey) ?? [];
   const affected = new Set<string>([valueKey]);
+  const visited = new Set<string>();
   for (const node of nodes) {
-    descendantValueKeys(tree, node)
-      .filter((key) => !disabledKeys.has(key))
-      .forEach((key) => affected.add(key));
+    collectEnabledDescendants(tree, node, affected, disabledKeys, visited);
   }
   affected.forEach((key) => (select ? next.add(key) : next.delete(key)));
   const seen = new Set<string>();
@@ -111,10 +115,16 @@ export function toggleTreeSelection<O>(
 /** Occurrence keys of parents with some, but not all, of their descendants selected. */
 export function partiallySelectedKeys<O>(tree: MenuTree<O>, selected: ReadonlySet<string>): Set<string> {
   const partial = new Set<string>();
-  for (const key of tree.orderedKeys) {
+  // Reverse pre-order visits children before their parents.
+  for (let i = tree.orderedKeys.length - 1; i >= 0; i -= 1) {
+    const key = tree.orderedKeys[i];
     const node = tree.nodes.get(key)!;
     if (node.childKeys.length === 0 || selected.has(node.valueKey)) continue;
-    if (descendantValueKeys(tree, node).some((valueKey) => selected.has(valueKey))) partial.add(key);
+    const hasSelectedDescendant = node.childKeys.some((childKey) => {
+      const child = tree.nodes.get(childKey)!;
+      return selected.has(child.valueKey) || partial.has(childKey);
+    });
+    if (hasSelectedDescendant) partial.add(key);
   }
   return partial;
 }
@@ -175,13 +185,19 @@ function isFullySelected<O>(
   );
 }
 
-function nodesWithValue<O>(tree: MenuTree<O>, valueKey: string): MenuTreeNode<O>[] {
-  return tree.orderedKeys.map((key) => tree.nodes.get(key)!).filter((node) => node.valueKey === valueKey);
-}
-
-function descendantValueKeys<O>(tree: MenuTree<O>, node: MenuTreeNode<O>): string[] {
-  return node.childKeys.flatMap((key) => {
-    const child = tree.nodes.get(key)!;
-    return [child.valueKey, ...descendantValueKeys(tree, child)];
-  });
+/** Adds every enabled descendant of `node` to `into`. `visited` is shared across calls, so a subtree another selected node already walked is skipped. */
+function collectEnabledDescendants<O>(
+  tree: MenuTree<O>,
+  node: MenuTreeNode<O>,
+  into: Set<string>,
+  disabledKeys: ReadonlySet<string>,
+  visited: Set<string>,
+): void {
+  for (const childKey of node.childKeys) {
+    if (visited.has(childKey)) continue;
+    visited.add(childKey);
+    const child = tree.nodes.get(childKey)!;
+    if (!disabledKeys.has(child.valueKey)) into.add(child.valueKey);
+    collectEnabledDescendants(tree, child, into, disabledKeys, visited);
+  }
 }

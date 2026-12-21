@@ -1,6 +1,6 @@
 import type { Meta } from "@storybook/react-vite";
 import { Accordion } from "src/components/Accordion";
-import { Chip } from "src/components/Chip";
+import { DeprecatedChip } from "src/components/DeprecatedChip";
 import { Css } from "src/Css";
 
 export default {
@@ -77,7 +77,7 @@ export function AccordionSizes() {
         title={
           <div css={Css.df.w100.jcsb.aic.$}>
             <span>Compact with a trailing chip</span>
-            <Chip text="$145.85" type="success" compact />
+            <DeprecatedChip text="$145.85" type="success" compact />
           </div>
         }
         compact

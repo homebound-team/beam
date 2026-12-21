@@ -9,8 +9,8 @@ import React, {
 } from "react";
 import { mergeProps } from "react-aria";
 import type { ComboBoxState } from "react-stately";
-import { Chips } from "src/components/Chips";
 import { CountBadge } from "src/components/CountBadge";
+import { DeprecatedChips } from "src/components/DeprecatedChips";
 import { Icon } from "src/components/Icon";
 import { type PresentationFieldProps, usePresentationContext } from "src/components/PresentationContext";
 import { Tooltip } from "src/components/Tooltip";
@@ -117,7 +117,7 @@ export function ComboBoxInput<O, V extends Value>(props: ComboBoxInputProps<O, V
       {...otherProps}
       {...multilineProps}
       unfocusedPlaceholder={
-        showChipSelection && <Chips compact={otherProps.compact} values={chipLabels} wrap={allowWrap} />
+        showChipSelection && <DeprecatedChips compact={otherProps.compact} values={chipLabels} wrap={allowWrap} />
       }
       inputRef={inputRef}
       inputWrapRef={inputWrapRef}

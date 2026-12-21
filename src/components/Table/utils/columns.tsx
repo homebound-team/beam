@@ -1,4 +1,3 @@
-import { Icon } from "src/components/Icon";
 import { CollapseToggle } from "src/components/Table/components/CollapseToggle";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { RowActionsCell } from "src/components/Table/components/RowActionsCell";
@@ -14,8 +13,7 @@ import {
 } from "src/components/Table/types";
 import { getColumnNameOrHeader, withDefaultName } from "src/components/Table/utils/columnNames";
 import { beamRowActionsColumnId, isKindPinnable, resolveRowActions } from "src/components/Table/utils/rowActions";
-import { type DragData, emptyCell } from "src/components/Table/utils/utils";
-import { Css } from "src/Css";
+import { emptyCell } from "src/components/Table/utils/utils";
 import { pageContentGutterPx } from "src/layouts/layoutSpacing";
 import { isFunction } from "src/utils/helpers";
 import { newMethodMissingProxy } from "src/utils/useTestIds";
@@ -223,6 +221,10 @@ export function rowControlColumns<T extends Kinded>(columns: readonly GridColumn
   return [collapse, select].filter((column): column is GridColumnWithId<T> => !!column);
 }
 
+/** Width of the drag handle. Header and non-draggable rows reserve this so chevrons and labels stay aligned. */
+export const dragHandlePx = 18;
+/** Drag handle plus the 8px gap before the next item. */
+export const dragControlPx = dragHandlePx + 8;
 /** Width of the collapse button. A row without a chevron reserves this so the checkbox stays in column. */
 export const collapseTogglePx = 28;
 /** Collapse toggle plus the 8px gap before the next item. */
@@ -239,7 +241,7 @@ export function firstContentControlPx(columns: readonly { id?: string }[]): numb
 }
 
 /**
- * Drops select and collapse from the laid-out columns.
+ * Drops row control columns (select, collapse) from the laid-out columns.
  * If one of them was sticky, pin the first content column instead (unless that column is already sticky).
  */
 export function toLayoutColumns<T extends Kinded>(columns: readonly GridColumnWithId<T>[]): GridColumnWithId<T>[] {
@@ -395,7 +397,7 @@ export function calcColumnSizes<R extends Kinded>(
   tableMinWidthPx: number = 0,
   expandedColumnIds: string[],
   resizedWidths?: ResizedWidths,
-  /** Width of the in-cell collapse toggle and select checkbox, unless that column was resized. */
+  /** Width of the in-cell row controls (drag handle, collapse toggle, select checkbox), unless that column was resized. */
   controlPx: number = 0,
 ): string[] {
   // For both default columns (1fr) as well as `w: 4fr` columns, we translate the width into an expression that looks like:
@@ -512,7 +514,7 @@ export function calcColumnSizes<R extends Kinded>(
   return sizes;
 }
 
-/** Adds the collapse/select width onto a resolved column size. */
+/** Adds the row control width onto a resolved column size. */
 function withControlWidth(size: string, controlPx: number): string {
   if (size.endsWith("px")) {
     return `${parseFloat(size) + controlPx}px`;
@@ -593,51 +595,6 @@ export function assignDefaultColumnIds<T extends Kinded>(columns: GridColumn<T>[
 }
 
 export const generateColumnId = (columnIndex: number) => `beamColumn_${columnIndex}`;
-
-export function dragHandleColumn<T extends Kinded>(columnDef?: Partial<GridColumn<T>>): GridColumn<T> {
-  const base = {
-    ...nonKindDefaults(),
-    id: "beamDragHandleColumn",
-    clientSideSort: false,
-    align: "center",
-    w: "40px",
-    wrapAction: false,
-    isAction: true,
-    expandableHeader: emptyCell,
-    groupHeader: emptyCell,
-    totals: emptyCell,
-    // Use any of the user's per-row kind methods if they have them.
-    ...columnDef,
-  };
-
-  return newMethodMissingProxy(base, (key) => {
-    return (data: any, { row, dragData }: { row: GridDataRow<T>; dragData: DragData<T> }) => {
-      if (!dragData) return;
-      const { rowRenderRef: ref, onDragStart, onDragEnd, onDrop, onDragEnter, onDragOver } = dragData;
-
-      return {
-        content: row.draggable ? (
-          <div
-            draggable={row.draggable}
-            onDragStart={(evt) => {
-              // show the whole row being dragged when dragging with the handle
-              ref.current && evt.dataTransfer.setDragImage(ref.current, 0, 0);
-              return onDragStart?.(row, evt);
-            }}
-            onDragEnd={(evt) => onDragEnd?.(row, evt)}
-            onDrop={(evt) => onDrop?.(row, evt)}
-            onDragEnter={(evt) => onDragEnter?.(row, evt)}
-            onDragOver={(evt) => onDragOver?.(row, evt)}
-            // Horizontal only, so the handle follows the table's `vAlign` like every other cell.
-            css={Css.mxa.cursorPointer.$}
-          >
-            <Icon icon="drag" inc={2.25} />
-          </div>
-        ) : undefined,
-      };
-    };
-  }) as any;
-}
 
 function parseFr(w: string | number | undefined): number | undefined {
   return typeof w === "number"

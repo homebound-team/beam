@@ -1,6 +1,7 @@
 import { cleanup } from "@testing-library/react";
 import { configure } from "mobx";
 import { resetRightPaneStore } from "src/components/Layout/RightPaneLayout/rightPaneStore";
+import { resetBrowserTimeZone } from "src/components/Table/components/cells/dateCell";
 import { resetPageBannerStore } from "src/layouts/PageBanner/pageBannerStore";
 import { resetRevealHold } from "src/layouts/useRevealOnScrollUp";
 import { resetWindowScroll } from "src/tests/documentScroll";
@@ -21,6 +22,7 @@ beforeEach(() => {
   resetViewport();
   resetWindowScroll();
   resetRevealHold();
+  resetBrowserTimeZone();
   resetRightPaneStore();
   resetPageBannerStore();
   vi.restoreAllMocks();

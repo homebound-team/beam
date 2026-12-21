@@ -2,6 +2,7 @@ import type { Meta } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import { FieldGroup, FormDivider, FormLines } from "src/forms/FormLines";
 import { DateField } from "src/inputs/DateFields/DateField";
+import { DeprecatedToggleChipGroup } from "src/inputs/DeprecatedToggleChipGroup";
 import { MultiSelectField } from "src/inputs/MultiSelectField";
 import { NumberField } from "src/inputs/NumberField";
 import { RichTextField } from "src/inputs/RichTextField";
@@ -9,7 +10,6 @@ import { SelectField } from "src/inputs/SelectField";
 import { Switch } from "src/inputs/Switch";
 import { TextAreaField } from "src/inputs/TextAreaField";
 import { TextField } from "src/inputs/TextField";
-import { ToggleChipGroup } from "src/inputs/ToggleChipGroup";
 import { TreeSelectField } from "src/inputs/TreeSelectField/TreeSelectField";
 import { noop } from "src/utils/helpers";
 import { LabeledExamples } from "src/utils/sb";
@@ -88,7 +88,7 @@ export function WithHorizontalLayout() {
       />
       <TextField label="Read only" readOnly value="read only" onChange={noop} />
       <Switch label="Last" labelStyle="left" selected={true} onChange={noop} />
-      <ToggleChipGroup label="Market" options={chipOptions} values={[]} onChange={noop} />
+      <DeprecatedToggleChipGroup label="Market" options={chipOptions} values={[]} onChange={noop} />
     </FormLines>
   );
 }

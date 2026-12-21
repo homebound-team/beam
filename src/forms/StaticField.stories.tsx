@@ -1,5 +1,5 @@
 import type { Meta } from "@storybook/react-vite";
-import { Chips } from "src/components/Chips";
+import { DeprecatedChips } from "src/components/DeprecatedChips";
 import { FieldGroup, FormLines } from "src/forms/FormLines";
 import { StaticField as StaticFieldComponent } from "src/forms/StaticField";
 import { TextField } from "src/inputs/TextField";
@@ -31,7 +31,7 @@ export function StaticField() {
         <TextField label="First (read only TextField)" value="Bob" onChange={() => {}} readOnly />
       </FieldGroup>
       <StaticFieldComponent label="First">
-        <Chips values={["First", "Last"]} />
+        <DeprecatedChips values={["First", "Last"]} />
       </StaticFieldComponent>
       <div css={Css.w25.$}>
         <StaticFieldComponent label="Left" value="Bob" labelStyle="left" />

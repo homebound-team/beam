@@ -1,12 +1,12 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useFocus } from "react-aria";
-import { chipBaseStyles } from "src/components/Chip";
+import { chipBaseStyles } from "src/components/DeprecatedChip";
 import { usePresentationContext } from "src/components/PresentationContext";
 import { Css } from "src/Css";
 import { maybeCall } from "src/utils/helpers";
 import { useTestIds } from "src/utils/useTestIds";
 
-interface ChipTextFieldProps {
+type ChipTextFieldProps = {
   // Label is not visible in the component, but required for accessibility purposes
   label: string;
   // Current value of the input element
@@ -25,7 +25,7 @@ interface ChipTextFieldProps {
   // Callback when the user presses the "Enter" key while focused on the input
   onEnter?: () => void;
   autoFocus?: boolean;
-}
+};
 
 // A TextField styled to look like a Chip
 export function ChipTextField(props: ChipTextFieldProps) {

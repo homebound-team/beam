@@ -2,7 +2,13 @@ import type { Meta } from "@storybook/react-vite";
 import { useState } from "react";
 import { Css } from "src/Css";
 import { MenuMultiSelectField } from "src/inputs/MenuSelectField/MenuMultiSelectField";
-import { FieldFrame, groupByOptions, open } from "src/inputs/MenuSelectField/storyHelpers";
+import {
+  FieldFrame,
+  groupByOptions,
+  open,
+  optionTreeItems,
+  optionTreeLabel,
+} from "src/inputs/MenuSelectField/storyHelpers";
 import { newStory, withBeamDecorator, withDimensions } from "src/utils/sb";
 import { userEvent, within } from "storybook/test";
 
@@ -109,3 +115,45 @@ export const CustomLabel = newStory(
   },
   { play: open("groupBy") },
 );
+
+/** Every group collapsed when nothing nested is selected. */
+export const NestedCollapsed = newStory(() => <NestedField initial={["o8", "o9"]} />, { play: open("options") });
+
+/** Dots sit between an unchecked box and its label, and a group holding one opens like a group holding a selection. */
+export const NestedMixed = newStory(
+  () => <NestedField initial={["o2", "spkr-109"]} mixedValues={["o1", "o7", "bath-205"]} />,
+  { play: open("options") },
+);
+
+/** Disabled rows, including a child that a parent selection skips. */
+export const NestedDisabledOptions = newStory(
+  () => (
+    <NestedField
+      initial={["bath"]}
+      disabledOptions={["o3", { value: "bath-210", reason: "This bath already has a shower" }]}
+    />
+  ),
+  { play: open("options") },
+);
+
+function NestedField(props: {
+  initial?: string[];
+  disabledOptions?: (string | { value: string; reason: string })[];
+  mixedValues?: string[];
+}) {
+  const [values, setValues] = useState(props.initial ?? []);
+  return (
+    <FieldFrame>
+      <MenuMultiSelectField
+        label="Options"
+        options={optionTreeItems()}
+        values={values}
+        onSelect={setValues}
+        getOptionMenuLabel={optionTreeLabel}
+        getOptionSearchText={(option) => option.code ?? []}
+        disabledOptions={props.disabledOptions}
+        mixedValues={props.mixedValues}
+      />
+    </FieldFrame>
+  );
+}

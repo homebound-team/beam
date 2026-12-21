@@ -185,7 +185,7 @@ function buildColumnOptions<R extends Kinded>(
   return [...byLabel.values()];
 }
 
-/** Click tooltips close the menu first. React Aria overlays use z-index 100000, so an open menu paints over the modal. Hover content is returned unchanged. */
+/** Click tooltips close the menu first. The menu uses `zIndices.popover`, so an open menu paints over the modal. Hover content is returned unchanged. */
 function closeMenuOnClickTooltip(tooltip: ReactNode | VoidFunction, closeMenu: () => void): ReactNode | VoidFunction {
   if (typeof tooltip !== "function") return tooltip;
   return () => {

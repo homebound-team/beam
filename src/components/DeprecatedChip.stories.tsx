@@ -1,12 +1,13 @@
 import type { Meta } from "@storybook/react-vite";
-import { Chip, ChipTypes } from "src/components/Chip";
+import { ChipTypes, DeprecatedChip } from "src/components/DeprecatedChip";
 import { Css } from "src/Css";
 import { LabeledExamples } from "src/utils/sb";
 
 export default {
-  title: "Components/Chip",
-  component: Chip,
+  title: "Playground/DeprecatedChip",
+  component: DeprecatedChip,
   parameters: {
+    chromatic: { disableSnapshot: true },
     design: {
       type: "figma",
       url: "https://www.figma.com/file/aWUE4pPeUTgrYZ4vaTYZQU/%E2%9C%A8Beam-Design-System?node-id=34522%3A101241",
@@ -23,18 +24,18 @@ export function Types() {
           label: "Types",
           children: (
             <div css={Css.df.gap1.wPx(550).$}>
-              <Chip text="default" />
-              <Chip text="caution" type={ChipTypes.caution} />
-              <Chip text="warning" type={ChipTypes.warning} />
-              <Chip text="success" type={ChipTypes.success} />
-              <Chip text="info" type={ChipTypes.info} />
-              <Chip text="light" type={ChipTypes.light} />
-              <Chip text="darkMode" type={ChipTypes.darkMode} />
-              <Chip text="dark" type={ChipTypes.dark} />
+              <DeprecatedChip text="default" />
+              <DeprecatedChip text="caution" type={ChipTypes.caution} />
+              <DeprecatedChip text="warning" type={ChipTypes.warning} />
+              <DeprecatedChip text="success" type={ChipTypes.success} />
+              <DeprecatedChip text="info" type={ChipTypes.info} />
+              <DeprecatedChip text="light" type={ChipTypes.light} />
+              <DeprecatedChip text="darkMode" type={ChipTypes.darkMode} />
+              <DeprecatedChip text="dark" type={ChipTypes.dark} />
             </div>
           ),
         },
-        { label: "Custom color", children: <Chip text="Chip with custom color" xss={Css.bgBlue100.$} /> },
+        { label: "Custom color", children: <DeprecatedChip text="Chip with custom color" xss={Css.bgBlue100.$} /> },
       ]}
     />
   );
@@ -50,10 +51,10 @@ export function Features() {
           children: (
             <div>
               <div>
-                <Chip text="First Last" />
+                <DeprecatedChip text="First Last" />
               </div>
               <div css={Css.wPx(300).$}>
-                <Chip text={"First Last ".repeat(10)} />
+                <DeprecatedChip text={"First Last ".repeat(10)} />
               </div>
             </div>
           ),
@@ -61,15 +62,18 @@ export function Features() {
         {
           label: "Custom title",
           children: (
-            <Chip text="Chip text content, hover me" title="Chip has a custom title, different than the content" />
+            <DeprecatedChip
+              text="Chip text content, hover me"
+              title="Chip has a custom title, different than the content"
+            />
           ),
         },
         {
           label: "With icon",
           children: (
             <div css={Css.wPx(200).$}>
-              <Chip icon="map" text="Kitchen" />
-              <Chip icon="map" text="A very long chip name that will eventually truncate" />
+              <DeprecatedChip icon="map" text="Kitchen" />
+              <DeprecatedChip icon="map" text="A very long chip name that will eventually truncate" />
             </div>
           ),
         },
@@ -77,7 +81,7 @@ export function Features() {
           label: "Custom label",
           children: (
             <div css={Css.wPx(200).df.gap1.$}>
-              <Chip
+              <DeprecatedChip
                 text={
                   <span css={Css.sm.df.gap1.$}>
                     <span css={Css.sm.fw6.$}>K</span>
@@ -85,7 +89,7 @@ export function Features() {
                   </span>
                 }
               />
-              <Chip
+              <DeprecatedChip
                 text={
                   <span css={Css.sm.df.gap1.$}>
                     <span css={Css.sm.fw6.$}>B</span>

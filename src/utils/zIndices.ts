@@ -64,9 +64,12 @@ export const zIndices = {
   // Both layouts own their Toast internally so it renders inside the overlay header.
   pageOverlay: 1000,
 
-  // Anchored menus / listboxes and the mobile bottom sheet — above modals, drawers, and page overlays
-  // so a field inside any of them can open; below snackbar.
+  // Anchored menus / listboxes, button popovers (`OverlayTrigger`), and the mobile bottom sheet — above
+  // modals, drawers, and page overlays so a field inside any of them can open; below snackbar.
   popover: 1050,
+
+  // Portaled fixed preview of a dragged table row — above modals, drawers, page overlays, and popovers; below snackbar.
+  rowDragPreview: 1060,
 
   // Top of stack
   snackbar: 1100,

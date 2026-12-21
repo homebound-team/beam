@@ -3,7 +3,7 @@ import type { Meta } from "@storybook/react-vite";
 import { camelCase } from "change-case";
 import { type ReactNode, useMemo, useState } from "react";
 import { Button } from "src";
-import { Chips } from "src/components/Chips";
+import { DeprecatedChips } from "src/components/DeprecatedChips";
 import { Icon } from "src/components/Icon";
 import { fieldCell, type GridCellContent } from "src/components/Table/components/cell";
 import { dateCell } from "src/components/Table/components/cells/dateCell";
@@ -883,7 +883,7 @@ function beamStyleColumns() {
   const tradeCol = column<BeamRow>({
     header: "Trade Categories",
     data: ({ tradeCategories }) => ({
-      content: () => <Chips values={tradeCategories.sort()} />,
+      content: () => <DeprecatedChips values={tradeCategories.sort()} />,
       sortValue: tradeCategories.sort().join(" "),
     }),
   });
@@ -1139,6 +1139,14 @@ const priceCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
     cell: () =>
       priceCell(54000_00, { delta: { change: 0.3, percentChange: true, numFractionDigits: 1, increaseIsGood: false } }),
   },
+  {
+    variant: "Delta: percent, under 1%",
+    cell: () => priceCell(54000_00, { delta: { change: 0.16, percentChange: true, increaseIsGood: false } }),
+  },
+  {
+    variant: "Delta: under a cent",
+    cell: () => priceCell(1234_56, { delta: { change: 0.4, increaseIsGood: true } }),
+  },
   { variant: "displayDirection: positive", cell: () => priceCell(4000_00, { displayDirection: true }) },
   { variant: "displayDirection: zero", cell: () => priceCell(0, { displayDirection: true }) },
   { variant: "displayDirection: negative", cell: () => priceCell(-200_00, { displayDirection: true }) },
@@ -1158,6 +1166,11 @@ const percentCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
     cell: () => percentCell(12.5, { numFractionDigits: 1, delta: { change: 0.3, increaseIsGood: true } }),
   },
   { variant: "Delta", cell: () => percentCell(12, { delta: { change: -5, increaseIsGood: true } }) },
+  { variant: "Delta, under 1%", cell: () => percentCell(12, { delta: { change: -0.2, increaseIsGood: true } }) },
+  {
+    variant: "Delta, under 0.1%",
+    cell: () => percentCell(12.5, { numFractionDigits: 1, delta: { change: 0.04, increaseIsGood: true } }),
+  },
 ];
 
 const carol = { name: "Carol Danvers", src: "captain-marvel.jpg" };
@@ -1187,8 +1200,17 @@ const dateCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "PlainDate", cell: () => dateCell(jan2) },
   { variant: "Date", cell: () => dateCell(new Date(2020, 0, 2, 15, 30)) },
   {
-    variant: "ZonedDateTime (own zone's day)",
-    cell: () => dateCell(Temporal.ZonedDateTime.from("2020-01-02T23:30[America/New_York]")),
+    // Midday UTC, so the browser's-zone day is Jan 2 wherever the story renders.
+    variant: "ZonedDateTime (browser zone's day)",
+    cell: () => dateCell(Temporal.ZonedDateTime.from("2020-01-02T12:00[UTC]")),
+  },
+  // A local Date, so it's 3:30 PM wherever the story renders.
+  { variant: "With time", cell: () => dateCell(new Date(2020, 0, 2, 15, 30), { showTime: true }) },
+  {
+    // Honolulu, so it isn't the browser's zone and the zone shows.
+    variant: "With time (other zone)",
+    cell: () =>
+      dateCell(Temporal.ZonedDateTime.from("2020-01-03T01:30[UTC]"), { showTime: true, timeZone: "Pacific/Honolulu" }),
   },
   { variant: "Empty", cell: () => dateCell(null) },
   { variant: "AI mode", cell: () => dateCell(jan2, { aiMode: true }) },
@@ -1201,6 +1223,14 @@ const tagsCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "Several (wrap)", cell: () => tagsCell(roomTags) },
   { variant: "AI suggestion", cell: () => tagsCell([{ text: "Mudroom", aiMode: true }, ...roomTags.slice(0, 2)]) },
   { variant: "Past 6 (+ N)", cell: () => tagsCell(manyRoomTags) },
+  {
+    variant: "Tooltip per tag (hover the codes)",
+    cell: () =>
+      tagsCell([
+        { text: "KIT-1", tooltip: "Kitchen" },
+        { text: "BTH-2", tooltip: "Primary bath" },
+      ]),
+  },
   { variant: "Empty", cell: () => tagsCell([]) },
   { variant: "Single (secondary default)", cell: () => tagsCell("Kitchen") },
   { variant: "Single primary", cell: () => tagsCell({ text: "Draft", variant: "primary", type: "info" }) },

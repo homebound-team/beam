@@ -6,7 +6,7 @@ import type { GridColumnWithId, Kinded } from "src/components/Table/types";
 import { isContentColumn, isUnmeasuredFrSize } from "src/components/Table/utils/columns";
 import { ensureClientSideSortValueIsSortable } from "src/components/Table/utils/sortRows";
 import type { SortOn, TableState } from "src/components/Table/utils/TableState";
-import { applyRowFn, type DragData, isGridCellContent } from "src/components/Table/utils/utils";
+import { applyRowFn, isGridCellContent } from "src/components/Table/utils/utils";
 import { beamRightPaneWidthVar, beamSideNavLayoutWidthVar } from "src/layouts/layoutVars";
 
 /** Layout facts for one rendered cell, worked out before rendering so the render paths keep no running state. */
@@ -39,7 +39,6 @@ type RowCellLayoutProps<R extends Kinded> = {
   row: GridDataRow<R>;
   rowApi: GridRowApi<R>;
   level: number;
-  dragData: DragData<R>;
   tableState: Pick<TableState<R>, "isExpandedColumn" | "numberOfExpandedChildren">;
   isHeader: boolean;
   isTotals: boolean;
@@ -51,7 +50,7 @@ type RowCellLayoutProps<R extends Kinded> = {
 
 /** Walks a row's columns once, returning each cell's layout so cells can render independently of each other. */
 export function getRowCellLayout<R extends Kinded>(props: RowCellLayoutProps<R>): RowCellLayout<R> {
-  const { columns, columnSizes, row, rowApi, level, dragData, tableState } = props;
+  const { columns, columnSizes, row, rowApi, level, tableState } = props;
   const { isHeader, isTotals, isExpandableHeader, isGroupHeader, hasExpandableHeader, sortOn } = props;
 
   let currentColspan = 1;
@@ -107,9 +106,7 @@ export function getRowCellLayout<R extends Kinded>(props: RowCellLayoutProps<R>)
     }
 
     const maybeContent =
-      isGroupHeader && column.groupId
-        ? column.groupLabel
-        : applyRowFn(column, row, rowApi, level, isExpanded, dragData);
+      isGroupHeader && column.groupId ? column.groupLabel : applyRowFn(column, row, rowApi, level, isExpanded);
     ensureClientSideSortValueIsSortable(
       sortOn,
       isHeader || isTotals || isExpandableHeader || isGroupHeader,

@@ -1,7 +1,14 @@
 import type { Meta } from "@storybook/react-vite";
 import { useState } from "react";
 import { MenuMultiSelectField } from "src/inputs/MenuSelectField/MenuMultiSelectField";
-import { FieldFrame, groupByOptions, open, optionItems } from "src/inputs/MenuSelectField/storyHelpers";
+import {
+  FieldFrame,
+  groupByOptions,
+  open,
+  optionItems,
+  optionTreeItems,
+  optionTreeLabel,
+} from "src/inputs/MenuSelectField/storyHelpers";
 import { newStory, viewportModes, withBeamDecorator, withDimensions } from "src/utils/sb";
 import { userEvent, within } from "storybook/test";
 
@@ -48,3 +55,32 @@ export const SelectedPillsExpanded = newStory(
     },
   },
 );
+
+/** Options with `children` become a tree. Groups holding a selection open expanded, with a partial check on the parent. Other groups start collapsed. */
+export const NestedMenu = newStory(() => <NestedField initial={["spkr-109", "o8", "o9"]} />, {
+  play: open("options"),
+});
+
+/** Searching a code that isn't in the name still finds the group, and keeps its children. */
+export const NestedSearch = newStory(() => <NestedField />, {
+  play: async (context) => {
+    open("options")(context);
+    await userEvent.type(await within(document.body).findByTestId("options_search"), "cabdin");
+  },
+});
+
+function NestedField(props: { initial?: string[] }) {
+  const [values, setValues] = useState(props.initial ?? []);
+  return (
+    <FieldFrame>
+      <MenuMultiSelectField
+        label="Options"
+        options={optionTreeItems()}
+        values={values}
+        onSelect={setValues}
+        getOptionMenuLabel={optionTreeLabel}
+        getOptionSearchText={(option) => option.code ?? []}
+      />
+    </FieldFrame>
+  );
+}
