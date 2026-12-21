@@ -1,5 +1,6 @@
 import { observer } from "mobx-react";
 import React, { type ReactElement, type ReactNode, useCallback, useContext, useRef } from "react";
+import { PresentationProvider } from "src/components/PresentationContext";
 import { type GridCellContent, renderCellElement, withRowControls } from "src/components/Table/components/cell";
 import { showsCollapseToggle } from "src/components/Table/components/CollapseToggle";
 import { ColumnResizeHandle } from "src/components/Table/components/ColumnResizeHandle";
@@ -434,7 +435,16 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
       : [];
   // Keep the collapse toggle and checkbox outside a row link so they do not navigate.
   const contentRowLink = controlNodes.length > 0 && wrapAction ? rowLink : undefined;
-  const renderedContent = withRowControls(content, controlNodes, alignment, contentRowLink);
+  const rowContent = withRowControls(content, controlNodes, alignment, contentRowLink);
+  // Same check as `cellCss`'s `fieldCellCss`. Fields in these cells keep their standalone look: outlined, with the
+  // normal hover, focus, and disabled states, and no row hover highlight.
+  const isFieldCell =
+    rowDetailsForCellCss.isBodyRow && (column.isField || (isGridCellContent(maybeContent) && !!maybeContent.field));
+  const renderedContent = isFieldCell ? (
+    <PresentationProvider fieldProps={fieldCellFieldProps}>{rowContent}</PresentationProvider>
+  ) : (
+    rowContent
+  );
 
   const cellId = `${row.kind}_${row.id}_${column.id}`;
   const applyCellHighlight = cellHighlight && !!column.id && !isHeader && !isTotals && !isGroupHeader;
@@ -581,6 +591,8 @@ export type GridDataRow<R extends Kinded> = {
    */
   onClick?: string | VoidFunction;
 } & IfAny<R, AnyObject, DiscriminateUnion<R, "kind", R["kind"]>>;
+
+const fieldCellFieldProps = { borderless: false, borderOnHover: false };
 
 // Used by TextFieldBase to set a border when the row is being hovered over
 export const BorderHoverParent = "beam-bhp";

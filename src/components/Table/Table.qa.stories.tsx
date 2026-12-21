@@ -41,12 +41,14 @@ import { BoundTextAreaField } from "src/forms/BoundTextAreaField";
 import { BoundTextField } from "src/forms/BoundTextField";
 import { type AuthorInput, jan1, jan10, jan2, jan29 } from "src/forms/formStateDomain";
 import { useComputed } from "src/hooks/useComputed";
+import { MenuSelectField } from "src/inputs/MenuSelectField/MenuSelectField";
 import { NumberField } from "src/inputs/NumberField";
 import { SelectField } from "src/inputs/SelectField";
 import { TextField } from "src/inputs/TextField";
 import type { HasIdAndName } from "src/types";
 import { noop } from "src/utils/helpers";
 import { withRouter, zeroTo } from "src/utils/sb";
+import { action } from "storybook/actions";
 import { Temporal } from "temporal-polyfill";
 
 type TableStoryProps = {
@@ -1251,6 +1253,26 @@ const lockupCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
   { variant: "AI mode", cell: () => lockupCell(kendall, { aiMode: true, ...singleFamily }) },
 ];
 
+// Out of the row link, so clicking into the field doesn't navigate. Hover the row, then the field, to see its states.
+const inField = (field: ReactNode): GridCellContent => ({ ...fieldCell(field), wrapAction: false });
+const statuses = [
+  { id: "ok", name: "Status ok" },
+  { id: "warning", name: "Status warning" },
+];
+const fieldCellVariants: Omit<CellBuilderVariant, "id" | "builder">[] = [
+  { variant: "TextField", cell: () => inField(<TextField label="Name" value={kitchen} onChange={noop} />) },
+  { variant: "NumberField", cell: () => inField(<NumberField label="Qty" value={12} onChange={noop} />) },
+  {
+    variant: "MenuSelectField",
+    cell: () => inField(<MenuSelectField label="Status" options={statuses} value="ok" onSelect={noop} />),
+  },
+  { variant: "Disabled", cell: () => inField(<TextField label="Name" value={kitchen} onChange={noop} disabled />) },
+  {
+    variant: "Error",
+    cell: () => inField(<TextField label="Name" value={kitchen} onChange={noop} errorMsg="Required" />),
+  },
+];
+
 const cellBuilderRows = withRowLink<CellBuilderRows>([
   simpleHeader,
   ...Object.entries({
@@ -1264,6 +1286,7 @@ const cellBuilderRows = withRowLink<CellBuilderRows>([
     tagsCell: tagsCellVariants,
     subText: subTextVariants,
     lockupCell: lockupCellVariants,
+    fieldCell: fieldCellVariants,
   })
     .flatMap(([builder, variants]) => variants.map((v) => ({ builder, ...v })))
     .map((v, i) => ({ kind: "data" as const, id: `c:${i}`, data: { id: `c:${i}`, ...v } })),
@@ -1466,6 +1489,21 @@ const inputFieldRows: GridDataRow<InputFieldRows>[] = [
       heightInInches: 65,
       favoriteSport: "s:4",
       favoriteShapes: ["sh:5"],
+    },
+  },
+  {
+    kind: "data",
+    id: "a:7",
+    // Has an `onClick`, so the row hovers. Field cells don't react to the row hover.
+    onClick: action("Row clicked"),
+    data: {
+      id: "a:7",
+      firstName: "Clickable Row",
+      bio: "This row has an onClick, so hovering it shows the row hover state. ".repeat(2),
+      birthday: jan1,
+      heightInInches: 70,
+      favoriteSport: "s:1",
+      favoriteShapes: ["sh:3"],
     },
   },
   {

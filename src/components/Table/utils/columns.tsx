@@ -74,7 +74,7 @@ export function numericColumn<T extends Kinded>(columnDef: GridColumn<T>): GridC
   return { canHide: true, initHidden: false, ...columnDef, align: "right" };
 }
 
-/** Provides default styling for a GridColumn whose body cells contain fields. */
+/** Provides default styling for a GridColumn whose body cells contain fields. Its body cells behave like `fieldCell`. */
 export function fieldColumn<T extends Kinded>(columnDef: GridColumn<T>): GridColumn<T> {
   return { canHide: true, initHidden: false, ...columnDef, isField: true };
 }

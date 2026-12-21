@@ -264,7 +264,8 @@ export function MenuSelectTrigger<O, V extends Value>(props: MenuSelectTriggerPr
                 onBlur: trigger.onBlur,
               })}
               ref={triggerRef}
-              className={BorderHoverChild}
+              // Class name used for the grid table on row hover for highlighting
+              className={borderOnHover ? BorderHoverChild : undefined}
               css={fieldStateCss}
               {...tid}
             >
