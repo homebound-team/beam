@@ -265,6 +265,23 @@ describe("GridTable", () => {
     expect(cell(r, 1, 1)).not.toHaveStyle({ paddingBottom: "4px" });
   });
 
+  it("outlines fields in table cells, without the row hover border", async () => {
+    // Given a table with a text field in each body row
+    const columns: GridColumn<Row>[] = [
+      { header: "Name", data: (_, { row }) => <TextField label={`name_${row.id}`} value="x" onChange={noop} /> },
+    ];
+    const rows: GridDataRow<Row>[] = [simpleHeader, { kind: "data", id: "1", data: { name: "foo", value: 1 } }];
+    // When rendered
+    const r = await render(<GridTable columns={columns} rows={rows} />);
+    // Then the field has the default outline and fill (jsdom doesn't compute `border-color` from truss's variable)
+    expect(r.name_1.parentElement!.style.getPropertyValue("--borderColor")).toBe(
+      maybeCssVar(Tokens.FieldBorderDefault),
+    );
+    expect(r.name_1.parentElement).toHaveStyle({ backgroundColor: maybeCssVar(Tokens.FieldBgDefault) });
+    // And it doesn't take the row hover border
+    expect(r.name_1.parentElement).not.toHaveClass("beam-bhc");
+  });
+
   it("lets field cell css override the flexible padding", async () => {
     // Given a field cell with its own vertical padding
     const columns: GridColumn<Row>[] = [

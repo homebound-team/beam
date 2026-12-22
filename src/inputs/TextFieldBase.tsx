@@ -302,7 +302,7 @@ export function TextFieldBase<X extends Only<TextFieldXss, X>>(props: TextFieldB
                 ...Css.if(multiline).aifs.oh.mhPx(textAreaMinHeight).$,
               }}
               // Class name used for the grid table on row hover for highlighting
-              className={BorderHoverChild}
+              className={borderOnHover ? BorderHoverChild : undefined}
               {...hoverProps}
               ref={inputWrapRef as any}
               onClick={unfocusedPlaceholder ? handleUnfocusedPlaceholderClick : undefined}
