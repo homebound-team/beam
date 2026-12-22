@@ -30,16 +30,64 @@ describe("useRightPane", () => {
       expect(r.query.rightPaneContent).not.toBeInTheDocument();
     });
   });
+
+  it("runs onClose when the pane is closed", async () => {
+    // Given a pane opened with an onClose
+    const onClose = vi.fn();
+    const r = await render(<TestRightPaneLayoutContent onClose={onClose} />);
+    await clickAndWait(r.openPaneBtn);
+
+    // When the pane is closed
+    click(r.closePaneBtn);
+
+    // Then onClose runs
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("does not run onClose when other content replaces the pane's", async () => {
+    // Given a pane opened with an onClose
+    const onClose = vi.fn();
+    const r = await render(<TestRightPaneLayoutContent onClose={onClose} />);
+    await clickAndWait(r.openPaneBtn);
+
+    // When other content replaces it, and that pane is closed
+    await clickAndWait(r.openOtherPaneBtn);
+    click(r.closePaneBtn);
+
+    // Then the replaced content's onClose never runs
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("does not run onClose when the host unmounts", async () => {
+    // Given a pane opened with an onClose
+    const onClose = vi.fn();
+    const r = await render(<TestRightPaneLayoutContent onClose={onClose} />);
+    await clickAndWait(r.openPaneBtn);
+
+    // When the host unmounts, e.g. on a route change
+    r.unmount();
+
+    // Then onClose does not run
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
 
-function TestPageContent() {
+function TestPageContent(props: { onClose?: VoidFunction }) {
+  const { onClose } = props;
   const { openRightPane } = useRightPane();
   return (
-    <Button
-      data-testid="openPaneBtn"
-      label={"Open Pane"}
-      onClick={() => openRightPane({ content: <TestDetailPane /> })}
-    />
+    <>
+      <Button
+        data-testid="openPaneBtn"
+        label={"Open Pane"}
+        onClick={() => openRightPane({ content: <TestDetailPane />, onClose })}
+      />
+      <Button
+        data-testid="openOtherPaneBtn"
+        label={"Open Other Pane"}
+        onClick={() => openRightPane({ content: <TestDetailPane key="other" /> })}
+      />
+    </>
   );
 }
 
@@ -48,10 +96,10 @@ function TestDetailPane() {
   return <Button data-testid="closePaneBtn" label={"Close Pane"} onClick={() => closeRightPane()} />;
 }
 
-function TestRightPaneLayoutContent() {
+function TestRightPaneLayoutContent(props: { onClose?: VoidFunction }) {
   return (
     <RightPaneLayout>
-      <TestPageContent />
+      <TestPageContent onClose={props.onClose} />
     </RightPaneLayout>
   );
 }
