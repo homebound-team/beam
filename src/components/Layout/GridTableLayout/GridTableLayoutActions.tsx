@@ -152,7 +152,6 @@ function GridTableLayoutActionsComponent<
       onChange={(v) => searchProps.onChange(v ?? "")}
       placeholder="Search"
       clearable
-      fullWidth
       startAdornment={<Icon icon="search" color={Tokens.OnSurfaceMuted} />}
     />
   );
@@ -270,6 +269,7 @@ function GridTableLayoutActionsComponent<
           filterImpls={filterImpls}
           filter={filter}
           setFilter={setFilter}
+          search={searchProps}
           onClear={clearFilters}
         />
       )}
