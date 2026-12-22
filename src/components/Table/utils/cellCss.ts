@@ -1,6 +1,12 @@
 import type { GridCellContent } from "src/components/Table/components/cell";
-import type { GridStyle } from "src/components/Table/TableStyles";
-import type { GridCellAlignment, GridColumnWithId, Kinded, RenderAs } from "src/components/Table/types";
+import { changeCss, type GridStyle } from "src/components/Table/TableStyles";
+import type {
+  GridCellAlignment,
+  GridChangeState,
+  GridColumnWithId,
+  Kinded,
+  RenderAs,
+} from "src/components/Table/types";
 import { beamRowActionsColumnId } from "src/components/Table/utils/rowActions";
 import type { ResolvedCell } from "src/components/Table/utils/rowCellLayout";
 import {
@@ -45,6 +51,8 @@ export type RowDetailsForCellCss = {
   showsPinned: boolean;
   /** The row's `aiMode` background, already limited to non-reserved kinds. */
   aiWash: boolean;
+  /** The row's `change`, already limited to non-reserved kinds. */
+  change: GridChangeState | undefined;
 };
 
 /** The per-cell inputs to `cellCss`, beyond its layout. */
@@ -77,7 +85,7 @@ export function cellCss<R extends Kinded>(
     // Active/pinned blue selection fills have no semantic token yet — keep Blue50 default.
     ...(row.isActive && Css.bgColor(row.style.activeBgColor ?? Palette.Blue50).$),
     ...contentCss(row, cell),
-    ...rowStateCss(row, opts.isHighlighted),
+    ...rowStateCss(row, cell, opts.isHighlighted),
     ...sizeCss(row, cell),
   };
 }
@@ -179,13 +187,16 @@ function contentCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>): Propert
 }
 
 /** Row states that win over the cell's own `css`. */
-function rowStateCss(row: RowDetailsForCellCss, isHighlighted: boolean): Properties {
+function rowStateCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>, isHighlighted: boolean): Properties {
+  const change = cellChangeState(row, cell);
   return {
     ...(row.isLastKeptRow && row.style.keptLastRowCss),
     // Every pinned row's cells, including a pinned parent's children; wins over `isActive`.
     ...(row.showsPinned && row.style.pinnedRowCss),
     // AI wash wins over pinned/active.
     ...(row.aiWash && Css.bgColor(Tokens.AiFieldBg).$),
+    // A draft/version change wins over every other fill, so it stays visible.
+    ...(change && changeCss(row.style, change)),
     ...Css.if(isHighlighted).br4.boxShadow(`inset 0 0 0 1px ${maybeCssVar(Tokens.FocusRingInset)}`).$,
   };
 }
@@ -198,4 +209,11 @@ function sizeCss(row: RowDetailsForCellCss, cell: ResolvedCell<any>): Properties
     // Gutter columns are budgeted at pageContentGutterPx; strip cell padding so flex min-content does not exceed that width.
     ...(cell.column.isLayoutGutter && Css.px0.mw0.$),
   };
+}
+
+/** The cell's own `change`, else its row's. Header-like rows have neither. */
+export function cellChangeState(row: RowDetailsForCellCss, cell: ResolvedCell<any>): GridChangeState | undefined {
+  if (!row.isBodyRow) return undefined;
+  const content = isGridCellContent(cell.maybeContent) ? cell.maybeContent : undefined;
+  return content?.change ?? row.change;
 }

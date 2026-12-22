@@ -8,10 +8,10 @@ import { Css, Tokens } from "src/Css";
  * - `.beam-row-hover`: paints cells with `--beam-row-hover-bg` on hover. The class sits on the
  *   row (or RowGroup) only when that row has an `onClick`.
  *   row itself (`> *` = cells) or on a RowGroup wrapper (`> [data-gridrow] > *` = cells of the
- *   parent and companion).
+ *   parent and companion). Cells with a `data-change` state keep their change fill instead.
  */
 export const css = {
   ".beam-bhp:hover:not(:has(.beam-bhc:hover)) .beam-bhc": Css.ba.bc(Tokens.FieldBorderFocus).$,
-  ".beam-row-hover:hover > *": Css.bgColor("var(--beam-row-hover-bg)").$,
-  ".beam-row-hover:hover > [data-gridrow] > *": Css.bgColor("var(--beam-row-hover-bg)").$,
+  ".beam-row-hover:hover > *:not([data-change])": Css.bgColor("var(--beam-row-hover-bg)").$,
+  ".beam-row-hover:hover > [data-gridrow] > *:not([data-change])": Css.bgColor("var(--beam-row-hover-bg)").$,
 };

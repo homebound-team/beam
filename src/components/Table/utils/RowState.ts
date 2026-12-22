@@ -2,7 +2,7 @@ import { makeAutoObservable, observableRef, reaction } from "mobx";
 import { resolveCompanion, type GridRowCompanion } from "src/components/Table/components/CompanionRow";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { maybeApply, type GridRowApi } from "src/components/Table/GridTableApi";
-import type { Kinded, MaybeFn, PinnedState } from "src/components/Table/types";
+import type { GridChangeState, Kinded, MaybeFn, PinnedState } from "src/components/Table/types";
 import type { RowStates } from "src/components/Table/utils/RowStates";
 import type { SelectedState } from "src/components/Table/utils/TableState";
 import { applyRowFn, HEADER, KEPT_GROUP, matchesFilter, reservedRowKinds } from "src/components/Table/utils/utils";
@@ -31,6 +31,7 @@ export class RowState<R extends Kinded> {
    */
   pinned = false;
   private _aiMode: MaybeFn<boolean> | undefined;
+  private _change: MaybeFn<GridChangeState | undefined> | undefined;
   private _companion: MaybeFn<GridRowCompanion | null | undefined> | undefined;
   /** The row's `onClick` when it's a string, i.e. a link. */
   private _link: string | undefined = undefined;
@@ -73,6 +74,7 @@ export class RowState<R extends Kinded> {
         _row: false,
         _data: observableRef,
         _aiMode: observableRef,
+        _change: observableRef,
         _companion: observableRef,
         isCalculatingDirectMatch: false,
       } as any,
@@ -112,6 +114,7 @@ export class RowState<R extends Kinded> {
     this._data = row.data;
     // Same boolean/fn identity across new row literals must not notify every row.
     if (this._aiMode !== row.aiMode) this._aiMode = row.aiMode;
+    if (this._change !== row.change) this._change = row.change;
     if (this._companion !== row.companion) this._companion = row.companion;
     // Links are strings, so a rebuilt `rows` only notifies the rows whose URL changed.
     const link = typeof row.onClick === "string" ? row.onClick : undefined;
@@ -149,6 +152,11 @@ export class RowState<R extends Kinded> {
   /** True when `row.aiMode` is true or its function returns true. */
   get aiMode(): boolean {
     return !!maybeApply(this._aiMode);
+  }
+
+  /** The row's `change`, or its function's result. */
+  get change(): GridChangeState | undefined {
+    return maybeApply(this._change);
   }
 
   /** Resolved companion for this row; `undefined` when hidden or unset. */

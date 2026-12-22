@@ -556,6 +556,84 @@ describe("GridTable", () => {
     });
   });
 
+  describe("change", () => {
+    it("paints every cell of a changed row, and wins over the pinned highlight", async () => {
+      // Given an added row and an unchanged sibling
+      const api = new GridTableApiImpl<Row>();
+      const rows: GridDataRow<Row>[] = [
+        simpleHeader,
+        { kind: "data", id: "1", data: { name: "foo", value: 1 }, change: "added" },
+        { kind: "data", id: "2", data: { name: "bar", value: 2 } },
+      ];
+      const r = await render(<GridTable api={api} columns={columns} rows={rows} />);
+      // When the added row is pinned
+      act(() => api.pinRow("1"));
+      // Then each of its cells keeps the added fill and is marked for the hover rule
+      expect(cell(r, 1, 0)).toHaveStyle({ backgroundColor: Palette.Yellow50 });
+      expect(cell(r, 1, 1)).toHaveStyle({ backgroundColor: Palette.Yellow50 });
+      expect(cell(r, 1, 1)).toHaveAttribute("data-change", "added");
+      // And the sibling is untouched
+      expect(cell(r, 2, 0)).not.toHaveStyle({ backgroundColor: Palette.Yellow50 });
+      expect(cell(r, 2, 0)).not.toHaveAttribute("data-change");
+    });
+
+    it("paints only the cell given a GridCellContent.change", async () => {
+      // Given a value column that marks the first row's value as changed
+      const changedValueColumn: GridColumn<Row> = {
+        header: "Value",
+        data: ({ value }, { row }) => ({
+          content: value,
+          change: row.id === "1" ? "changed" : undefined,
+          tooltip: row.id === "1" ? "Originally: 2" : undefined,
+        }),
+      };
+      // When rendered
+      const r = await render(<GridTable columns={[nameColumn, changedValueColumn]} rows={rows} />);
+      // Then only that cell is painted and marked
+      expect(cell(r, 1, 1)).toHaveStyle({ backgroundColor: Palette.Yellow50 });
+      expect(cell(r, 1, 1)).toHaveAttribute("data-change", "changed");
+      expect(cell(r, 1, 0)).not.toHaveStyle({ backgroundColor: Palette.Yellow50 });
+      expect(cell(r, 2, 1)).not.toHaveAttribute("data-change");
+    });
+
+    it("reevaluates a function change when its observables change", async () => {
+      // Given a change that reads a MobX box
+      const change = observable.box<"removed" | undefined>("removed");
+      const rows: GridDataRow<Row>[] = [
+        simpleHeader,
+        { kind: "data", id: "1", data: { name: "foo", value: 1 }, change: () => change.get() },
+      ];
+      const r = await render(<GridTable columns={columns} rows={rows} />);
+      expect(cell(r, 1, 0)).toHaveStyle({ textDecoration: "line-through" });
+      // When the observable clears without rebuilding rows
+      act(() => change.set(undefined));
+      // Then the removed styling is gone
+      expect(cell(r, 1, 0)).not.toHaveStyle({ textDecoration: "line-through" });
+    });
+
+    it("gives a removed row's companion the removed styling", async () => {
+      // Given a removed row with a companion
+      const r = await render(
+        <GridTable<Row>
+          columns={columns}
+          rows={[
+            simpleHeader,
+            {
+              kind: "data",
+              id: "1",
+              data: { name: "foo", value: 1 },
+              change: "removed",
+              companion: () => <span>Companion</span>,
+            },
+          ]}
+        />,
+      );
+      // Then the companion matches its row
+      expect(cell(r, 2, 0)).toHaveStyle({ backgroundColor: Palette.Gray50, textDecoration: "line-through" });
+      expect(cell(r, 2, 0)).toHaveAttribute("data-change", "removed");
+    });
+  });
+
   it("can draw left and right borders on specific columns", async () => {
     const leftBorderColumn: GridColumn<Row> = {
       header: () => "Border Left",

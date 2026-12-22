@@ -1,9 +1,27 @@
 import type { ReactNode } from "react";
 import type { BeamColor } from "src/colors";
 import type { PresentationContextProps, PresentationFieldProps } from "src/components/PresentationContext";
-import type { DiscriminateUnion, Kinded } from "src/components/Table/types";
+import type { DiscriminateUnion, GridChangeState, Kinded } from "src/components/Table/types";
 import { Css, maybeCssVar, Palette, type Properties, Tokens, type Typography } from "src/Css";
 import { safeKeys } from "src/utils/helpers";
+
+/**
+ * The default fills for `GridChangeState`, matching what internal-frontend's draft/version tables painted by hand.
+ *
+ * Change-state fills have no semantic token yet, so they use the palette until design adds one. `changeCss` falls back
+ * to these, so custom `GridStyle`s get them too.
+ */
+const defaultChangeCss: Record<GridChangeState, Properties> = {
+  added: Css.bgYellow50.$,
+  changed: Css.bgYellow50.$,
+  removed: Css.bgGray50.color(Palette.Gray500).tdlt.$,
+};
+
+/** The cell css for a change state: the style's own field, else the default. */
+export function changeCss(style: GridStyle, state: GridChangeState): Properties {
+  const custom = state === "added" ? style.addedCss : state === "changed" ? style.changedCss : style.removedCss;
+  return custom ?? defaultChangeCss[state];
+}
 
 const insetSeparator = `inset 0 -1px 0 ${maybeCssVar(Tokens.SurfaceSeparator)}`;
 const insetSeparatorCorner = `inset -1px -1px 0 ${maybeCssVar(Tokens.SurfaceSeparator)}`;
@@ -99,6 +117,12 @@ export type GridStyle = {
   pinnedRowCss?: Properties;
   /** Vertical padding for `fieldCell`s. Set on flexible rows so a compact field lines up with text cells. */
   fieldCellCss?: Properties;
+  /** Cells of a `GridDataRow.change: "added"` row, or a `GridCellContent.change: "added"` cell. Defaults to `defaultChangeCss`. */
+  addedCss?: Properties;
+  /** Cells of a `GridDataRow.change: "changed"` row, or a `GridCellContent.change: "changed"` cell. Defaults to `defaultChangeCss`. */
+  changedCss?: Properties;
+  /** Cells of a `GridDataRow.change: "removed"` row, or a `GridCellContent.change: "removed"` cell. Defaults to `defaultChangeCss`. */
+  removedCss?: Properties;
 };
 
 // If adding a new `GridStyleDef`, ensure if it added to the `defKeys` in the `resolveStyles` function below
