@@ -84,14 +84,18 @@ function FilterPanelClosed<F extends Record<string, unknown>, G extends Value = 
   const withPagePadding = inDocumentScrollLayout && !insetHandled;
 
   const pills = filter && setFilter ? getFilterPills(filterImpls, filter) : [];
-  const hasSearchPill = !!search?.value.trim();
+  const searchPill = search?.value.trim() ? search : undefined;
 
-  if (pills.length === 0 && !hasSearchPill) return null;
+  if (pills.length === 0 && !searchPill) return null;
 
   return (
     <div css={{ ...Css.df.gap1.aic.mw0.fww.$, ...(withPagePadding ? pageContentPaddingX : undefined) }}>
-      {search && hasSearchPill && (
-        <FilterPill text={`Search: “${search.value}”`} onClick={() => search.onChange("")} {...tid.searchPill} />
+      {searchPill && (
+        <FilterPill
+          text={`Search: “${searchPill.value}”`}
+          onClick={() => searchPill.onChange("")}
+          {...tid.searchPill}
+        />
       )}
       {pills.map((pill) => (
         <FilterPill
