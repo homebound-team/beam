@@ -15,6 +15,7 @@ import { useDocumentScrollLayout } from "src/layouts/DocumentScrollLayoutContext
 import { pageContentPaddingX } from "src/layouts/layoutSpacing";
 import { isDefined, maybeCall, safeEntries } from "src/utils/helpers";
 import { useTestIds } from "src/utils/useTestIds";
+import type { SearchBoxProps } from "./GridTableLayoutActions";
 import { GroupByField, type GroupByFieldProps } from "./GroupByField";
 
 type FilterPanelProps<F extends Record<string, unknown>, G extends Value = string> = {
@@ -23,6 +24,8 @@ type FilterPanelProps<F extends Record<string, unknown>, G extends Value = strin
   filterImpls: FilterImpls<F>;
   filter?: F;
   setFilter?: (filter: F) => void;
+  /** A non-blank value shows as a `Search: “value”` pill ahead of the filter pills while closed. */
+  search?: SearchBoxProps;
   onClear?: () => void;
 };
 
@@ -38,7 +41,7 @@ function FilterPanelOpen<F extends Record<string, unknown>, G extends Value = st
   filter,
   setFilter,
   onClear,
-}: Omit<FilterPanelProps<F, G>, "isOpen">) {
+}: Omit<FilterPanelProps<F, G>, "isOpen" | "search">) {
   const tid = useTestIds({}, filterTestIdPrefix);
   const inDocumentScrollLayout = useDocumentScrollLayout();
   const insetHandled = useContentInsetHandled();
@@ -72,6 +75,7 @@ function FilterPanelClosed<F extends Record<string, unknown>, G extends Value = 
   filterImpls,
   filter,
   setFilter,
+  search,
   onClear,
 }: Omit<FilterPanelProps<F, G>, "isOpen" | "groupBy">) {
   const tid = useTestIds({}, filterTestIdPrefix);
@@ -79,19 +83,25 @@ function FilterPanelClosed<F extends Record<string, unknown>, G extends Value = 
   const insetHandled = useContentInsetHandled();
   const withPagePadding = inDocumentScrollLayout && !insetHandled;
 
-  if (!filter || !setFilter) return null;
+  const pills = filter && setFilter ? getFilterPills(filterImpls, filter) : [];
+  const searchPill = search?.value.trim() ? search : undefined;
 
-  const pills = getFilterPills(filterImpls, filter);
-
-  if (pills.length === 0) return null;
+  if (pills.length === 0 && !searchPill) return null;
 
   return (
     <div css={{ ...Css.df.gap1.aic.mw0.fww.$, ...(withPagePadding ? pageContentPaddingX : undefined) }}>
+      {searchPill && (
+        <FilterPill
+          text={`Search: “${searchPill.value}”`}
+          onClick={() => searchPill.onChange("")}
+          {...tid.searchPill}
+        />
+      )}
       {pills.map((pill) => (
         <FilterPill
           key={pill.key}
           text={pill.label}
-          onClick={() => setFilter(pill.nextFilter)}
+          onClick={() => setFilter?.(pill.nextFilter)}
           {...tid[`pill_${pill.key}`]}
         />
       ))}

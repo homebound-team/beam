@@ -34,19 +34,21 @@ describe("FilterPanel", () => {
   });
 
   it("does not render pills when open", async () => {
-    // Given the panel is open with an active filter
+    // Given the panel is open with an active filter and a search value
     const r = await render(
       <FilterPanel
         isOpen={true}
         filterImpls={filterImpls}
         filter={{ needsRevision: true }}
         setFilter={vi.fn()}
+        search={{ value: "windows", onChange: vi.fn() }}
         onClear={vi.fn()}
       />,
       withRouter(),
     );
     // Then no pills are shown (pills are only shown in the collapsed state)
     expect(r.query.filter_pill_needsRevision).not.toBeInTheDocument();
+    expect(r.query.filter_searchPill).not.toBeInTheDocument();
   });
 
   it("shows Clear button when open and active filters exist", async () => {
@@ -92,6 +94,63 @@ describe("FilterPanel", () => {
     click(r.filter_clearBtn);
     // Then onClear is called once
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+  it("renders a search pill ahead of the filter pills when closed with a search value", async () => {
+    // Given the panel is closed with a search value and an active filter
+    const r = await render(
+      <FilterPanel
+        isOpen={false}
+        filterImpls={filterImpls}
+        filter={{ needsRevision: true }}
+        setFilter={vi.fn()}
+        search={{ value: "windows", onChange: vi.fn() }}
+        onClear={vi.fn()}
+      />,
+      withRouter(),
+    );
+    // Then the search pill shows the quoted value, before the filter pill
+    expect(r.filter_searchPill).toHaveTextContent("Search: “windows”");
+    expect(r.filter_searchPill.compareDocumentPosition(r.filter_pill_needsRevision)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("renders the search pill and Clear with no active filters", async () => {
+    // Given the panel is closed with only a search value
+    const r = await render(
+      <FilterPanel
+        isOpen={false}
+        filterImpls={filterImpls}
+        filter={{}}
+        setFilter={vi.fn()}
+        search={{ value: "windows", onChange: vi.fn() }}
+        onClear={vi.fn()}
+      />,
+      withRouter(),
+    );
+    // Then the search pill and Clear are shown
+    expect(r.filter_searchPill).toBeInTheDocument();
+    expect(r.filter_clearBtn).toBeInTheDocument();
+  });
+
+  it("clears the search when the search pill is clicked", async () => {
+    // Given the panel is closed with a search value
+    const onChange = vi.fn();
+    const r = await render(
+      <FilterPanel
+        isOpen={false}
+        filterImpls={filterImpls}
+        filter={{}}
+        setFilter={vi.fn()}
+        search={{ value: "windows", onChange }}
+        onClear={vi.fn()}
+      />,
+      withRouter(),
+    );
+    // When the search pill is clicked
+    click(r.filter_searchPill);
+    // Then the search is cleared
+    expect(onChange).toHaveBeenCalledWith("");
   });
 });
 
