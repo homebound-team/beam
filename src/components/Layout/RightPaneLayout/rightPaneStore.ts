@@ -81,8 +81,10 @@ function closePane() {
 }
 
 function closeAndRunOnClose() {
+  // `hideRightPane` sets `onClose` to undefined, so read it before closing
   const callback = onClose;
   hideRightPane();
+  // Run the `onClose` callback after closing the pane
   callback?.();
 }
 
