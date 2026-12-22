@@ -3,6 +3,12 @@ import { isValidElement, type ReactNode } from "react";
 /** Body passed to `openRightPane`. */
 export type OpenRightPaneOpts = {
   content: ReactNode;
+  /**
+   * Runs after `closeRightPane()` or a `StepperLayout` step change closes the pane.
+   *
+   * It does not run when another `openRightPane` replaces this content, or when the host unmounts.
+   */
+  onClose?: VoidFunction;
 };
 
 export type RightPaneOpenActions = {
@@ -13,6 +19,8 @@ export type RightPaneOpenActions = {
 
 let isOpen = false;
 let content: ReactNode | undefined;
+/** The `onClose` of the open content's `openRightPane` call. */
+let onClose: VoidFunction | undefined;
 /** Set by the open `RightPanePanel`'s `isDirty`; runs `proceed` now or once the user discards. */
 let discardPrompt: ((proceed: VoidFunction) => void) | undefined;
 const openListeners = new Set<() => void>();
@@ -61,6 +69,7 @@ function warnIfUnkeyed(next: ReactNode) {
 
 function showInPane(opts: OpenRightPaneOpts) {
   content = opts.content;
+  onClose = opts.onClose;
   notifyContentListeners();
   if (isOpen) return;
   isOpen = true;
@@ -68,7 +77,13 @@ function showInPane(opts: OpenRightPaneOpts) {
 }
 
 function closePane() {
-  if (isOpen) confirmDiscard(hideRightPane);
+  if (isOpen) confirmDiscard(closeAndRunOnClose);
+}
+
+function closeAndRunOnClose() {
+  const callback = onClose;
+  hideRightPane();
+  callback?.();
 }
 
 function confirmDiscard(proceed: VoidFunction) {
@@ -105,15 +120,16 @@ export function setRightPaneDiscardPrompt(fn: (proceed: VoidFunction) => void): 
 export function closeRightPaneThen(next: VoidFunction): void {
   if (!isOpen) return next();
   confirmDiscard(() => {
-    hideRightPane();
+    closeAndRunOnClose();
     next();
   });
 }
 
-/** Internal: closes without asking, for a host whose unmount takes the panel with it. */
+/** Internal: closes without asking or running `onClose`, for a host whose unmount takes the panel with it. */
 export function hideRightPane(): void {
   if (!isOpen) return;
   isOpen = false;
+  onClose = undefined;
   notifyOpenListeners();
 }
 
@@ -121,6 +137,7 @@ export function hideRightPane(): void {
 export function resetRightPaneStore() {
   isOpen = false;
   content = undefined;
+  onClose = undefined;
   discardPrompt = undefined;
   notifyOpenListeners();
   notifyContentListeners();
