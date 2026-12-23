@@ -852,6 +852,54 @@ export function AiModeRows() {
   );
 }
 
+/**
+ * Draft/version changes. Rows are clickable, so hover a row: changed cells keep their fill while the rest of the row
+ * hovers. The change also wins over the pinned blue and the AI wash.
+ */
+export function ChangeStates() {
+  const rows = useMemo<GridDataRow<Row>[]>(
+    () => [
+      simpleHeader,
+      { kind: "data", id: "1", data: { name: "Unchanged", value: 1 }, onClick: action("row clicked") },
+      { kind: "data", id: "2", data: { name: "Added row", value: 2 }, change: "added", onClick: action("row clicked") },
+      { kind: "data", id: "3", data: { name: "Changed value", value: 3 }, onClick: action("row clicked") },
+      {
+        kind: "data",
+        id: "4",
+        data: { name: "Removed row", value: 4 },
+        change: "removed",
+        companion: () => <span>A removed row's companion is removed too</span>,
+        onClick: action("row clicked"),
+      },
+      {
+        kind: "data",
+        id: "5",
+        data: { name: "Changed on a pinned row", value: 5 },
+        initPinned: true,
+        onClick: action("row clicked"),
+      },
+      {
+        kind: "data",
+        id: "6",
+        data: { name: "Changed on an AI row", value: 6 },
+        aiMode: true,
+        onClick: action("row clicked"),
+      },
+      { kind: "data", id: "7", data: { name: "Whole row changed", value: 7 }, change: "changed" },
+    ],
+    [],
+  );
+  const changedIds = ["3", "5", "6"];
+  const nameColumn: GridColumn<Row> = { header: "Name", data: ({ name }) => name, w: "240px" };
+  const valueColumn: GridColumn<Row> = {
+    header: "Value",
+    data: ({ value }, { row }) =>
+      changedIds.includes(row.id) ? { content: value, change: "changed", tooltip: `Originally: ${value! - 1}` } : value,
+    w: "160px",
+  };
+  return <GridTable columns={[nameColumn, valueColumn]} rows={rows} />;
+}
+
 export function TruncatingCells() {
   const textCol: GridColumn<Row> = {
     header: "As Text",

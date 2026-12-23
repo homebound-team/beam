@@ -2,7 +2,7 @@ import { getTableStyles } from "src/components/Table/TableStyles";
 import type { GridColumnWithId } from "src/components/Table/types";
 import { type RowDetailsForCellCss, cellCss } from "src/components/Table/utils/cellCss";
 import type { ResolvedCell } from "src/components/Table/utils/rowCellLayout";
-import { Css, Tokens } from "src/Css";
+import { Css, Palette, Tokens } from "src/Css";
 
 const style = getTableStyles({});
 const column = { id: "a", header: "A", data: "" } as GridColumnWithId<any>;
@@ -30,6 +30,7 @@ const bodyRow: RowDetailsForCellCss = {
   isLastKeptRow: false,
   showsPinned: false,
   aiWash: false,
+  change: undefined,
 };
 
 function resolved(overrides: Partial<ResolvedCell<any>> = {}): ResolvedCell<any> {
@@ -63,6 +64,8 @@ function width(calc: string): unknown {
 
 const red = value(Css.bgRed100.$.backgroundColor);
 const green = value(Css.bgGreen100.$.backgroundColor);
+const yellow = value(Css.bgYellow50.$.backgroundColor);
+const grey = value(Css.bgGray50.$.backgroundColor);
 
 describe("cellCss", () => {
   it("lets the cell's css win over the row style and the active row", () => {
@@ -110,5 +113,57 @@ describe("cellCss", () => {
     // Then the gutter has no horizontal padding
     expect(value(css.paddingLeft)).toEqual(value(Css.px0.$.paddingLeft));
     expect(value(css.paddingRight)).toEqual(value(Css.px0.$.paddingRight));
+  });
+
+  describe("change", () => {
+    it("lets a row change win over the cell's css, active, pinned and the AI wash", () => {
+      // Given an added row that is also active, pinned and in AI mode, and a cell with its own background
+      const row = { ...bodyRow, isActive: true, showsPinned: true, aiWash: true, change: "added" as const };
+      const cell = resolved({ maybeContent: { content: "A", css: Css.bgGreen100.$ } });
+      // When the cell's css is built
+      const css = cellCss(row, cell, opts);
+      // Then the added fill wins
+      expect(value(css.backgroundColor)).toEqual(yellow);
+    });
+
+    it("lets a cell's change win over its row's", () => {
+      // Given a changed row, and a cell whose value was removed
+      const row = { ...bodyRow, change: "changed" as const };
+      const cell = resolved({ maybeContent: { content: "A", change: "removed" } });
+      // When the cell's css is built
+      const css = cellCss(row, cell, opts);
+      // Then the cell shows as removed
+      expect(value(css.backgroundColor)).toEqual(grey);
+    });
+
+    it("mutes and strikes through a removed cell, over its AI text treatment", () => {
+      // Given an AI cell that was removed
+      const cell = resolved({ maybeContent: { content: "A", aiMode: true, change: "removed" } });
+      // When the cell's css is built
+      const css = cellCss(bodyRow, cell, opts);
+      // Then the text is muted and struck through
+      expect(value(css.color)).toEqual(value(Css.color(Palette.Gray500).$.color));
+      expect([value(css.textDecoration)].flat()).toEqual([value(Css.tdlt.$.textDecoration)].flat());
+    });
+
+    it("uses the style's change css, and falls back to the defaults without it", () => {
+      // Given a style that overrides the changed fill, and a custom style with no change fields
+      const custom = { ...style, changedCss: Css.bgRed100.$ };
+      const bare = { cellCss: {} };
+      const cell = resolved({ maybeContent: { content: "A", change: "changed" } });
+      // Then the override is used, and the bare style gets the default
+      expect(value(cellCss({ ...bodyRow, style: custom }, cell, opts).backgroundColor)).toEqual(red);
+      expect(value(cellCss({ ...bodyRow, style: bare }, cell, opts).backgroundColor)).toEqual(yellow);
+    });
+
+    it("ignores a change on header rows", () => {
+      // Given a header cell marked as changed
+      const row = { ...bodyRow, isHeader: true, isBodyRow: false, change: "changed" as const };
+      const cell = resolved({ maybeContent: { content: "A", change: "changed" } });
+      // When the cell's css is built
+      const css = cellCss(row, cell, opts);
+      // Then it has no change fill
+      expect(value(css.backgroundColor)).not.toEqual(yellow);
+    });
   });
 });

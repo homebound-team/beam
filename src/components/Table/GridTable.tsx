@@ -546,6 +546,7 @@ export function GridTable<R extends Kinded, X extends Only<GridTableXss, X> = an
           rowCss={maybeApplyFunction(rs.row as any, rowStyle?.rowCss)}
           cellCss={maybeApplyFunction(rs.row as any, rowStyle?.cellCss)}
           pinned={rs.showsPinned}
+          change={rs.change}
         />
       );
     };

@@ -130,6 +130,16 @@ export type GridColumn<R extends Kinded> = {
 /** How a row is pinned: "self" when it's pinned itself, "parent" when it shows with a pinned parent. */
 export type PinnedState = "self" | "parent";
 
+/**
+ * A draft or version change to show on a row (`GridDataRow.change`) or a single cell (`GridCellContent.change`).
+ *
+ * - `added` and `changed` paint the cell yellow.
+ * - `removed` paints it grey, with muted, struck-through text.
+ *
+ * The change wins over the row's active, pinned, AI and hover fills, so it stays visible.
+ */
+export type GridChangeState = "added" | "changed" | "removed";
+
 /** An icon action in a `rowActionsColumn`. */
 export type GridRowAction = {
   icon: IconProps["icon"];

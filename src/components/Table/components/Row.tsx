@@ -20,13 +20,14 @@ import {
 import type {
   DiscriminateUnion,
   FixedSort,
+  GridChangeState,
   GridColumnWithId,
   IfAny,
   Kinded,
   MaybeFn,
   RenderAs,
 } from "src/components/Table/types";
-import { cellCss, type RowDetailsForCellCss } from "src/components/Table/utils/cellCss";
+import { cellChangeState, cellCss, type RowDetailsForCellCss } from "src/components/Table/utils/cellCss";
 import {
   beamCollapseColumnId,
   collapseTogglePx,
@@ -118,7 +119,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
   // We're wrapped in observer, so can access these without useComputeds
   const columns = tableState.layoutColumns;
   const controlColumns = tableState.controlColumns;
-  const { row, api: rowApi, isActive, isLastKeptRow, level, aiMode } = rs;
+  const { row, api: rowApi, isActive, isLastKeptRow, level, aiMode, change } = rs;
   // Without `dragAndDrop`, `rowDrag` is undefined so there are no mark reads and no element refs registered.
   const dragMark = rowDrag?.marks.get(row.id);
   const registerRowElement = useMemo(() => rowDrag?.elementRef(row.id), [rowDrag, row.id]);
@@ -224,6 +225,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
     isLastKeptRow,
     showsPinned,
     aiWash: !!aiMode && !reservedRowKinds.includes(row.kind),
+    change: reservedRowKinds.includes(row.kind) ? undefined : change,
   };
 
   const rowCellRenderProps: RowCellRenderProps<R> = {
@@ -455,6 +457,7 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
     link: rowAction ? rowLink : undefined,
     onRowClick: rowAction && hasOnClickFn ? () => rs.callOnClick() : undefined,
     onClick: cellOnClick,
+    change: cellChangeState(rowDetailsForCellCss, cell),
   });
 }
 
@@ -545,6 +548,11 @@ export type GridDataRow<R extends Kinded> = {
   imgSrc?: string;
   /** Paints the row with `Tokens.AiFieldBg`. Use `() => boolean` to read MobX without rebuilding `rows`. */
   aiMode?: MaybeFn<boolean>;
+  /**
+   * Shows a draft or version change on every cell of the row, including its companion. A cell's own
+   * `GridCellContent.change` wins over it. Use `() => …` to read MobX without rebuilding `rows`.
+   */
+  change?: MaybeFn<GridChangeState | undefined>;
   /**
    * Full-width content with this row. Use `() => …` to read MobX without rebuilding `rows`; return `undefined` to hide.
    */

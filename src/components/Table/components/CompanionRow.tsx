@@ -1,8 +1,9 @@
 import { observer } from "mobx-react";
 import { isValidElement, type ReactNode } from "react";
+import { changeDataAttr } from "src/components/Table/components/cell";
 import { maybeApply } from "src/components/Table/GridTableApi";
-import type { GridStyle } from "src/components/Table/TableStyles";
-import type { MaybeFn, RenderAs } from "src/components/Table/types";
+import { changeCss, type GridStyle } from "src/components/Table/TableStyles";
+import type { GridChangeState, MaybeFn, RenderAs } from "src/components/Table/types";
 import { Css, type Properties } from "src/Css";
 import { useDocumentScrollLayout } from "src/layouts/DocumentScrollLayoutContext";
 import { pageContentGutterPx } from "src/layouts/layoutSpacing";
@@ -28,6 +29,8 @@ type CompanionRowProps = {
   cellCss?: Properties;
   /** Whether the owning row shows as pinned, so the companion gets the same `pinnedRowCss` fill. */
   pinned?: boolean;
+  /** The owning row's `change`, so the companion gets the same change fill. */
+  change?: GridChangeState;
 };
 
 /** Full-width row rendered beside a data row when `GridDataRow.companion` is set. */
@@ -46,6 +49,7 @@ function CompanionRowImpl(props: CompanionRowProps) {
     rowCss,
     cellCss,
     pinned,
+    change,
   } = props;
   const RowTag = as === "table" ? "tr" : "div";
   const CellTag = as === "table" ? "td" : "div";
@@ -87,6 +91,8 @@ function CompanionRowImpl(props: CompanionRowProps) {
           ...cellCss,
           // Matches the owning row's pinned fill, so the pair reads as one pinned row
           ...(pinned && style.pinnedRowCss),
+          // Matches the owning row's change fill, which wins over pinned
+          ...(change && changeCss(style, change)),
           // Companion content is arbitrary — allow wrapping and grow with content.
           // Flush against the owning row. 16px on the far side separates the pair from the next row.
           ...Css.h("auto")
@@ -96,6 +102,7 @@ function CompanionRowImpl(props: CompanionRowProps) {
             .w(`calc(${columnSizes.join(" + ")}${levelIndent ? ` - ${levelIndent}px` : ""})`).$,
         }}
         {...(as === "table" ? { colSpan } : {})}
+        {...(change && { [changeDataAttr]: change })}
       >
         {chromeCss ? (
           <div css={chromeCss} {...tid.chrome}>

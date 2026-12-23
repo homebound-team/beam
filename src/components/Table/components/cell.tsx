@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { CardSlot } from "src/components/Table/cardSlots";
-import type { GridCellAlignment, MaybeFn, RenderAs } from "src/components/Table/types";
+import type { GridCellAlignment, GridChangeState, MaybeFn, RenderAs } from "src/components/Table/types";
 import { Css, type Properties, type Typography } from "src/Css";
 import { navLink } from "src/css/CssReset";
 import type { Temporal } from "temporal-polyfill";
@@ -53,12 +53,19 @@ export type GridCellContent = {
   field?: true;
   /** Styles the cell's text with the AI treatment (`Tokens.AiFieldFg`, semibold), e.g. for text cells in a `GridDataRow.aiMode` row. */
   aiMode?: boolean;
+  /**
+   * Shows a draft or version change on this cell. It wins over the row's own `change`, the cell's `css`, and the row's
+   * active, pinned, AI and hover fills.
+   *
+   * Pair it with `tooltip` to show the previous value, e.g. `{ change: "changed", tooltip: "Originally: 2" }`.
+   */
+  change?: GridChangeState;
 };
 
 /** The options every cell builder (`textCell`, `numberCell`, etc.) passes straight through to its `GridCellContent`. */
 export type CellBuilderOpts = Pick<
   GridCellContent,
-  "tooltip" | "subText" | "sticky" | "colspan" | "css" | "aiMode" | "cardSlot"
+  "tooltip" | "subText" | "sticky" | "colspan" | "css" | "aiMode" | "change" | "cardSlot"
 >;
 
 /** Marks a cell as hosting a field. Flexible rows use 4px vertical padding so the field lines up with text cells. */
@@ -106,21 +113,26 @@ export type CellElementProps = {
   /** The row's `onClick`. Fires before the cell's own `onClick`. */
   onRowClick?: VoidFunction;
   onClick?: VoidFunction;
+  /** Sets `data-change`, which keeps row hover from painting over the change fill. */
+  change?: GridChangeState;
 };
+
+/** Marks a cell with a change state; `Row.css.ts` skips these cells on row hover. */
+export const changeDataAttr = "data-change";
 
 /** Renders the element for one cell of a row. A plain function, not a component, so each cell stays a single element. */
 export function renderCellElement(props: CellElementProps): ReactNode {
-  const { key, as, head, colSpan, css, content, link, onRowClick, onClick } = props;
-  const tableProps = as === "table" ? { colSpan } : {};
+  const { key, as, head, colSpan, css, content, link, onRowClick, onClick, change } = props;
+  const elementProps = { ...(as === "table" && { colSpan }), ...(change && { [changeDataAttr]: change }) };
   if (link) {
     return as === "table" ? (
-      <td key={key} css={css} {...tableProps}>
+      <td key={key} css={css} {...elementProps}>
         <Link to={link} css={Css.tdn.color("unset").db.$} className={navLink}>
           {content}
         </Link>
       </td>
     ) : (
-      <Link key={key} to={link} css={{ ...Css.tdn.color("unset").$, ...css }} className={navLink}>
+      <Link key={key} to={link} css={{ ...Css.tdn.color("unset").$, ...css }} className={navLink} {...elementProps}>
         {content}
       </Link>
     );
@@ -128,7 +140,7 @@ export function renderCellElement(props: CellElementProps): ReactNode {
   const Cell = as === "table" ? (head ? "th" : "td") : "div";
   if (head) {
     return (
-      <Cell key={key} css={css} {...tableProps}>
+      <Cell key={key} css={css} {...elementProps}>
         {content}
       </Cell>
     );
@@ -142,14 +154,14 @@ export function renderCellElement(props: CellElementProps): ReactNode {
           onRowClick();
           onClick?.();
         }}
-        {...tableProps}
+        {...elementProps}
       >
         {content}
       </Cell>
     );
   }
   return (
-    <Cell key={key} css={{ ...css, ...Css.cursor("default").$ }} onClick={onClick} {...tableProps}>
+    <Cell key={key} css={{ ...css, ...Css.cursor("default").$ }} onClick={onClick} {...elementProps}>
       {content}
     </Cell>
   );
