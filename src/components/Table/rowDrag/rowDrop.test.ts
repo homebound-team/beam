@@ -5,6 +5,7 @@ import {
   nearestSlot,
   rowOrderKey,
   rowsAfterDrop,
+  withinOwnGroup,
 } from "src/components/Table/rowDrag/rowDrop";
 
 describe("rowDrop", () => {
@@ -136,26 +137,22 @@ describe("rowDrop", () => {
     expect(rowsAfterDrop(rows, "gA", { overId: "sg3", place: "before" })).toBeUndefined();
   });
 
-  it("refuses a group that canDropInto rejects for the dragged row", () => {
-    // Given groups that accept only their own children
+  it("refuses a drop into another group when canDropInto is withinOwnGroup", () => {
+    // Given a row with a second group and an empty group below its own
     const rows = tree();
-    const canDropInto = (group: GridDataRow<DragKind>, draggedRow: GridDataRow<DragKind>) =>
-      !!group.children?.some((child) => child.id === draggedRow.id);
     // When a row targets another group's child, or an empty group
-    const beside = rowsAfterDrop(rows, "a", { overId: "c", place: "before" }, canDropInto);
-    const into = rowsAfterDrop(rows, "a", { overId: "g3", place: "into" }, canDropInto);
+    const beside = rowsAfterDrop(rows, "a", { overId: "c", place: "before" }, withinOwnGroup);
+    const into = rowsAfterDrop(rows, "a", { overId: "g3", place: "into" }, withinOwnGroup);
     // Then both drops are ignored
     expect(beside).toBeUndefined();
     expect(into).toBeUndefined();
   });
 
-  it("reorders a row within the group that canDropInto accepts for the dragged row", () => {
-    // Given groups that accept only their own children
+  it("reorders a row within its own group when canDropInto is withinOwnGroup", () => {
+    // Given two siblings
     const rows = tree();
-    const canDropInto = (group: GridDataRow<DragKind>, draggedRow: GridDataRow<DragKind>) =>
-      !!group.children?.some((child) => child.id === draggedRow.id);
     // When a row moves after its sibling
-    const event = rowsAfterDrop(rows, "a", { overId: "b", place: "after" }, canDropInto);
+    const event = rowsAfterDrop(rows, "a", { overId: "b", place: "after" }, withinOwnGroup);
     // Then the row is reordered within its own group
     expect(event?.order).toEqual([
       { id: "g1", parentId: undefined },
@@ -251,16 +248,11 @@ describe("rowDrop", () => {
       ]);
     });
 
-    it("offers only the slots in the groups that canDropInto accepts for the dragged row", () => {
-      // Given groups that accept only their own children
+    it("offers only the slots in the row's own group when canDropInto is withinOwnGroup", () => {
+      // Given a row with a second group and an empty group below its own
       const rows = tree();
       // When the slots for the first row are listed
-      const slots = dropSlots(
-        rows,
-        "a",
-        undefined,
-        (group, draggedRow) => !!group.children?.some((child) => child.id === draggedRow.id),
-      );
+      const slots = dropSlots(rows, "a", undefined, withinOwnGroup);
       // Then only the slots in the row's own group are offered
       expect(slots).toEqual([
         { overId: "a", place: "before" },

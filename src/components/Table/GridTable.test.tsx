@@ -15,6 +15,7 @@ import { fieldCell } from "src/components/Table/components/cell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable, type OnRowSelect, setRunningInJest } from "src/components/Table/GridTable";
 import { type GridTableApi, GridTableApiImpl, useGridTableApi } from "src/components/Table/GridTableApi";
+import { withinOwnGroup } from "src/components/Table/rowDrag/rowDrop";
 import { defaultStyle, type RowStyles } from "src/components/Table/TableStyles";
 import type { GridColumn, GridColumnWithId } from "src/components/Table/types";
 import {
@@ -7788,8 +7789,8 @@ describe("GridTable", () => {
       expect(onDrop).not.toHaveBeenCalled();
     });
 
-    it("keeps a row within the groups that canDropInto accepts for the dragged row", async () => {
-      // Given groups that accept only their own children, and an empty group
+    it("keeps a row within its own group when canDropInto is withinOwnGroup", async () => {
+      // Given a table whose canDropInto is withinOwnGroup, and an empty group
       const onDrop = vi.fn();
       const rows = dragRows();
       rows.push({ kind: "group", id: "g3", data: { name: "G3" }, children: [] });
@@ -7800,7 +7801,7 @@ describe("GridTable", () => {
           dragAndDrop={{
             onDrop,
             canDrag: (row) => row.kind !== "group",
-            canDropInto: (group, draggedRow) => !!group.children?.some((child) => child.id === draggedRow.id),
+            canDropInto: withinOwnGroup,
           }}
         />,
       );

@@ -16,7 +16,7 @@ Row reordering for `GridTable` lives in `src/components/Table/rowDrag/` as a sel
 - `canDrag?: (row) => boolean` — all non-reserved data rows are draggable by default. Return `false` for rows that should opt out (header and non-draggable body rows reserve the handle width so text stays aligned).
 - `canDropInto?: (group, draggedRow) => boolean` — any group row (a row with `children` defined, including `children: []`) accepts every row by default. Return `false` and `group` offers `draggedRow` no drop slots. A row whose own parent returns `false` for it is locked: it cannot be dragged out of the group or reordered within it (its handle renders as an alignment spacer).
   - Return `false` for every `draggedRow` to lock the group in both directions.
-  - Compare the two rows to limit where a row can move. `canDropInto: (group, draggedRow) => !!group.children?.some((row) => row.id === draggedRow.id)` keeps each row within its own parent.
+  - Compare the two rows to limit where a row can move. Pass the exported `withinOwnGroup` (`canDropInto: withinOwnGroup`) to keep each row within its current parent.
 
 ```tsx
 <GridTable

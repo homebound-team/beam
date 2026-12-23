@@ -201,6 +201,11 @@ export function nearestSlot(
   return best;
 }
 
+/** A `canDropInto` that keeps each row within its current parent. */
+export function withinOwnGroup<R extends Kinded>(group: GridDataRow<R>, draggedRow: GridDataRow<R>): boolean {
+  return !!group.children?.some((row) => row.id === draggedRow.id);
+}
+
 /** Keeps leading and trailing reserved rows (e.g. header, totals) around the reordered top-level data rows. */
 function preserveReservedRows<R extends Kinded>(rows: GridDataRow<R>[], dataRows: GridDataRow<R>[]): GridDataRow<R>[] {
   const firstData = rows.findIndex((row) => !reservedRowKinds.includes(row.kind));

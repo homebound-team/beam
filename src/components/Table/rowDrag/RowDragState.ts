@@ -35,7 +35,8 @@ export type GridTableDragAndDrop<R extends Kinded> = {
    *
    * Returning `false` for a row's own parent locks that row: it cannot be dragged out of the group or reordered within it.
    *
-   * Compare `draggedRow` to `group` to limit where a row can move, e.g. only within its own parent.
+   * Compare `draggedRow` to `group` to limit where a row can move. Pass `withinOwnGroup` to keep each row within its
+   * current parent.
    */
   canDropInto?: (group: GridDataRow<R>, draggedRow: GridDataRow<R>) => boolean;
 };
