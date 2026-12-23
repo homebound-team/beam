@@ -37,8 +37,8 @@ export class RowState<R extends Kinded> {
   /** Whether the row's `onClick` is a function; `callOnClick` reads the latest `row.onClick` itself. */
   private _hasOnClickFn = false;
   /**
-   * Whether our `row` had been in `props.rows`, but then removed _while being
-   * selected_, i.e. potentially by server-side filters.
+   * Whether our `row` had been in `props.rows`, but then removed, i.e. potentially
+   * by server-side filters.
    *
    * We have had a large foot-gun where users "select a row", change the filters,
    * the row disappears (filtered out), and the user clicks "Go!", but the table
@@ -49,10 +49,10 @@ export class RowState<R extends Kinded> {
    * To avoid this, we by default keep selected rows, as "kept rows", to make
    * extra sure the user wants them to go away.
    *
-   * Soft-deleted rows are rows that were removed from `props.rows` (i.e. we
-   * suspect are just hidden by a changed server-side-filter), and hard-deleted
-   * rows are rows the page called `api.deleteRow` and confirmed it should be
-   * actively removed.
+   * - `soft`: left `props.rows` while selected, i.e. hidden by a server-side filter
+   *   or on a page that isn't loaded, so we preserve its selection.
+   * - `hard`: has no selection to preserve, because it left `props.rows` while
+   *   unselected, was unselected after leaving, or was deleted by `api.deleteRows`.
    */
   removed: false | "soft" | "hard" = false;
   private isCalculatingDirectMatch = false;

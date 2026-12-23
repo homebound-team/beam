@@ -2,6 +2,7 @@ import { useContext } from "react";
 import { Icon } from "src/components/Icon";
 import { CollapseToggle } from "src/components/Table/components/CollapseToggle";
 import type { GridDataRow } from "src/components/Table/components/Row";
+import { RowControlSlot } from "src/components/Table/components/RowControlSlot";
 import type { GridStyle } from "src/components/Table/TableStyles";
 import type { RenderAs } from "src/components/Table/types";
 import { beamCollapseColumnId, collapseTogglePx, dragHandlePx } from "src/components/Table/utils/columns";
@@ -56,19 +57,21 @@ export function KeptGroupRow(props: KeptGroupRowProps) {
       }}
       {...(as === "table" ? { colSpan } : {})}
     >
-      <div css={{ ...Css.df.aifs.gap1.$, ...(leftGutter ? Css.ml(leftGutter).$ : undefined) }}>
+      <div css={{ ...Css.mdSb.df.aifs.gap1.$, ...(leftGutter ? Css.ml(leftGutter).$ : undefined) }}>
         {/* Same slots as a row's controls, so the chevron lines up with the other rows' chevrons. */}
-        {rowDrag && <span aria-hidden css={Css.fs0.df.aic.h("1lh").mh0.wPx(dragHandlePx).$} />}
-        {(numKeptRows > 0 || hasCollapseColumn) && (
-          <span css={Css.mdSb.fs0.df.aic.h("1lh").mh0.$}>
-            {numKeptRows > 0 ? <CollapseToggle row={row} /> : <span aria-hidden css={Css.wPx(collapseTogglePx).$} />}
-          </span>
+        {rowDrag && <RowControlSlot widthPx={dragHandlePx} />}
+        {numKeptRows > 0 ? (
+          <RowControlSlot>
+            <CollapseToggle row={row} />
+          </RowControlSlot>
+        ) : (
+          hasCollapseColumn && <RowControlSlot widthPx={collapseTogglePx} />
         )}
-        <span css={Css.mdSb.fs0.df.aic.h("1lh").mh0.$}>
+        <RowControlSlot>
           <Icon icon="errorCircle" color={Palette.Blue700} />
-        </span>
+        </RowControlSlot>
         {/* One text block, so the description wraps under the first line instead of top-aligning beside it. */}
-        <div css={Css.mdSb.$}>
+        <div>
           <span css={Css.wsnw.$}>{title}</span> <span css={Css.sm.$}>{description}</span>
         </div>
       </div>
@@ -84,14 +87,15 @@ function getKeptGroupCopy(numKeptRows: number, numHiddenUnloaded: number): { tit
       description: `Selected ${pluralize(numHiddenUnloaded, "row")} ${isOne ? "is" : "are"} hidden due to filters and ${isOne ? "hasn't" : "haven't"} loaded yet. ${isOne ? "It is" : "All are"} included in bulk actions.`,
     };
   }
-  const title = `${numKeptRows} ${pluralize(numKeptRows, "Row")} Hidden`;
-  const hiddenCopy = numKeptRows === 1 ? "This row is hidden due to filters." : "Rows are hidden due to filters.";
+  // Bulk actions include the unloaded rows too, so the title counts both even though only the kept rows can be expanded
+  const numHidden = numKeptRows + numHiddenUnloaded;
+  const title = `${numHidden} ${pluralize(numHidden, "Row")} Hidden`;
+  const hiddenCopy = numHidden === 1 ? "This row is hidden due to filters." : "Rows are hidden due to filters.";
   if (numHiddenUnloaded === 0) {
     return { title, description: hiddenCopy };
   }
-  const isOneUnloaded = numHiddenUnloaded === 1;
   return {
     title,
-    description: `${hiddenCopy} ${numHiddenUnloaded} more selected ${pluralize(numHiddenUnloaded, "row")} ${isOneUnloaded ? "hasn't" : "haven't"} loaded yet. All are included in bulk actions.`,
+    description: `${hiddenCopy} ${numHiddenUnloaded} ${numHiddenUnloaded === 1 ? "hasn't" : "haven't"} loaded yet. All are included in bulk actions.`,
   };
 }

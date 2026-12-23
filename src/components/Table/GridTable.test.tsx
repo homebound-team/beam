@@ -6225,7 +6225,7 @@ describe("GridTable", () => {
       // And when the filter also hides a loaded row, the chevron appears and notes how many aren't loaded
       r.rerender(<TestAllRowIds api={api} rows={getAllRowIdsRows(["1"])} allRowIds={["1"]} />);
       expect(cell(r, 1, 0)).toHaveTextContent(
-        "1 Row Hidden This row is hidden due to filters. 3 more selected rows haven't loaded yet. All are included in bulk actions.",
+        "4 Rows Hidden Rows are hidden due to filters. 3 haven't loaded yet. All are included in bulk actions.",
       );
       expect(r.chevronRight).toBeInTheDocument();
     });
