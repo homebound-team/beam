@@ -37,8 +37,8 @@ export class RowState<R extends Kinded> {
   /** Whether the row's `onClick` is a function; `callOnClick` reads the latest `row.onClick` itself. */
   private _hasOnClickFn = false;
   /**
-   * Whether our `row` had been in `props.rows`, but then removed _while being
-   * selected_, i.e. potentially by server-side filters.
+   * Whether our `row` had been in `props.rows`, but then removed, i.e. potentially
+   * by server-side filters.
    *
    * We have had a large foot-gun where users "select a row", change the filters,
    * the row disappears (filtered out), and the user clicks "Go!", but the table
@@ -49,10 +49,10 @@ export class RowState<R extends Kinded> {
    * To avoid this, we by default keep selected rows, as "kept rows", to make
    * extra sure the user wants them to go away.
    *
-   * Soft-deleted rows are rows that were removed from `props.rows` (i.e. we
-   * suspect are just hidden by a changed server-side-filter), and hard-deleted
-   * rows are rows the page called `api.deleteRow` and confirmed it should be
-   * actively removed.
+   * - `soft`: left `props.rows` while selected, i.e. hidden by a server-side filter
+   *   or on a page that isn't loaded, so we preserve its selection.
+   * - `hard`: has no selection to preserve, because it left `props.rows` while
+   *   unselected, was unselected after leaving, or was deleted by `api.deleteRows`.
    */
   removed: false | "soft" | "hard" = false;
   private isCalculatingDirectMatch = false;
@@ -63,7 +63,7 @@ export class RowState<R extends Kinded> {
     row: GridDataRow<R>,
   ) {
     this.row = row;
-    this.selected = !!row.initSelected && row.selectable !== false;
+    this.selected = (!!row.initSelected || states.table.isSelectAllIncluded(row.id)) && row.selectable !== false;
     this.collapsed = states.storage.wasCollapsed(row.id) ?? !!row.initCollapsed;
     this.pinned = !!row.initPinned;
     makeAutoObservable(
@@ -229,8 +229,18 @@ export class RowState<R extends Kinded> {
    * wants to show partial-ness whenever any given child is selected.
    */
   get selectedStateForHeader(): SelectedState {
+    // Hidden unloaded selections are all selected, so an unloaded-only kept group counts as checked for the header
+    if (
+      this.row.kind === KEPT_GROUP &&
+      this.states.keptRows.length === 0 &&
+      this.states.table.hiddenUnloadedSelectedCount > 0
+    ) {
+      return "checked";
+    }
     // If there are no selectable children, we should return "checked" if the parent is selected.
-    if (this.children && this.hasSelectableChildren) {
+    const hasChildren = !!this.children && this.hasSelectableChildren;
+    let state: SelectedState;
+    if (hasChildren) {
       const children = this.visibleChildren.filter((c) => c.isSelectionEnabled || c.isParent);
       const allChecked = children.every((child) => child.selectedStateForHeader === "checked");
       const allUnchecked = children.every((child) => child.selectedStateForHeader === "unchecked");
@@ -238,14 +248,16 @@ export class RowState<R extends Kinded> {
       // both the row itself & all children are "all checked" or "not all checked", otherwise consider
       // ourselves partially selected.
       if ((allUnchecked || children.length === 0) && (this.inferSelectedState || !this.selected)) {
-        return "unchecked";
+        state = "unchecked";
       } else if (allChecked && (this.inferSelectedState || this.selected)) {
-        return "checked";
+        state = "checked";
       } else {
-        return "partial";
+        state = "partial";
       }
+    } else {
+      state = this.selected ? "checked" : "unchecked";
     }
-    return this.selected ? "checked" : "unchecked";
+    return this.row.kind === HEADER ? this.states.table.headerSelectedState(state, hasChildren) : state;
   }
 
   /**
@@ -257,6 +269,11 @@ export class RowState<R extends Kinded> {
   select(selected: boolean): void {
     if (this.isSelectionEnabled) {
       this.selected = selected;
+      if (!selected && this.removed === "soft") {
+        // A soft-removed row only stayed active to preserve its selection; once unchecked it is just an unloaded row
+        this.removed = "hard";
+      }
+      this.states.table.recordSelectAllChange(this.row.id, selected);
     }
 
     if (this.inferSelectedState) {
@@ -310,9 +327,8 @@ export class RowState<R extends Kinded> {
 
   /** Whether this is a selected-but-filtered-out row that we should hoist to the top. */
   get isKept(): boolean {
-    // this row is "kept" if it is selected, and:
-    // - it is not matched (hidden by filter) (being hidden by collapse is okay)
-    // - or it has (probably) been server-side filtered
+    // A row that dropped out of `props.rows` while still in `allRowIds` is on an unloaded page (e.g. after clearing a filter resets pagination), not filtered out
+    const isSoftRemovedAndHidden = this.removed === "soft" && !this.states.table.isInAllRowIds(this.row.id);
     return (
       this.selected &&
       // Headers, totals, etc., do not need keeping
@@ -320,7 +336,7 @@ export class RowState<R extends Kinded> {
       !this.isParent &&
       // Already rendered in the pinned section
       !this.shownInPinnedSection &&
-      (!this.isMatched || this.removed === "soft")
+      (!this.isMatched || isSoftRemovedAndHidden)
     );
   }
 
@@ -490,8 +506,10 @@ export class RowState<R extends Kinded> {
 
   /** A dedicated method to "looking down" recursively, to avoid loops in `isMatched`. */
   private get hasDirectlyMatchedChildren(): boolean {
-    // The keptGroup is special and its children are the dynamically kept rows
-    if (this.row.kind === KEPT_GROUP) return this.states.keptRows.length > 0;
+    // The keptGroup is special and its children are the dynamically kept rows; it also shows for hidden unloaded selections
+    if (this.row.kind === KEPT_GROUP) {
+      return this.states.keptRows.length > 0 || this.states.table.hiddenUnloadedSelectedCount > 0;
+    }
     return !!this.children && this.children.some((c) => c.isDirectlyMatched || c.hasDirectlyMatchedChildren);
   }
 

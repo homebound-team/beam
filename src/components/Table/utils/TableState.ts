@@ -1,4 +1,4 @@
-import { makeAutoObservable, observableRef, reaction } from "mobx";
+import { makeAutoObservable, observable, observableRef, reaction } from "mobx";
 import React from "react";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import type { GridSortConfig, OnRowSelect } from "src/components/Table/GridTable";
@@ -42,6 +42,16 @@ export class TableState<R extends Kinded> {
   // The current list of columns, basically a useRef.current. Only ref reactive.
   public columns: GridColumnWithId<R>[] = [];
   public readonly api: GridTableApi<R>;
+  /** The `allRowIds` prop: every selectable data row ID for the current query, including rows not yet loaded. */
+  private allRowIds: string[] | undefined = undefined;
+  /** Cached `Set` of `allRowIds` (non-observable; synced in `setAllRowIds`) for O(1) membership checks. */
+  private allRowIdSet: Set<string> | undefined = undefined;
+  /** The `allRowIds` captured by the last header select-all; unloaded rows in it count as selected. */
+  private selectAllIds: string[] | undefined = undefined;
+  /** Cached `Set` of `selectAllIds` (non-observable; synced in `setSelectAll`) so `setRows` lookups stay O(1). */
+  private selectAllIdSet: Set<string> | undefined = undefined;
+  /** IDs in `selectAllIds` that were deselected since the select-all, i.e. unchecked rows or deleted rows. */
+  private readonly deselectedIds = observable.set<string>();
   private readonly rowStates = new RowStates(this);
   private readonly columnStates = new ColumnStates<R>();
   // Keeps track of the 'active' row, formatted `${row.kind}_${row.id}`
@@ -78,6 +88,11 @@ export class TableState<R extends Kinded> {
       optimisticOrder: false,
       columns: observableRef,
       search: observableRef,
+      // ID lists can be large, so only track their identity, not each entry
+      allRowIds: observableRef,
+      allRowIdSet: false,
+      selectAllIds: observableRef,
+      selectAllIdSet: false,
     } as any);
     // If the kept rows went from empty to not empty, then introduce the SELECTED_GROUP row as collapsed
     reaction(
@@ -216,6 +231,12 @@ export class TableState<R extends Kinded> {
     this.csvPrefixRows = csvPrefixRows;
   }
 
+  setAllRowIds(allRowIds: string[] | undefined): void {
+    if (this.allRowIds === allRowIds) return;
+    this.allRowIds = allRowIds;
+    this.allRowIdSet = allRowIds && new Set(allRowIds);
+  }
+
   get visibleRows(): RowState<R>[] {
     return this.rowStates.visibleRows;
   }
@@ -290,7 +311,95 @@ export class TableState<R extends Kinded> {
 
   /** How many leaf rows are selected, for `GridTableLayout`'s selection summary; see `GridDataRow.childrenCount`. */
   get selectedLeafRowCount(): number {
-    return this.rowStates.allStates.reduce((sum, rs) => sum + rs.selectedLeafRowCount, 0);
+    const loaded = this.rowStates.allStates.reduce((sum, rs) => sum + rs.selectedLeafRowCount, 0);
+    return loaded + this.unloadedSelectedIds.length;
+  }
+
+  /** Select-all IDs that have no active `RowState` and weren't deselected, i.e. selected rows that aren't rendered. */
+  get unloadedSelectedIds(): string[] {
+    if (!this.selectAllIds) return [];
+    return this.selectAllIds.filter((id) => !this.rowStates.hasActive(id) && !this.deselectedIds.has(id));
+  }
+
+  /** The unloaded selected IDs that no longer match `allRowIds`, i.e. hidden by a filter; counted in the kept group. */
+  get hiddenUnloadedSelectedCount(): number {
+    if (!this.selectAllIds || this.allRowIds === this.selectAllIds) return 0;
+    const unloaded = this.unloadedSelectedIds;
+    if (unloaded.length === 0) return 0;
+    return unloaded.filter((id) => !this.allRowIdSet?.has(id)).length;
+  }
+
+  /**
+   * Whether `id` is in the current `allRowIds` query.
+   *
+   * Lets `RowState.isKept` distinguish a row that was filtered out from one that only dropped out of `props.rows` because pagination reset to page 1.
+   */
+  isInAllRowIds(id: string): boolean {
+    // Touch `allRowIds` so MobX observers track changes even though `allRowIdSet` is non-observable
+    return !!this.allRowIds && !!this.allRowIdSet?.has(id);
+  }
+
+  /** The kind of the loaded data rows, which unloaded selected IDs are assumed to have; undefined until one loads. */
+  get dataRowKind(): string | undefined {
+    return (
+      this.rows.find((row) => !reservedRowKinds.includes(row.kind))?.kind ??
+      this.rowStates.allStates.find((rs) => !rs.isReservedKind)?.kind
+    );
+  }
+
+  /** Combines the loaded children's header state with any unloaded or paged-out rows in `allRowIds` / `selectAllIds`. */
+  headerSelectedState(loadedState: SelectedState, hasLoadedSelectableChildren: boolean): SelectedState {
+    // Selected rows that dropped out of `props.rows` while still in `allRowIds` aren't in `keptRows` or `visibleChildren`, so check them here too
+    const hasPagedOutSelected = this.rowStates.allStates.some(
+      (rs) => rs.removed === "soft" && rs.selected && !rs.isKept && !rs.isReservedKind,
+    );
+    const hasUnloadedSelected = this.unloadedSelectedIds.length > 0 || hasPagedOutSelected;
+    const allCurrentIncluded =
+      !!this.allRowIds && this.allRowIds === this.selectAllIds && this.deselectedIds.size === 0;
+    const hasUnloadedUnselected =
+      !allCurrentIncluded &&
+      (this.allRowIds?.some((id) => !this.rowStates.hasActive(id) && !this.isSelectAllIncluded(id)) ?? false);
+    if (!hasUnloadedSelected && !hasUnloadedUnselected) return loadedState;
+    if (!hasLoadedSelectableChildren) {
+      if (!hasUnloadedSelected) return "unchecked";
+      return hasUnloadedUnselected ? "partial" : "checked";
+    }
+    if (loadedState === "checked" && !hasUnloadedUnselected) return "checked";
+    if (loadedState === "unchecked" && !hasUnloadedSelected) return "unchecked";
+    return "partial";
+  }
+
+  /** Whether a row that just loaded should start selected, because a select-all includes it. */
+  isSelectAllIncluded(id: string): boolean {
+    // Touch `selectAllIds` so MobX observers track changes even though `selectAllIdSet` is non-observable
+    return !!this.selectAllIds && !!this.selectAllIdSet?.has(id) && !this.deselectedIds.has(id);
+  }
+
+  /** Records a select/deselect of a row inside the select-all, so it stays out of (or back in) the count. */
+  recordSelectAllChange(id: string, selected: boolean): void {
+    if (!this.selectAllIdSet?.has(id)) return;
+    if (selected) this.deselectedIds.delete(id);
+    else this.deselectedIds.add(id);
+  }
+
+  /** Captures `allRowIds` on a header select-all (keeping any hidden unloaded selections), and clears otherwise. */
+  private setSelectAll(selected: boolean): void {
+    if (!selected) {
+      this.selectAllIds = undefined;
+      this.selectAllIdSet = undefined;
+      this.deselectedIds.clear();
+      return;
+    }
+    const prevUnloaded = this.selectAllIds === this.allRowIds ? [] : this.unloadedSelectedIds;
+    if (prevUnloaded.length === 0) {
+      this.selectAllIds = this.allRowIds;
+    } else {
+      const current = this.allRowIds ?? [];
+      const currentSet = new Set(current);
+      this.selectAllIds = [...current, ...prevUnloaded.filter((id) => !currentSet.has(id))];
+    }
+    this.selectAllIdSet = this.selectAllIds && new Set(this.selectAllIds);
+    this.deselectedIds.clear();
   }
 
   /** Returns kept group row, with the latest kept children, if any. */
@@ -311,6 +420,17 @@ export class TableState<R extends Kinded> {
   }
 
   selectRow(id: string, selected: boolean): void {
+    if (id === HEADER) {
+      this.setSelectAll(selected);
+      if (!selected) {
+        // Paged-out selected rows (soft-removed, still in `allRowIds`) aren't in `keptRows` or `visibleChildren`, so header unselect must clear them directly
+        for (const rs of this.rowStates.allStates) {
+          if (rs.removed === "soft" && rs.selected && !rs.isKept) {
+            rs.select(false);
+          }
+        }
+      }
+    }
     this.rowStates.get(id).select(selected);
   }
 
@@ -358,6 +478,8 @@ export class TableState<R extends Kinded> {
     this.rows = this.rows.filter((row) => !ids.includes(row.id));
     this.propRows = this.propRows.filter((row) => !ids.includes(row.id));
     this.optimisticOrder = undefined;
+    // A deleted row shouldn't come back as selected if it reloads while the select-all is active
+    for (const id of ids) this.recordSelectAllChange(id, false);
     this.rowStates.delete(ids);
   }
 }

@@ -229,8 +229,8 @@ function memoizedTableStyles() {
         levels: grouped ? groupedLevels : defaultLevels,
         // Dedicated table-row hover token (neutral); blue selection fills stay palette below.
         rowHoverColor: Tokens.SurfaceHover,
-        // Kept-group yellow status fill has no semantic token yet.
-        keptGroupRowCss: Css.bgYellow100.color(Tokens.OnSurface).xsSb.df.aic.$,
+        // Kept-group info fill has no semantic token yet.
+        keptGroupRowCss: Css.bgBlue100.color(Tokens.OnSurface).df.aic.py2.pr2.h("auto").$,
         keptLastRowCss: Css.boxShadow("inset 0px -14px 8px -11px rgba(63,63,63,.18)").$,
         // Pinned rows keep Blue50 until a selection-surface token exists.
         pinnedRowCss: Css.bgColor(Palette.Blue50).$,

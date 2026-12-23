@@ -5,6 +5,7 @@ import { showsCollapseToggle } from "src/components/Table/components/CollapseTog
 import { ColumnResizeHandle } from "src/components/Table/components/ColumnResizeHandle";
 import type { GridRowCompanion } from "src/components/Table/components/CompanionRow";
 import { KeptGroupRow } from "src/components/Table/components/KeptGroupRow";
+import { RowControlSlot } from "src/components/Table/components/RowControlSlot";
 import type { ResizedWidths } from "src/components/Table/hooks/useColumnResizing";
 import { DropPlaceholder } from "src/components/Table/rowDrag/DropPlaceholder";
 import { RowDragHandle } from "src/components/Table/rowDrag/RowDragHandle";
@@ -260,6 +261,7 @@ function RowImpl<R extends Kinded, S>(props: RowProps<R>): ReactElement {
           as={as}
           style={style}
           columnSizes={columnSizes}
+          leftGutter={columns[0]?.isLayoutGutter ? columnSizes[0] : undefined}
           row={row}
           colSpan={columns.length}
           isLastBodyRow={isLastBodyRow}
@@ -370,19 +372,14 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
     isFirstContentColumn && rowDrag
       ? isDraggable
         ? [
-            <span
-              key="beamDragHandle"
-              // One line tall, so the control centers on the first line when the label wraps.
-              css={Css.fs0.df.aic.h("1lh").mh0.$}
-              onClick={(event) => event.stopPropagation()}
-            >
+            <RowControlSlot key="beamDragHandle">
               <RowDragHandle rowId={row.id} />
-            </span>,
+            </RowControlSlot>,
           ]
         : isTotals || isExpandableHeader || isGroupHeader
           ? []
           : // Reserve the handle's width on header and non-draggable rows so chevrons and labels stay aligned.
-            [<span key="beamDragHandle" aria-hidden css={Css.fs0.df.aic.h("1lh").mh0.wPx(dragHandlePx).$} />]
+            [<RowControlSlot key="beamDragHandle" widthPx={dragHandlePx} />]
       : [];
 
   const controlNodes = [
@@ -393,17 +390,10 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
           if (isEmptyContent(maybeControl)) return [];
           // A row with no children doesn't get a chevron, but we still hold its width so the checkbox lines up.
           if (controlColumn.id === beamCollapseColumnId && !showsCollapseToggle(row, isKeptRow)) {
-            return [
-              <span key={controlColumn.id} aria-hidden css={Css.fs0.df.aic.h("1lh").mh0.wPx(collapseTogglePx).$} />,
-            ];
+            return [<RowControlSlot key={controlColumn.id} widthPx={collapseTogglePx} />];
           }
           return [
-            <span
-              key={controlColumn.id}
-              // One line tall, so the control centers on the first line when the label wraps.
-              css={Css.fs0.df.aic.h("1lh").mh0.$}
-              onClick={(event) => event.stopPropagation()}
-            >
+            <RowControlSlot key={controlColumn.id}>
               {toContent(
                 maybeControl,
                 isHeader,
@@ -418,7 +408,7 @@ function renderCell<R extends Kinded>(props: RowCellRenderProps<R>, cell: Resolv
                 false,
                 minStickyLeftOffset,
               )}
-            </span>,
+            </RowControlSlot>,
           ];
         })
       : []),
