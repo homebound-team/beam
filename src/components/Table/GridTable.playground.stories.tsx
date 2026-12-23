@@ -18,6 +18,7 @@ import type { GridRowCompanion } from "src/components/Table/components/Companion
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable } from "src/components/Table/GridTable";
 import { useGridTableApi } from "src/components/Table/GridTableApi";
+import { withinOwnGroup } from "src/components/Table/rowDrag/rowDrop";
 import { cardStyle } from "src/components/Table/TableStyles";
 import type { GridColumn } from "src/components/Table/types";
 import { collapseColumn, column, rowActionsColumn, selectColumn } from "src/components/Table/utils/columns";
@@ -1091,6 +1092,31 @@ export function DraggableNestedRowsFixedGroups() {
       dragAndDrop={{
         onDrop: ({ rows }) => setRows(rows),
         canDrag: (row) => row.kind !== "parent" && row.kind !== "add",
+      }}
+    />
+  );
+}
+
+/** Top-level groups are fixed; subgroups and items can be reordered only within their own group. */
+export function DraggableNestedRowsWithinOwnGroup() {
+  const nameColumn: GridColumn<NestedRow> = {
+    header: () => "Name",
+    parent: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    child: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    grandChild: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    add: () => "Add",
+  };
+
+  const [rows, setRows] = useState<GridDataRow<NestedRow>[]>(() => [simpleHeader, ...createDraggableGroupRows()]);
+
+  return (
+    <GridTable
+      columns={[collapseColumn<NestedRow>(), nameColumn]}
+      rows={rows}
+      dragAndDrop={{
+        onDrop: ({ rows }) => setRows(rows),
+        canDrag: (row) => row.kind !== "parent" && row.kind !== "add",
+        canDropInto: withinOwnGroup,
       }}
     />
   );
