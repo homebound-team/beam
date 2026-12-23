@@ -7788,6 +7788,41 @@ describe("GridTable", () => {
       expect(onDrop).not.toHaveBeenCalled();
     });
 
+    it("keeps a row within the groups that canDropInto accepts for the dragged row", async () => {
+      // Given groups that accept only their own children, and an empty group
+      const onDrop = vi.fn();
+      const rows = dragRows();
+      rows.push({ kind: "group", id: "g3", data: { name: "G3" }, children: [] });
+      const r = await render(
+        <GridTable
+          columns={dragColumns()}
+          rows={rows}
+          dragAndDrop={{
+            onDrop,
+            canDrag: (row) => row.kind !== "group",
+            canDropInto: (group, draggedRow) => !!group.children?.some((child) => child.id === draggedRow.id),
+          }}
+        />,
+      );
+
+      // When the first row is moved down further than its own group is long
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+
+      // Then it lands at the end of its own group, not in the next group or the empty one
+      expect(onDrop.mock.calls[0][0].order).toEqual([
+        { id: "g1", parentId: undefined },
+        { id: "b", parentId: "g1" },
+        { id: "a", parentId: "g1" },
+        { id: "g2", parentId: undefined },
+        { id: "c", parentId: "g2" },
+        { id: "g3", parentId: undefined },
+      ]);
+    });
+
     type DragRow =
       | { kind: "header"; id: string; data: undefined }
       | {

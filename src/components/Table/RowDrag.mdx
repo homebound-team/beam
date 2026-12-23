@@ -14,7 +14,9 @@ Row reordering for `GridTable` lives in `src/components/Table/rowDrag/` as a sel
   - `order` — flat `DroppedRow[]` (`{ id, parentId }`) of every data row in the new order
   - `rows` — rebuilt `GridDataRow<R>[]` ready for local state (`onDrop: ({ rows }) => setRows(rows)`)
 - `canDrag?: (row) => boolean` — all non-reserved data rows are draggable by default. Return `false` for rows that should opt out (header and non-draggable body rows reserve the handle width so text stays aligned).
-- `canDropInto?: (row) => boolean` — any group row (a row with `children` defined, including `children: []`) accepts drops by default. Return `false` to lock the group in both directions: nothing can be dropped into it, and its direct children cannot be dragged out or reordered within it (their handle renders as an alignment spacer).
+- `canDropInto?: (group, draggedRow) => boolean` — any group row (a row with `children` defined, including `children: []`) accepts every row by default. Return `false` and `group` offers `draggedRow` no drop slots. A row whose own parent returns `false` for it is locked: it cannot be dragged out of the group or reordered within it (its handle renders as an alignment spacer).
+  - Return `false` for every `draggedRow` to lock the group in both directions.
+  - Compare the two rows to limit where a row can move. `canDropInto: (group, draggedRow) => !!group.children?.some((row) => row.id === draggedRow.id)` keeps each row within its own parent.
 
 ```tsx
 <GridTable
@@ -39,7 +41,7 @@ Row reordering for `GridTable` lives in `src/components/Table/rowDrag/` as a sel
 ## Hierarchy rules
 
 - **Same level only.** A row always stays at its own hierarchy depth. Top-level groups reorder with top-level groups, subgroups move between top-level groups (never inside another subgroup), and items move between subgroups (never hoisted directly under a top-level group).
-- **Empty groups.** A row can drop `into` an empty group (`children: []`) only when that group sits one level above the row's depth (`target.depth + 1 === active.depth`) and `canDropInto` does not return `false`.
+- **Empty groups.** A row can drop `into` an empty group (`children: []`) only when that group sits one level above the row's depth (`target.depth + 1 === active.depth`) and `canDropInto` does not return `false` for that row.
 - **Subtrees move together.** Grabbing a parent lifts and moves all of its descendants with it.
 - **Collapsed groups.** A collapsed group keeps its own drop slots at its level while hiding its children as targets.
 

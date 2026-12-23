@@ -31,28 +31,29 @@ export type GridTableDragAndDrop<R extends Kinded> = {
   /** Whether a row can be dragged. Defaults to `true` for all non-reserved rows. */
   canDrag?: (row: GridDataRow<R>) => boolean;
   /**
-   * Whether a group row (a row with `children` defined) accepts drops. Defaults to `true`.
+   * Whether a group row (a row with `children` defined) accepts `draggedRow` as a child. Defaults to `true`.
    *
-   * Returning `false` locks the group in both directions: nothing can be dropped into it, and its direct children cannot
-   * be dragged out or reordered within it.
+   * Returning `false` for a row's own parent locks that row: it cannot be dragged out of the group or reordered within it.
+   *
+   * Compare `draggedRow` to `group` to limit where a row can move, e.g. only within its own parent.
    */
-  canDropInto?: (row: GridDataRow<R>) => boolean;
+  canDropInto?: (group: GridDataRow<R>, draggedRow: GridDataRow<R>) => boolean;
 };
 
 /**
  * Whether `row` can be dragged.
  *
- * Reserved kinds and direct children of a group where `canDropInto` returns `false` cannot be dragged; otherwise
- * `canDrag` decides and defaults to `true`.
+ * Reserved kinds and rows whose own parent refuses them in `canDropInto` cannot be dragged; otherwise `canDrag` decides
+ * and defaults to `true`.
  */
 export function isDraggableRow<R extends Kinded>(
   row: GridDataRow<R>,
   canDrag: ((row: GridDataRow<R>) => boolean) | undefined,
   parentRow?: GridDataRow<R>,
-  canDropInto?: (row: GridDataRow<R>) => boolean,
+  canDropInto?: (group: GridDataRow<R>, draggedRow: GridDataRow<R>) => boolean,
 ): boolean {
   if (reservedRowKinds.includes(row.kind)) return false;
-  if (parentRow && canDropInto && !canDropInto(parentRow)) return false;
+  if (parentRow && canDropInto && !canDropInto(parentRow, row)) return false;
   return canDrag ? canDrag(row) : true;
 }
 

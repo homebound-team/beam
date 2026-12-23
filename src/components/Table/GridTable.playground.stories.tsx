@@ -1096,6 +1096,31 @@ export function DraggableNestedRowsFixedGroups() {
   );
 }
 
+/** Top-level groups are fixed; subgroups and items can be reordered only within their own parent. */
+export function DraggableNestedRowsLockedToTheirParent() {
+  const nameColumn: GridColumn<NestedRow> = {
+    header: () => "Name",
+    parent: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    child: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    grandChild: (row) => ({ content: <div>{row.name}</div>, value: row.name }),
+    add: () => "Add",
+  };
+
+  const [rows, setRows] = useState<GridDataRow<NestedRow>[]>(() => [simpleHeader, ...createDraggableGroupRows()]);
+
+  return (
+    <GridTable
+      columns={[collapseColumn<NestedRow>(), nameColumn]}
+      rows={rows}
+      dragAndDrop={{
+        onDrop: ({ rows }) => setRows(rows),
+        canDrag: (row) => row.kind !== "parent" && row.kind !== "add",
+        canDropInto: (group, draggedRow) => !!group.children?.some((row) => row.id === draggedRow.id),
+      }}
+    />
+  );
+}
+
 export function DraggableCardRows() {
   const nameColumn: GridColumn<Row> = {
     header: "Name",

@@ -136,6 +136,37 @@ describe("rowDrop", () => {
     expect(rowsAfterDrop(rows, "gA", { overId: "sg3", place: "before" })).toBeUndefined();
   });
 
+  it("refuses a group that canDropInto rejects for the dragged row", () => {
+    // Given groups that accept only their own children
+    const rows = tree();
+    const canDropInto = (group: GridDataRow<DragKind>, draggedRow: GridDataRow<DragKind>) =>
+      !!group.children?.some((child) => child.id === draggedRow.id);
+    // When a row targets another group's child, or an empty group
+    const beside = rowsAfterDrop(rows, "a", { overId: "c", place: "before" }, canDropInto);
+    const into = rowsAfterDrop(rows, "a", { overId: "g3", place: "into" }, canDropInto);
+    // Then both drops are ignored
+    expect(beside).toBeUndefined();
+    expect(into).toBeUndefined();
+  });
+
+  it("reorders a row within the group that canDropInto accepts for the dragged row", () => {
+    // Given groups that accept only their own children
+    const rows = tree();
+    const canDropInto = (group: GridDataRow<DragKind>, draggedRow: GridDataRow<DragKind>) =>
+      !!group.children?.some((child) => child.id === draggedRow.id);
+    // When a row moves after its sibling
+    const event = rowsAfterDrop(rows, "a", { overId: "b", place: "after" }, canDropInto);
+    // Then the row is reordered within its own group
+    expect(event?.order).toEqual([
+      { id: "g1", parentId: undefined },
+      { id: "b", parentId: "g1" },
+      { id: "a", parentId: "g1" },
+      { id: "g2", parentId: undefined },
+      { id: "c", parentId: "g2" },
+      { id: "g3", parentId: undefined },
+    ]);
+  });
+
   describe("dropSlots", () => {
     it("offers slots that skip a refusing group and duplicate neighbor slots, including home", () => {
       // Given a refusing group between an accepting group and an empty one
@@ -217,6 +248,23 @@ describe("rowDrop", () => {
         { overId: "a", place: "before" },
         { overId: "b", place: "before" },
         { overId: "c", place: "after" },
+      ]);
+    });
+
+    it("offers only the slots in the groups that canDropInto accepts for the dragged row", () => {
+      // Given groups that accept only their own children
+      const rows = tree();
+      // When the slots for the first row are listed
+      const slots = dropSlots(
+        rows,
+        "a",
+        undefined,
+        (group, draggedRow) => !!group.children?.some((child) => child.id === draggedRow.id),
+      );
+      // Then only the slots in the row's own group are offered
+      expect(slots).toEqual([
+        { overId: "a", place: "before" },
+        { overId: "b", place: "after" },
       ]);
     });
   });
