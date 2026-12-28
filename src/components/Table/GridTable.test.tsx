@@ -15,6 +15,7 @@ import { fieldCell } from "src/components/Table/components/cell";
 import type { GridDataRow } from "src/components/Table/components/Row";
 import { GridTable, type OnRowSelect, setRunningInJest } from "src/components/Table/GridTable";
 import { type GridTableApi, GridTableApiImpl, useGridTableApi } from "src/components/Table/GridTableApi";
+import { withinOwnGroup } from "src/components/Table/rowDrag/rowDrop";
 import { defaultStyle, type RowStyles } from "src/components/Table/TableStyles";
 import type { GridColumn, GridColumnWithId } from "src/components/Table/types";
 import {
@@ -7786,6 +7787,41 @@ describe("GridTable", () => {
 
       // Then the table's drop targets did not shift and the release is a no-op
       expect(onDrop).not.toHaveBeenCalled();
+    });
+
+    it("keeps a row within its own group when canDropInto is withinOwnGroup", async () => {
+      // Given a table whose canDropInto is withinOwnGroup, and an empty group
+      const onDrop = vi.fn();
+      const rows = dragRows();
+      rows.push({ kind: "group", id: "g3", data: { name: "G3" }, children: [] });
+      const r = await render(
+        <GridTable
+          columns={dragColumns()}
+          rows={rows}
+          dragAndDrop={{
+            onDrop,
+            canDrag: (row) => row.kind !== "group",
+            canDropInto: withinOwnGroup,
+          }}
+        />,
+      );
+
+      // When the first row is moved down further than its own group is long
+      fireEvent.keyDown(dragHandle(r, "a"), { key: " " });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "ArrowDown" });
+      fireEvent.keyDown(dragHandle(r, "a"), { key: "Enter" });
+
+      // Then it lands at the end of its own group, not in the next group or the empty one
+      expect(onDrop.mock.calls[0][0].order).toEqual([
+        { id: "g1", parentId: undefined },
+        { id: "b", parentId: "g1" },
+        { id: "a", parentId: "g1" },
+        { id: "g2", parentId: undefined },
+        { id: "c", parentId: "g2" },
+        { id: "g3", parentId: undefined },
+      ]);
     });
 
     type DragRow =

@@ -7,6 +7,7 @@ export type { CheckFn, DateMatcher, DateRange, HasIdAndName, Maybe, Optional, Pl
 export * from "./components/DeprecatedChip";
 export * from "./components/DeprecatedChips";
 export * from "./components/Table/GridTable";
+export { withinOwnGroup } from "./components/Table/rowDrag/rowDrop";
 export type { DroppedRow, RowDropEvent } from "./components/Table/rowDrag/rowDrop";
 export type { GridTableDragAndDrop } from "./components/Table/rowDrag/RowDragState";
 export * from "./components/DeprecatedToggleChip";
